@@ -1,0 +1,10 @@
+{
+ "bin": "tannoy",
+ "version": "0.6.2",
+ "screens": [
+  {
+   "cmd": "tannoy --help",
+   "text": "tannoy: now playing for waybar, with cover art and a drawer\n\nUsage:\n  tannoy play-pause                 play or pause the picked player\n  tannoy next | previous            skip\n  tannoy seek <+secs|-secs|secs>    seek relative (+5, -15) or to a position (90)\n  tannoy raise                      bring the picked player's window forward\n  tannoy shuffle [on|off]           shuffle the picked player (no argument: flip it)\n  tannoy loop [none|track|playlist]\n                                    what the picked player repeats (no\n                                    argument: the next setting)\n  tannoy pick <player|auto>         send commands to this player (auto: the\n                                    one that most recently started playing)\n  tannoy toggle [--center]          open or close the drawer from the clicked icon\n  tannoy show [--center] | hide     open or close the drawer\n  tannoy bar                        the waybar module (prints JSON lines)\n  tannoy art                        the cover's path, for a waybar image module\n  tannoy status [--json]            what is playing, on which players\n  tannoy doctor                     check the setup\n  tannoy daemon                     run the daemon in the foreground\n  tannoy restart                    restart the daemon and the drawer\n  tannoy --version\n\nConfig: ~/.config/tannoy/config.toml\n"
+  }
+ ]
+}

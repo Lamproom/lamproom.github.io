@@ -1,0 +1,10 @@
+{
+ "bin": "logbook",
+ "version": "0.6.2",
+ "screens": [
+  {
+   "cmd": "logbook --help",
+   "text": "logbook: an On Air lamp for waybar, with meetings, screen captures,\ndictation and transcripts behind it\n\nUsage:\n  logbook toggle [--center]           open or close the drawer from the clicked icon\n  logbook show [--center] | hide      open or close the drawer\n  logbook toggle meeting|screen       start or stop a recording (screen asks\n                                      Lineside, else slurp, for a region)\n  logbook start meeting|screen        start a recording\n  logbook stop [meeting|screen]       stop one recording, or everything\n  logbook mark                        mark this moment in the meeting; the\n                                      transcript gets a heading here\n  logbook dictate                     start or stop voxtype dictation\n  logbook queue <dir>                 queue a meeting folder for a transcript\n  logbook transcribe <dir>            transcribe a meeting folder now (what the\n                                      queue runs)\n  logbook list [--json]               recent recordings\n  logbook copy [dir]                  copy a transcript (default: the newest)\n  logbook bar                         the waybar module (prints JSON lines)\n  logbook status [--json]             what is recording and who has the mic\n  logbook doctor                      check the setup\n  logbook setup [--systemd]           add the transcribe task to Switchyard, and\n                                      with --systemd a user service\n  logbook daemon                      run the daemon in the foreground\n  logbook --version\n\nConfig: ~/.config/logbook/config.toml\n"
+  }
+ ]
+}

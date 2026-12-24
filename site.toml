@@ -1,0 +1,99 @@
+# Every page the site builds, in order. Names, codes and taglines come from
+# lamproom-brand/catalog.json, versions from lamproom-pkgbuilds/versions.json.
+#
+#   repo    folder under ~/Sites (and the repo under github.com/Lamproom)
+#   bin     the command whose --help is the command reference
+#   help    more `bin <sub> --help` screens to capture (for CLIs whose top
+#           screen only lists the commands)
+#   group   lamp, bar or cli: where it sits on the home page
+
+[[app]]
+repo = "gantry"
+bin = "gantry"
+group = "bar"
+
+[[app]]
+repo = "depot"
+bin = "lamproom"
+group = "bar"
+
+[[app]]
+repo = "roundhouse"
+bin = "rh"
+group = "lamp"
+
+[[app]]
+repo = "switchyard"
+bin = "yard"
+group = "lamp"
+
+[[app]]
+repo = "waybill"
+bin = "waybill"
+group = "lamp"
+
+[[app]]
+repo = "credential-broker"
+bin = "broker"
+help = ["backup", "bar", "board", "doctor", "exec", "forget-copy", "get", "grant", "import", "init", "log", "ls", "phone", "request", "restore", "revoke", "rm", "set"]
+group = "lamp"
+
+[[app]]
+repo = "tablet"
+bin = "tablet"
+group = "lamp"
+
+[[app]]
+repo = "logbook"
+bin = "logbook"
+group = "lamp"
+
+[[app]]
+repo = "layover"
+bin = "layover"
+group = "lamp"
+
+[[app]]
+repo = "daypress"
+bin = "daypress"
+group = "lamp"
+
+[[app]]
+repo = "tender"
+bin = "tender"
+group = "lamp"
+
+[[app]]
+repo = "timetable"
+bin = "timetable"
+group = "lamp"
+
+[[app]]
+repo = "tannoy"
+bin = "tannoy"
+group = "lamp"
+
+[[app]]
+repo = "telegraph"
+bin = "telegraph"
+group = "lamp"
+
+[[app]]
+repo = "coupler"
+bin = "coupler"
+group = "lamp"
+
+[[app]]
+repo = "points"
+bin = "points"
+group = "lamp"
+
+[[app]]
+repo = "lineside"
+bin = "lineside"
+group = "lamp"
+
+[[app]]
+repo = "concourse"
+bin = "concourse"
+group = "lamp"

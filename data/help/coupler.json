@@ -1,0 +1,10 @@
+{
+ "bin": "coupler",
+ "version": "0.3.1",
+ "screens": [
+  {
+   "cmd": "coupler --help",
+   "text": "coupler: batteries, Bluetooth and key lights for waybar, with a lamp and a drawer\n\nUsage:\n  coupler devices [--kind KIND] [--json]\n                                    every device: battery, charging, connected\n                                    (ls is the same); KIND is mouse, headset,\n                                    keyboard, controller, lights or other\n  coupler watch [--json]            every device, then a line per change\n  coupler light [on|off|toggle|PRESET]\n                                    the key lights (no argument: their state)\n  coupler connect DEVICE            connect a paired Bluetooth device, by id or\n  coupler disconnect DEVICE         name (any part of it, any case)\n  coupler log [--since SPAN] [--limit N] [--json]\n                                    connects and disconnects, newest first;\n                                    SPAN is 45s, 30m, 2h, 1d or 2w\n  coupler status [--json]           the lamp, low batteries and the lights\n  coupler doctor [--json]           check config, daemon, Bluetooth and lights\n  coupler toggle [--center]         open or close the drawer from the clicked lamp\n  coupler show [--center] | hide    open or close the drawer\n  coupler bar [--lights [on|off]]   a waybar module (prints JSON lines): the\n                                    devices lamp, or the key lights lamp\n  coupler daemon                    run the daemon in the foreground\n  coupler restart                   restart the daemon and the drawer\n  coupler --version\n\nConfig: ~/.config/coupler/config.toml\nHistory: ~/.local/state/coupler/history.db\n"
+  }
+ ]
+}

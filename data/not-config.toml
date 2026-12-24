@@ -1,0 +1,12 @@
+# Structs check.py's config audit finds that hold no key a person writes.
+# Each needs a reason; drop the entry when the struct goes or starts being config.
+
+[[skip]]
+repo = "switchyard"
+struct = "Watch"
+why = "the resolved form of a [[task.<id>.watch]] table (RawWatch), whose keys the README documents"
+
+[[skip]]
+repo = "switchyard"
+struct = "LastGood"
+why = "the last text of each config file that parsed, kept in memory, never written by hand"

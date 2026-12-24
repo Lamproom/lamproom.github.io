@@ -1,0 +1,10 @@
+{
+ "bin": "timetable",
+ "version": "0.6.2",
+ "screens": [
+  {
+   "cmd": "timetable --help",
+   "text": "timetable: your calendar in the waybar clock\n\nUsage:\n  timetable bar                     the waybar module (prints JSON lines)\n  timetable toggle [--center] [--month]\n                                    open or close the drawer from the clicked clock;\n                                    --month opens it on the month\n  timetable show [--center] [--month] | hide\n                                    open or close the drawer\n  timetable join [--dry-run]        switch to the meeting workspace and open the\n                                    current or next meeting's link\n  timetable calendar [--dry-run]    open today in Google Calendar\n  timetable focus start|stop|toggle a focus block until just before the next event\n  timetable focus status            the running block\n  timetable quiet [on|off|auto|toggle|status] [--for SPAN | --until WHEN]\n                                    silence reminders and bar alerts\n  timetable agenda [--days N] [--json]\n                                    today's events (and N-1 more days) as text\n  timetable refresh                 read the calendar again now\n  timetable status [--json]         where the calendar stands\n  timetable doctor                  check the setup; fails when something is broken\n  timetable restart                 start the installed daemon and drawer afresh\n                                    (after an upgrade)\n  timetable daemon                  run the daemon in the foreground\n  timetable --version\n\nConfig: ~/.config/timetable/config.toml\n"
+  }
+ ]
+}
