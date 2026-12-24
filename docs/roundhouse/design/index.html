@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roundhouse design: Roundhouse: Lamproom docs</title>
+<meta name="description" content="Roundhouse: Roundhouse design">
+<link rel="canonical" href="https://lamproom.github.io/roundhouse/design/">
+<meta property="og:title" content="Roundhouse design: Roundhouse: Lamproom docs">
+<meta property="og:description" content="Roundhouse: Roundhouse design">
+<meta property="og:image" content="https://lamproom.github.io/social.png">
+<link rel="icon" href="../../favicon.ico">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="top"><div class="bar">
+  <a class="brand" href="../../"><img src="../../marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
+  <a href="../../commands/">Commands</a><a href="../../config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
+</div></div>
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../../">Overview</a><a class="home" href="../../commands/">Every command</a><a class="home" href="../../config/">Every config file</a><p>The bar</p><a href="../../gantry/"><img src="../../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../../depot/"><img src="../../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../../roundhouse/" class="on" aria-current="page"><img src="../../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../../switchyard/"><img src="../../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../../waybill/"><img src="../../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../../credential-broker/"><img src="../../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../../tablet/"><img src="../../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../../logbook/"><img src="../../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../../layover/"><img src="../../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../../daypress/"><img src="../../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../../tender/"><img src="../../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../../timetable/"><img src="../../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../../tannoy/"><img src="../../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../../telegraph/"><img src="../../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../../coupler/"><img src="../../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../../points/"><img src="../../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../../lineside/"><img src="../../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../../concourse/"><img src="../../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><p class="crumb"><a href="../"><img src="../../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a> <span aria-hidden="true">/</span> <a href="https://github.com/Lamproom/roundhouse/blob/main/docs/design.md">docs/design.md</a></p><article><h1 id="roundhouse-design">Roundhouse design</h1>
+<p>Roundhouse is a system drawer for a Wayland desktop. The bar shows one lamp;
+clicking it opens a panel that springs out of that icon and shows what the
+machine is doing. This document is the reference for how it works and why.
+The README is the tour; this is the spec.</p>
+<h2 id="goals">Goals</h2>
+<ol>
+<li><strong>One lamp.</strong> The bar module is a single dot (and a pinned number only
+if you ask for one). Its color says whether anything needs you; the
+tooltip and the drawer say why. Each state has its own glyph
+(<code>bar.icon_heads_up</code>, <code>icon_act</code>, <code>icon_offline</code>, and <code>icon_session</code> if
+you set one), so the lamp also reads without color.</li>
+<li><strong>Answers, not numbers.</strong> Each tab answers one question (&quot;why is it
+slow?&quot;, &quot;where did my space go?&quot;). Raw counters are there to back the
+answer up.</li>
+<li><strong>Zero setup.</strong> Disks, shares, sensors and GPUs are discovered. The look
+is the one every bar drawer shares.</li>
+<li><strong>Cheap when closed.</strong> The daemon never starts subprocesses and samples
+only the lamp's inputs while the drawer is hidden. It talks to the
+internet only when asked to (<code>network.public_ip</code>,
+<code>network.internet_check</code>).</li>
+</ol>
+<h2 id="non-goals">Non-goals</h2>
+<ul>
+<li><strong>Not a bar.</strong> Roundhouse is one module in the bar you already have. It
+never draws a bar of its own and never owns more than one icon.</li>
+<li><strong>Not a process manager.</strong> It shows memory by app and will offer a few
+actions; btop stays the tool for digging.</li>
+<li><strong>Not a package manager.</strong> The Updates tab says what an update is and what
+it needs from you. Roundhouse never installs one.</li>
+</ul>
+<h2 id="architecture">Architecture</h2>
+<pre><code class="language-mermaid">flowchart LR
+  K[&quot;/proc, /sys, NVML&quot;] --&gt; D[&quot;rh daemon&quot;]
+  D &lt;-- &quot;local socket, JSON lines&quot; --&gt; B[&quot;rh-board (GTK4 layer-shell)&quot;]
+  D -- socket --&gt; W[&quot;rh bar&lt;br/&gt;waybar module&quot;]
+  D &lt;-- socket --&gt; C[&quot;rh CLI&quot;]
+  C -. &quot;anchor from&quot; .-&gt; H[&quot;Hyprland, sway or niri IPC&quot;]
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Crate</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/Lamproom/bar-anchor"><code>bar-anchor</code></a></td>
+<td>Anchoring and panel placement, shared by the waybar apps and pinned by tag in the root <code>Cargo.toml</code>.</td>
+</tr>
+<tr>
+<td><code>rh-core</code></td>
+<td>Collectors, the snapshot model, lamp rules, config, the socket protocol and the waybar reader. No UI.</td>
+</tr>
+<tr>
+<td><code>rh</code></td>
+<td>The <code>rh</code> binary: daemon, CLI and waybar module.</td>
+</tr>
+<tr>
+<td><code>rh-board</code></td>
+<td>The Linux drawer: GTK4 on <code>gtk4-layer-shell</code>, overlay layer, holds the keyboard while open. The window, placement, motion and click-outside watch are <code>bar_anchor::drawer</code>, shared with the other drawers.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="paths">Paths</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+<th>Override</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Config</td>
+<td><code>~/.config/roundhouse/config.toml</code></td>
+<td><code>ROUNDHOUSE_CONFIG_DIR</code></td>
+</tr>
+<tr>
+<td>User stylesheet</td>
+<td><code>~/.config/roundhouse/style.css</code></td>
+<td><code>ROUNDHOUSE_CONFIG_DIR</code></td>
+</tr>
+<tr>
+<td>Stylesheet for every drawer</td>
+<td><code>~/.config/bar-anchor/style.css</code></td>
+<td><code>XDG_CONFIG_HOME</code></td>
+</tr>
+<tr>
+<td>Logs</td>
+<td><code>~/.local/state/roundhouse/</code></td>
+<td><code>ROUNDHOUSE_STATE_DIR</code></td>
+</tr>
+<tr>
+<td>Socket</td>
+<td><code>$XDG_RUNTIME_DIR/roundhouse/rh.sock</code></td>
+<td><code>ROUNDHOUSE_RUNTIME_DIR</code></td>
+</tr>
+<tr>
+<td>Daemon lock</td>
+<td><code>$XDG_RUNTIME_DIR/roundhouse/daemon.lock</code></td>
+<td><code>ROUNDHOUSE_RUNTIME_DIR</code></td>
+</tr>
+<tr>
+<td>Lamp history</td>
+<td><code>~/.local/state/roundhouse/history.jsonl</code></td>
+<td><code>ROUNDHOUSE_STATE_DIR</code></td>
+</tr>
+<tr>
+<td>A day of vital signs</td>
+<td><code>~/.local/state/roundhouse/trend.json</code></td>
+<td><code>ROUNDHOUSE_STATE_DIR</code></td>
+</tr>
+<tr>
+<td>What <code>rh updates check</code> found</td>
+<td><code>~/.local/state/roundhouse/updates.json</code></td>
+<td><code>ROUNDHOUSE_STATE_DIR</code></td>
+</tr>
+<tr>
+<td>Acknowledged reasons</td>
+<td><code>~/.local/state/roundhouse/acks.json</code></td>
+<td><code>ROUNDHOUSE_STATE_DIR</code></td>
+</tr>
+<tr>
+<td>Recording session</td>
+<td><code>~/.local/state/roundhouse/session.json</code></td>
+<td><code>ROUNDHOUSE_STATE_DIR</code></td>
+</tr>
+<tr>
+<td>Drawer binary</td>
+<td><code>rh-board</code> next to <code>rh</code>, else on <code>PATH</code></td>
+<td><code>ROUNDHOUSE_BOARD</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The config is read key by key, including each <code>[[remote.hosts]]</code> entry. A key
+that does not exist, has the wrong type or a value that means nothing
+(<code>pin = &quot;cpu.tmp&quot;</code>) is left out and said in the bar's tooltip, the drawer and
+<code>rh doctor</code>; invalid enum values reset to defaults, bad remote entries are
+dropped, and every other key applies. Parse errors never include configured
+<code>token</code> strings. An unreadable file or broken TOML leaves a running daemon and
+drawer on the config they had.</p>
+<p>The runtime and state directories are verified or created as real directories
+owned by the effective UID with mode 0700, and the socket is 0600. State files
+(<code>history.jsonl</code>, <code>acks.json</code>, <code>session.json</code>, <code>daemon.log</code>, <code>board.log</code>, and
+<code>daemon.lock</code>) are opened with mode 0600 and <code>O_NOFOLLOW</code>. The daemon checks
+both binary replacement and socket <code>(dev, ino)</code> ownership before unlinking
+<code>rh.sock</code> on exit or signal, so it never removes another daemon's socket. It
+holds <code>daemon.lock</code> (flock) while it runs, so two started at once (both bar
+modules after an upgrade) cannot both bind the socket: the second exits with
+status 75, not 1. <code>packaging/systemd/roundhouse.service</code> uses <code>Restart=always</code>
+with <code>RestartPreventExitStatus=75</code> and <code>SuccessExitStatus=75</code>, so whichever
+daemon starts first (the unit, the bar, a click) is the one, and the unit
+neither loops nor reports a failure when it is not. It also brings the
+daemon back after an upgrade retires the old one.</p>
+<h2 id="sampling">Sampling</h2>
+<p>The daemon samples on a timer: every second while the drawer reports it is
+visible, every five seconds otherwise. A drawer whose connection closes is
+not visible, whatever it last said. A visibility change wakes the sampler
+at once, so the drawer never opens on old data for long.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Data</th>
+<th>Source</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CPU usage</td>
+<td><code>/proc/stat</code> deltas, the total and each <code>cpuN</code> line (busy and nice per thread), grouped into cores by <code>topology/thread_siblings_list</code>; cores outside <code>cpuset.cpus.effective</code> of <code>user@UID.service</code> are fenced (kept for the compositor)</td>
+<td>every sample</td>
+</tr>
+<tr>
+<td>CPU model, clock</td>
+<td><code>/proc/cpuinfo</code></td>
+<td>first sample, then while open</td>
+</tr>
+<tr>
+<td>Temperatures</td>
+<td><code>/sys/class/hwmon</code>: <code>k10temp</code>/<code>zenpower</code> Tctl, <code>coretemp</code> package, <code>nvme</code>/<code>drivetemp</code> Composite mapped to block devices, <code>amdgpu</code> edge mapped to PCI devices; each with its limit (see the lamp)</td>
+<td>every sample</td>
+</tr>
+<tr>
+<td>Memory, swap</td>
+<td><code>/proc/meminfo</code></td>
+<td>every sample</td>
+</tr>
+<tr>
+<td>Fans</td>
+<td><code>/sys/class/hwmon/*/fan*_input</code> (spinning ones; label or &quot;chip fanN&quot;), NVML fan percent</td>
+<td>every sample</td>
+</tr>
+<tr>
+<td>Pressure</td>
+<td><code>/proc/pressure/{cpu,memory,io}</code></td>
+<td>every sample</td>
+</tr>
+<tr>
+<td>NVIDIA</td>
+<td>NVML, loaded at runtime once</td>
+<td>every sample</td>
+</tr>
+<tr>
+<td>AMD</td>
+<td><code>/sys/class/drm/card*/device</code> (<code>gpu_busy_percent</code>, <code>mem_info_vram_*</code>); names from <code>pci.ids</code></td>
+<td>every sample</td>
+</tr>
+<tr>
+<td>Network</td>
+<td><code>/sys/class/net/*/statistics</code>, <code>speed</code> and <code>carrier_changes</code> for interfaces with a <code>device</code> link (no loopback, bridges or veths), counted per interface so a replugged NIC never spikes the total; <code>/proc/net/wireless</code> for Wi-Fi signal</td>
+<td>every sample</td>
+</tr>
+<tr>
+<td>Way out</td>
+<td><code>/proc/net/route</code> and <code>ipv6_route</code> for the default route, IPv4's if there is one, else IPv6's, with or without a gateway (PPP has none), skipping route updates if neither proc file opens; an ICMP echo to the gateway on an unprivileged ping socket; opt-in (<code>network.internet_check</code>), an echo to <code>probe_host</code> and a lookup of <code>probe_name</code> through the system resolver; each (and default-route loss) with a 2 s deadline and failed only after two misses in a row</td>
+<td>on a helper thread, every 10 s open, 30 s closed</td>
+</tr>
+<tr>
+<td>Tunnels</td>
+<td>interfaces with no <code>device</code> link that are WireGuard (<code>DEVTYPE=wireguard</code>), tun (<code>tun_flags</code>) or PPP (type 512), with addresses from <code>getifaddrs</code>; a tunnel is the way out when the kernel picks its address for internet traffic (a UDP socket connected to a documentation address, which sends nothing and follows <code>0.0.0.0/1</code> splits and policy routing), else it reads &quot;for its own networks only&quot;, and with no traffic it reads &quot;idle&quot;; listed apart from throughput, since their traffic also crosses a real link</td>
+<td>every sample</td>
+</tr>
+<tr>
+<td>Tailscale</td>
+<td><code>GET /localapi/v0/status</code> on tailscaled's socket, when it exists, with a 2 s deadline: state, its addresses, peers online</td>
+<td>with the way-out probes</td>
+</tr>
+<tr>
+<td>Public IP</td>
+<td>a STUN binding request (RFC 5389) to each <code>network.stun</code> server over IPv4 from one socket, and to the first over IPv6, on a helper thread; the reply must carry our random transaction ID. Two servers seeing the same port means the NAT keeps one mapping per socket. Opt-in with <code>network.public_ip</code>. The drawer shows it only on the Network tab, as &quot;hidden&quot; until &quot;Show public IP&quot; is clicked, and hides it again after 15 s or when the drawer closes, so a screenshot or a shared screen does not give it away; <code>rh status</code> needs <code>--show-ip</code> (<code>--json</code> always carries it)</td>
+<td>while open, at most once a minute</td>
+</tr>
+<tr>
+<td>Storage</td>
+<td><code>/proc/self/mountinfo</code> and <code>statvfs</code></td>
+<td>while open, else every 30 s</td>
+</tr>
+<tr>
+<td>Arrays</td>
+<td><code>/sys/block/md*/md/{degraded,array_state}</code>, <code>/sys/fs/btrfs/*/devinfo/*/{missing,error_stats}</code>, <code>/proc/spl/kstat/zfs/*/state</code>, each with a severity rank</td>
+<td>with storage</td>
+</tr>
+<tr>
+<td>OOM kills</td>
+<td><code>oom_kill</code> in <code>/proc/vmstat</code>, counting cumulative deaths across the window as <code>oom_total</code></td>
+<td>every sample</td>
+</tr>
+<tr>
+<td>Failed units</td>
+<td><code>ListUnitsFiltered</code> on systemd over the system and session buses' sockets, spoken directly, with a 2 s deadline; units in systemd's <code>transient</code> directories and scopes are left out. On failure it keeps prior units, retries at open-drawer cadence while stale, and adds <code>units</code> to <code>lamp.unwatched</code> after three misses in a row</td>
+<td>on a helper thread, every 10 s open, 60 s closed</td>
+</tr>
+<tr>
+<td>Reboot due</td>
+<td><code>/usr/lib/modules/&lt;running kernel&gt;/kernel</code> gone while another kernel has one; else <code>/sys/module/nvidia/version</code> against the version <code>libnvidia-ml.so.1</code> links to</td>
+<td>every sample</td>
+</tr>
+<tr>
+<td>Updates</td>
+<td><code>updates.json</code> (see Updates), less every package whose old version is no longer a directory in <code>/var/lib/pacman/local</code>; the last upgrade from the end of <code>pacman.log</code>; each read again only when it changed</td>
+<td>while open</td>
+</tr>
+<tr>
+<td>Memory by app</td>
+<td><code>/proc/*/cgroup</code> and cgroup v2 files</td>
+<td>while open only</td>
+</tr>
+<tr>
+<td>CPU by app</td>
+<td>the same walk; each cgroup's <code>cpu.stat</code>, <code>cpu.weight</code>, <code>cpu.idle</code>, <code>cpu.max</code> and <code>cpu.pressure</code>; <code>/proc/&lt;pid&gt;/stat</code> for commands and for processes in a shared scope</td>
+<td>while open, and while the CPU is within 3°C of its heads-up line</td>
+</tr>
+<tr>
+<td>Network by app</td>
+<td>netlink <code>NETLINK_SOCK_DIAG</code> dumps (what <code>ss</code> reads, no privilege needed): TCP connections with <code>tcp_info</code>, connected UDP sockets; socket inodes to processes through <code>/proc/*/fd</code>, every 5 s or within 1 s while a busy socket has no known owner</td>
+<td>while open only</td>
+</tr>
+<tr>
+<td>Ports</td>
+<td><code>/proc/net/{tcp,tcp6}</code> listeners and <code>/proc/net/{udp,udp6}</code> bound service sockets (below 32768, no peer); socket inodes matched to <code>/proc/*/fd</code> for the process, <code>/proc/&lt;pid&gt;/cwd</code> for its directory; exposure from the bound address (<code>0.0.0.0</code>/<code>::</code> every interface, loopback, or one address); IPv4 and IPv6 fold together</td>
+<td>while open, every 5 s, sharing the owner walk with network by app</td>
+</tr>
+<tr>
+<td>Audio streams</td>
+<td><code>/proc/asound/cards</code>, <code>card*/pcm*/sub*/status</code> and <code>hw_params</code> (running streams, rate, format, owner); <code>seq/clients</code> (MIDI devices)</td>
+<td>every sample</td>
+</tr>
+<tr>
+<td>PipeWire</td>
+<td>its native socket (<code>$XDG_RUNTIME_DIR/pipewire-0</code>), spoken directly: bind the profiler, read quantum, DSP load and xrun counts</td>
+<td>on a helper thread while open or during a recording session</td>
+</tr>
+</tbody>
+</table></div>
+<p>The sampler, the remote watcher, and a freshness watchdog are what the daemon
+is for. If the sampler or remote watcher panics, or if no sample finishes for
+30 seconds of uptime, the daemon removes only its owned socket, tells open
+drawers to quit, and exits with status 101 so systemd or <code>rh bar</code> starts a
+fresh one instead of serving a frozen lamp. A panic in the PipeWire watcher
+counts as a lost connection.</p>
+<p>To prevent zombies, CLI callers launch the daemon via a double fork inside a
+new session and immediately reap the intermediate child. <code>rh bar</code> sets a 10 s
+read timeout waiting for the first bar line and a 30 s active timeout while
+the daemon sends keepalive lines every 10 s, printing an <code>offline</code> line with the
+stall reason if no line arrives in time.</p>
+<p><code>rh status</code> asks for a <code>full</code> snapshot: with the drawer closed, the sampler
+takes two deep samples 400 ms apart (rates are the difference between two)
+and goes back to the lamp's inputs. It adds what an open drawer collects by
+app and the ports, but does not ask STUN servers, probe the way out sooner or
+bind PipeWire's profiler. When the daemon is stopped or rejects a stale
+snapshot (past 30 s), <code>rh status</code> prints a note explaining why and falls back
+to a one-shot local sample.</p>
+<p>Each history keeps the last 60 samples (CPU and GPU use and temperature,
+memory, the worst pressure stall, network both ways), and <code>machine.times</code>
+says when each was taken. The drawer places them against time over the last
+minute, so the five-second samples from while it was closed sit five
+seconds apart, not one slot. Ticks keep a fixed rate: the next one is due an interval after the last
+was due, not after the work finished.</p>
+<h3 id="storage-rules">Storage rules</h3>
+<ul>
+<li>Real filesystems only (ext4, btrfs, xfs, f2fs, vfat, exfat, ntfs, zfs,
+bcachefs and friends) plus network ones (cifs, nfs, sshfs, rclone, 9p).
+Anything under <code>/proc</code>, <code>/sys</code>, <code>/dev</code>, <code>/run/user</code>, container storage and
+snaps is skipped.</li>
+<li>Mounts group by source device, so btrfs subvolumes and bind mounts are one
+filesystem. The main mount is <code>/</code>, else a mount that shows the
+filesystem's own root (<code>/scratch</code>, not its <code>/tmp</code> bind), else the shortest
+path.</li>
+<li>ZFS datasets group by pool name rather than repeating every dataset.
+Because <code>statvfs</code> on a single ZFS dataset reports only that dataset's used
+bytes alongside pool free space, pool usage is aggregated across unique
+mounted datasets in the pool (skipping bind duplicates and taking <code>sum(used)</code>,
+<code>max(avail)</code>, and <code>total = used + avail</code>). Real ZFS app datasets under
+<code>/mnt/.ix-apps</code> count toward pool sizing even though they are omitted from
+displayed mounts. ZFS snapshot mounts (<code>&lt;dataset&gt;@&lt;snapshot&gt;</code> or under
+<code>/.zfs/snapshot/</code>) are ignored for pool sizing, displayed mounts, and
+turned-read-only detection, because OpenZFS automounts snapshots with
+writable VFS flags over a read-only superblock and their <code>statvfs</code> usage
+duplicates the parent dataset.</li>
+<li>Filesystems group into their physical disk through device-mapper slaves and
+partition parents, keyed by <code>(disk, major:minor)</code>. The disk's model comes from
+<code>device/model</code>.</li>
+<li>Only the mount a path leads to counts. mountinfo also lists mounts another
+one hides (a share mounted over a local directory, an automount over a
+share) as well as chroots without <code>/</code> or stacked roots, so each path is
+walked through the mount tree by id, and a hidden mount is left out: asking
+about its path would ask, or wake, what covers it.</li>
+<li>Filesystems are sized on helper threads keyed by <code>(mount_id, path)</code> with
+stale entries pruned, local ones too (a failing disk or a FUSE process hangs
+a query as well as a share does), all under one 300 ms deadline. A share's
+answer records how long it took (over 300 ms is &quot;slow&quot;). A filesystem that
+keeps its thread busy past two seconds, or answers with an error, is marked
+&quot;not answering&quot; and keeps its last known size; from then on no sample waits
+for it. One that never gave a size is still listed, unless the error is that
+it is not ours to look at. A local filesystem that goes stale keeps its last
+size and raises a <code>HeadsUp</code> (<code>fs.stale:{mount}</code>), while a stale network share
+still counts nothing toward the lamp. While a share is stale, its server
+(<code>addr=</code> from the mount options, else the host in the source) is pinged every
+10 s, so the drawer can say &quot;not answering, but rime is up&quot; (the share is the
+problem) or &quot;rime is unreachable&quot; (the server or the network is).</li>
+<li>An <code>autofs</code> mount point with nothing mounted on it is listed as &quot;on
+demand&quot; and is never touched.</li>
+</ul>
+<h3 id="updates">Updates</h3>
+<p>Asking what is new takes programs and the network, so the daemon does not do
+it. <code>rh updates check</code> does, from whatever timer you have, and writes
+<code>updates.json</code>:</p>
+<ul>
+<li><code>checkupdates</code> (pacman-contrib) for the repositories. It syncs a copy of
+the databases, so it needs no root and leaves no half-synced system.</li>
+<li><code>paru -Qua</code>, or <code>yay</code>, for the AUR, when one is installed. This sends the
+names of your AUR packages to aur.archlinux.org, as updating them does.</li>
+<li><code>https://archlinux.org/feeds/news/</code> through <code>curl</code>.</li>
+<li><code>pacdiff --output</code> for <code>.pacnew</code> and <code>.pacsave</code> files. It cannot see into
+directories only root may read.</li>
+</ul>
+<p>A part that fails keeps what an earlier check found, is named in the tab,
+and makes the command exit 1 with an <code>error:</code> line. A check over two days old
+says its age in the sentence.</p>
+<p>Between checks the daemon keeps the list honest by itself: a package whose
+old version left pacman's database has been updated or removed, so it leaves
+the list, and a merged config file does too.</p>
+<p>Each update is in one group: <strong>kernel and driver</strong> (an installed kernel's
+package, read from each <code>pkgbase</code> under <code>/usr/lib/modules</code>, its headers, and
+<code>nvidia*</code>), <strong>rebuilds</strong> (the upstream version is the same; only the epoch or
+package release moved), or <strong>apps and libraries</strong>. A &quot;big jump&quot; is a leading
+version number that went up. An update &quot;ends in a reboot&quot; when it holds an
+installed kernel, or an <code>nvidia-utils</code> whose version moves. While a Switchyard
+job is busy, the sentence names it, since a reboot would cut it short.</p>
+<p>News is what Arch published since the last full upgrade that installed
+something. Nothing here looks up security fixes, and the tab says &quot;not
+checked&quot; rather than letting silence read as safe.</p>
+<p>The tab shows only where <code>/var/lib/pacman/local</code> exists. The reboot rule
+works anywhere.</p>
+<h3 id="network-by-app">Network by app</h3>
+<p>The kernel's socket diagnostics list every connection off this machine. A
+TCP connection's <code>tcp_info</code> counts the bytes the peer acknowledged and the
+bytes received, so the difference between two samples is its rate. A
+connection that is new since the last sample counts all its bytes, and
+samples more than 3 s apart (the drawer was closed) start the counts over
+rather than credit a connection's whole life to one second.</p>
+<p>Each socket's inode leads to the process holding it, and the process to its
+app the way memory by app names it, so Chrome is one line in both lists. A
+socket whose process is not ours to look at reads <code>system</code> (root) or
+<code>uid N</code>. Loopback connections are left out: two dev servers talking to each
+other are not network traffic.</p>
+<p>What it cannot see, and says so:</p>
+<ul>
+<li>UDP sockets carry no byte counts. QUIC, much of a browser's traffic, shows
+its peers on the Ports tab but no rate.</li>
+<li>A connection that opens and closes between two samples.</li>
+</ul>
+<p>Apps come and go by the second, so the list is built to hold still:</p>
+<ul>
+<li>Each app carries <code>recent</code>, its rate both ways smoothed with a 5 s time
+constant, and the list is ordered by it, so a download that pauses for a
+second keeps its place.</li>
+<li>An app whose last connection closed stays for 10 s as a shadow (<code>gone</code>),
+its smoothed rate decaying, before it leaves.</li>
+</ul>
+<p>The Machine tab's network reading names the three busiest apps by smoothed
+rate when you hover it. The Network tab's Apps card, last on the tab so its
+length moves nothing below it, draws each app moving more than 1 kB/s (eight
+at most) with its download to the left of its name and its upload to the
+right, on one log scale from 100 B/s to 100 MB/s, so a 5 MB/s upload and a
+900 B/s trickle both show; one that paused keeps its place and reads
+&quot;paused&quot;. Apps with connections that move nothing share one line (&quot;Connected,
+idle: Slack 2 TCP&quot;). The Connections fold under it lists every app with its
+busiest peers (up to eight kept), by address. Naming them would take DNS
+snooping or reverse lookups, and neither belongs in the sampling path.
+Shadows are dimmed and read &quot;closed&quot;. The fold shows eight apps and a &quot;Show
+all&quot; button for the rest. When the interfaces carried more than 100 kB/s,
+and more than a quarter of it, beyond what the apps account for, a &quot;Not
+counted&quot; line shows the difference, so the chart never pretends to explain
+traffic it cannot see.</p>
+<h3 id="memory-by-app">Memory by app</h3>
+<p>A process's cgroup decides how it is counted:</p>
+<ul>
+<li><code>app-*.scope</code> or <code>app-*.service</code> (apps started by the desktop or uwsm): the
+cgroup's <code>memory.current</code> minus <code>inactive_file</code>. The name comes from the
+unit: <code>app-com.google.Chrome-910.scope</code> is &quot;Chrome&quot;.</li>
+<li><code>run-*.scope</code> (from <code>systemd-run</code>, which <code>lowprio</code> uses): the same, plus
+<code>memory.max</code> as the cap.</li>
+<li>Other <code>*.service</code> cgroups: the same, named after the service.</li>
+<li>Anything else (the compositor's session scope): RSS per process name.</li>
+</ul>
+<p>Two kinds of unit take a better name than their own:</p>
+<ul>
+<li>A Switchyard job, <code>switchyard-&lt;task&gt;-&lt;run&gt;-&lt;phase&gt;.service</code>, is its repo
+and phase: <code>switchyard-exec_plos-origins_dbgh-42-build.service</code> is
+&quot;plos-origins build&quot;.</li>
+<li>A scope an app made for its children inside its own <code>app-*.slice</code> (T3
+Code's agents) takes the slice's name.</li>
+</ul>
+<p>Names merge case-insensitively, so Chrome's scope and stray <code>chrome</code>
+processes in the session scope are one line.</p>
+<h3 id="cpu-by-app">CPU by app</h3>
+<p>The question is the Machine tab's: why is it slow? A percentage says how
+busy the CPU is, not who is using it or whether that work gets in your way,
+so the Machine tab names the apps behind its number.</p>
+<ul>
+<li><strong>Who.</strong> The walk that counts memory by app reads each process's cgroup
+and <code>/proc/&lt;pid&gt;/stat</code>. An app's cores are the change in its cgroup's
+<code>usage_usec</code> over the time between samples; the counter keeps the time
+of children that already exited, so a build that starts and reaps
+compilers between two samples still adds up. Processes in a shared scope
+count their <code>utime + stime</code> and group by name; kernel threads (the root
+cgroup) are &quot;Kernel&quot;. Names follow memory by app, so an app is the same
+line in every list.</li>
+<li><strong>Does it step aside.</strong> A cgroup at idle weight (<code>cpu.weight</code> 1 or
+<code>cpu.idle</code> 1, which <code>lowprio</code> and Switchyard set) or whose time went
+mostly to processes at nice 10 and up only gets cycles nobody else
+wants. It &quot;yields&quot;: real use that costs you nothing.</li>
+<li><strong>Is it held back.</strong> <code>cpu.max</code> gives a cap in cores; <code>nr_throttled</code>
+rising since the last sample means the cap held it back (&quot;capped at 8&quot;).</li>
+<li><strong>Is anyone waiting.</strong> A cgroup's own <code>cpu.pressure</code> some avg10 at 5% or
+more is &quot;waiting 18%&quot;: that app is stuck in the queue.</li>
+<li><strong>What inside it.</strong> An app using half a core or more names its two
+busiest commands by the processes that ran (&quot;rustc ×14, cargo&quot;), unless
+the only busy one is the app itself. A terminal is a different app every
+hour; its commands say which.</li>
+</ul>
+<p>Apps are counted in cores (&quot;11.7&quot; of 16), the machine in percent: a
+pegged thread reads &quot;1.0&quot;, never &quot;6%&quot;, and the CPU reading, its chart and
+the bar's <code>pin = &quot;cpu&quot;</code> stay on one scale. The list follows
+the network apps' rules: ordered by load smoothed with a 5 s time
+constant, an app whose cgroup went away stays 10 s as a dimmed &quot;ended&quot;
+shadow, and apps under 0.005 cores are left out. Samples more than 6 s
+apart start the counts over. <code>rh status</code> lists the three busiest.</p>
+<p>The CPU by app card is one bar of every core, split by app: the four
+busiest by name, the rest as one part, hatched where the app yields. The
+&quot;Cores and apps&quot; fold under it shows each core as a pair of bars, one per
+thread: solid for work at normal priority, hatched for work at nice, and
+underlined for a core the desktop's apps are fenced off. One tall bar among
+flat ones is a single-threaded job that more cores will not speed up. Under
+the cores, five apps with what each is doing.</p>
+<h2 id="the-lamp">The lamp</h2>
+<p><code>rh_core::lamp::evaluate</code> turns a snapshot into a level and a list of
+reasons, most urgent first. Each reason names the tab that explains it, and
+the drawer shows reasons as links to that tab.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Heads-up</th>
+<th>Act</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Filesystem use</td>
+<td><code>disk_warn</code> (85%), with under <code>disk_ample_gb</code> (200) GiB free (<code>0</code> disables exemption)</td>
+<td><code>disk_act</code> (95%)</td>
+</tr>
+<tr>
+<td>Inodes</td>
+<td><code>disk_warn</code> of them used, where the filesystem has a fixed number</td>
+<td><code>disk_act</code></td>
+</tr>
+<tr>
+<td>Turned read-only</td>
+<td>a local filesystem read-only (<code>ro</code> without an explicit <code>ro</code> mount option, or ext4 emergency mode), detected statelessly</td>
+<td>a local filesystem read-only as a whole or in emergency mode: what an error does to one</td>
+</tr>
+<tr>
+<td>Arrays</td>
+<td>a btrfs filesystem with device errors logged</td>
+<td>a degraded, broken or inactive md array, a btrfs filesystem missing a device, a ZFS pool that is not <code>ONLINE</code></td>
+</tr>
+<tr>
+<td>OOM kills</td>
+<td>any in the last ten minutes</td>
+<td></td>
+</tr>
+<tr>
+<td>Failed units</td>
+<td>a failed systemd unit, system or user, unless it is a one-off from <code>systemd-run</code> (<code>lamp.units = false</code> turns this off)</td>
+<td></td>
+</tr>
+<tr>
+<td>Reboot due</td>
+<td>the running kernel's modules were replaced, so new hardware may not load its driver; or the NVIDIA driver on disk is not the one in the kernel (<code>lamp.reboot = false</code> turns this off)</td>
+<td></td>
+</tr>
+<tr>
+<td>Drive temperature</td>
+<td><code>drive_temp_warn</code> (limit - 10°C)</td>
+<td><code>drive_temp_act</code> (limit)</td>
+</tr>
+<tr>
+<td>CPU temperature</td>
+<td><code>cpu_temp_warn</code> (limit - 10°C)</td>
+<td><code>cpu_temp_act</code> (limit)</td>
+</tr>
+<tr>
+<td>GPU temperature</td>
+<td><code>gpu_temp_warn</code> (limit - 10°C)</td>
+<td><code>gpu_temp_act</code> (limit)</td>
+</tr>
+<tr>
+<td>Memory pressure</td>
+<td>PSI <code>some</code> avg60 at <code>mem_pressure_warn</code> (10)</td>
+<td>PSI <code>full</code> avg10 at <code>mem_pressure_act</code> (10)</td>
+</tr>
+<tr>
+<td>Free memory</td>
+<td></td>
+<td>under <code>mem_free_act</code> (5%)</td>
+</tr>
+<tr>
+<td>Audio dropouts</td>
+<td>any PipeWire xrun in the last minute, during a recording session only</td>
+<td></td>
+</tr>
+<tr>
+<td>Link speed</td>
+<td>a link up below the best speed it negotiated since it was plugged in (a bad cable); one gone for over a minute, or through a sleep, was moved and starts over</td>
+<td></td>
+</tr>
+<tr>
+<td>Link errors</td>
+<td>10 receive or transmit errors in a minute (drops do not count; every LAN has them)</td>
+<td></td>
+</tr>
+<tr>
+<td>Link flaps</td>
+<td>2 down-and-up cycles in a minute</td>
+<td></td>
+</tr>
+<tr>
+<td>Way out</td>
+<td>the first hop that fails: no default route while a link is up; the router not answering (only one that has answered before: some block ping); the internet not answering (one that never answered only counts if DNS fails too: some networks filter ping); DNS failing</td>
+<td></td>
+</tr>
+<tr>
+<td>Tailscale</td>
+<td>tailscaled says <code>NeedsLogin</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Loud fans</td>
+<td>a fan at <code>fan_loud_rpm</code> (1600) or a GPU fan at <code>fan_loud_pct</code> (60%), during a recording session only</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Other read-only filesystems, stale shares and automount points never count.</p>
+<p>A part that reports thermal throttling raises act at once: Intel's
+<code>package_throttle_count</code> rising between samples, or NVML's thermal slowdown
+reasons on an NVIDIA card.</p>
+<h3 id="envelope">Envelope</h3>
+<p><code>evaluate</code> is pure and judges one snapshot. The daemon runs its result
+through <code>LampState</code>, which gives the light an envelope so it does not
+chatter:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hysteresis</td>
+<td>A level holds until its value falls a margin under the line that raised it: 3°C for temperatures, one point of disk use, two points of pressure, one point of free memory.</td>
+</tr>
+<tr>
+<td>Attack</td>
+<td>A temperature must stay past its heads-up line for <code>attack</code> seconds (10) before the lamp rises, and at its limit for <code>sustain</code> seconds (30) before it says act. CPUs boost until they reach their limit, so touching it is normal; sitting there is throttling. Disk use, PSI and throttle reports are already averaged or explicit and rise at once.</td>
+</tr>
+<tr>
+<td>Release</td>
+<td>A condition must stay clear for <code>release</code> seconds (30) before the lamp falls, one level at a time.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each reason carries a <code>key</code> naming its rule (<code>cpu.temp</code>, <code>reboot</code>, <code>fs:/data</code>,
+<code>drive:nvme0n1</code>, <code>gpu:&lt;id&gt;</code>, <code>mem.pressure</code>, where GPU keys use hardware PCI
+bus ID or sysfs device name so identical GPUs stay distinct), stable across
+samples, plus a <code>rank: u64</code> ordering severity within a level (disk fullness,
+temperature degrees over <code>act</code>, array errors/missing devices, cumulative
+<code>oom_total</code>). Envelope attack/sustain/release timers, timed acks, settle
+windows, and auto-session release all use monotonic uptime so wall-clock
+adjustments never stick or expire rules early. <code>rh status</code> without a daemon
+has no history and shows the bare rules.</p>
+<h3 id="acknowledging">Acknowledging</h3>
+<p><code>rh ack</code> lists what is lit. <code>rh ack WHAT</code> (a key, or words only one reason
+has) or a reason's Ack button in the drawer acknowledges it: it moves from
+<code>lamp.reasons</code> to <code>lamp.acked</code>, stays listed and dimmed, and no longer lights
+the lamp. The acknowledgement ends when the condition clears, reaches a
+higher <code>level</code> or higher <code>rank</code> within the same level than it was
+acknowledged at, so it cannot hide a worsening fault. <code>--for 7d</code> gives it a
+time limit instead, and then it outlives the condition clearing (but not
+getting worse), for things that come and go. <code>rh unack</code> and the drawer's Undo
+take it back.</p>
+<p>In the drawer, verdict rows remain anchored at their position while the
+drawer stays open and update text and state in place across 1 Hz ticks so an
+active click never jumps or gets dropped; Ack/Undo clicks apply optimistically
+and lock the button for 500 ms until the daemon confirms. If writing
+<code>$ROUNDHOUSE_STATE_DIR/acks.json</code> fails, the daemon reverts in-memory state
+and returns an error instead of diverging from disk. When an underlying source
+is temporarily unreadable (an offline/stale/blind remote host, a stale mount, a
+stale D-Bus bus, or unreadable disks), matching existing acknowledgements are
+kept past the ten-minute settle window instead of silently clearing.</p>
+<h3 id="what-it-cannot-see">What it cannot see</h3>
+<p><code>lamp.unwatched</code> names what the machine gives no reading of, out of memory,
+memory pressure, CPU temperature, disks, and failed systemd units (<code>units</code>, when
+the D-Bus buses miss three polls in a row), and the bar tooltip, the drawer's
+last line and <code>rh status</code> say it: a kernel without PSI has no memory pressure
+rule. When all core subsystems (CPU, memory, memory pressure, and disks) are
+missing (a platform with no collectors yet) <code>lamp.blind</code> is set and the bar
+shows <code>offline</code>, since calm would be a guess. Missing <code>units</code> alone marks
+<code>units</code> unwatched without setting <code>blind</code>.</p>
+<h3 id="temperature-limits">Temperature limits</h3>
+<p>A safe temperature depends on the part: a Ryzen 9000 boosts until 95°C by
+design, a Samsung 990 PRO warns at 82°C and a Sabrent at 75°C. So each
+sensor's thresholds come from the point where that part protects itself
+(throttles), as the hardware reports it:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Sensor</th>
+<th>Limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NVMe</td>
+<td><code>temp1_max</code> on the Composite sensor (WCTEMP), else <code>temp1_crit</code></td>
+</tr>
+<tr>
+<td>SATA (<code>drivetemp</code>)</td>
+<td><code>temp1_max</code>, else <code>temp1_crit</code></td>
+</tr>
+<tr>
+<td>Intel (<code>coretemp</code>)</td>
+<td>the package sensor's <code>crit</code> (TjMax)</td>
+</tr>
+<tr>
+<td>AMD CPU (<code>k10temp</code>, which reports none)</td>
+<td>AMD's TjMax by model: 89°C for the Ryzen 7000 X3D parts, 90°C for the 5800X3D family and the 5700X to 5950X; otherwise the 95°C fallback</td>
+</tr>
+<tr>
+<td>NVIDIA</td>
+<td>NVML's slowdown temperature</td>
+</tr>
+<tr>
+<td>AMD GPU</td>
+<td>the edge sensor's <code>crit</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Heads-up is 10°C under the limit and act is the limit. A value outside
+40-150°C is not a limit (drives report 65261°C on their extra sensors). A
+part that reports nothing gets the old fixed thresholds: CPU 85/95, GPU
+83/90, drive 65/75. A <code>[lamp]</code> key the user sets wins over all of this.</p>
+<p>When one app does most of the CPU's work (half a core or more, and at
+least half of what every app uses), the CPU temperature reason names it:
+&quot;CPU is at 93°C (limit 95°C) · mostly plos-origins build, which yields&quot;.
+CPU by app runs while the CPU is within 3°C of its heads-up line for this,
+drawer or not. The key stays <code>cpu.temp</code>, so history sees no new event when
+the name changes.</p>
+<p>Every client shows a temperature against its act line (&quot;58 / 95°C&quot;), the
+drawer colors it by what the lamp says about it (so a boost that touches the
+limit is not red while the lamp is calm), and a lamp reason
+names the limit (&quot;CPU is at 87°C (limit 95°C)&quot;), so the number
+answers whether it is fine without a lookup.</p>
+<h2 id="anchoring">Anchoring</h2>
+<p>Waybar does not publish module geometry, so <code>rh toggle</code> asks the compositor
+while the cursor is still on the icon. Over Hyprland's IPC socket (no
+<code>hyprctl</code> processes) it reads the cursor position, the monitor under it and
+its reserved edges, and the bar's layer surface (namespace <code>waybar</code> by
+default, <code>bar.namespace</code> in the config) to tell which edge the bar is on. The
+result is an <code>Anchor</code>, sent with the toggle request.</p>
+<p>Sway and niri do not tell a client where the cursor is, or where layer
+surfaces are, so there the anchor is coarser (<code>bar_anchor::anchor</code> picks the
+compositor from <code>HYPRLAND_INSTANCE_SIGNATURE</code>, <code>NIRI_SOCKET</code> or <code>SWAYSOCK</code>):</p>
+<ul>
+<li>The monitor is the focused output. Moving onto a bar focuses its output
+under sway's default <code>focus_follows_mouse yes</code>, and a click focuses it
+under niri, before waybar runs <code>on-click</code>.</li>
+<li>The edge is waybar's <code>position</code> (<code>top</code> when unset). Sway also reports the
+space bars take from the visible workspace, so its edge and size come from
+there when the config has none.</li>
+<li>The click point is a stand-in: the middle of the bar's thickness, at the
+start, middle or end of the bar for a module in <code>modules-left</code>,
+<code>modules-center</code> or <code>modules-right</code> (<code>waybar::BarLayout::hint</code>, which
+finds the bar whose module runs <code>rh bar</code>, inside a <code>group/</code> too).</li>
+</ul>
+<p>The drawer covers the monitor with a transparent layer surface and places
+the panel next to the bar's edge, centered on the click and clamped to the
+screen (<code>bar_anchor::place</code>). The panel unfolds out of the click point from
+the bar's side, and the Machine tab's cards slide in after it
+(<code>bar_anchor::motion</code>). Nothing is drawn scaled while it opens: GTK would
+lay out and rasterize the text again at every scale. Under another compositor, or with <code>--center</code>,
+the panel opens centered.</p>
+<p>A click anywhere outside the panel, on any monitor, closes the drawer and
+still lands where it was aimed (<code>bar_anchor::outside</code>). The surface takes the
+pointer on the panel only; while the drawer is open Hyprland binds the mouse
+buttons to a non-consuming event, which reports presses elsewhere, and closing
+gives up the keyboard and the pointer before the close animation. A press on
+the bar icon closes the drawer, and the toggle the bar then sends for that
+press is dropped unless it asks for another tab. Without Hyprland's Lua config
+(0.55), or with a touch screen, the surface takes the pointer everywhere: a
+click on its own monitor closes it and is spent.</p>
+<h2 id="reading-at-a-glance">Reading at a glance</h2>
+<p>A number alone does not say whether it is fine, so the drawer places each
+one against what it means.</p>
+<ul>
+<li><strong>A sentence first.</strong> While nothing is lit, the Machine tab opens with
+what is going on: &quot;Calm. Nothing is waiting on CPU, memory or disk.
+Busiest is Godot, 2.4 of 16 cores, and it yields to you.&quot; The worst
+pressure stall picks the middle clause and the busiest app (half a core or
+more) the last. Lit reasons take its place.</li>
+<li><strong>Gauges.</strong> Each vital sign (CPU, CPU temperature, GPU, memory, waiting,
+network), each drive's temperature and each filesystem sits on one small
+gauge. Its track runs from a floor to the part's limit; it is tinted
+yellow from where the lamp gives a heads-up and red from where it acts,
+using the same thresholds as the lamp. A pale band is the last minute's
+low and high, and a bar is now (a filesystem fills instead). Waiting is
+the worst <code>some10</code> stall of CPU, memory and disk; only memory has a lamp
+rule, so only memory's gauge is tinted. Network is the busier direction
+against the links' speed, or against the last minute's peak when the
+speed is unknown.</li>
+<li><strong>One chart.</strong> A click on a vital sign charts it on its gauge's scale,
+with its high and low labelled where they happened and the heads-up line
+drawn in. It starts on the CPU's temperature over the last minute; 1h and
+24h ask the daemon for its trend (see History) and draw each stretch's
+mean as the line and its low and high as a band, so a spike an hour ago
+still shows. A fetched hour or day serves for a minute.</li>
+<li><strong>Folds.</strong> Cores and apps, memory by app, audio and fans sit one click
+down, each with a one-line summary. A fold stays as you left it while
+the drawer runs.</li>
+<li><strong>The way out as a path.</strong> Here, router, internet, DNS: a circle per hop,
+solid and green when it answered, dashed when nothing checks it (the
+internet check is off) or it never answers ping, red where it stopped.
+The route, Tailscale, tunnels and the public IP are listed under it.</li>
+<li><strong>Space and ports.</strong> Storage opens with all local space as one bar split
+by disk. Ports group by who can reach them (every interface, one address,
+this machine only), and one owner's ports in a group fold into one line
+(&quot;:53 tcp+udp&quot;, &quot;6 ports&quot;), listed on hover.</li>
+</ul>
+<h2 id="look">Look</h2>
+<p>The drawer looks like the other bar drawers (Switchyard, Tannoy, Timetable
+and the rest): one palette, held to readable contrast by bar-anchor's
+tests, and one base stylesheet for the panel, header, tabs, notice line,
+footer, badges, meters and scrollbars (<code>bar_anchor::look</code>). Roundhouse's
+<code>style.css</code> styles only its own widgets (cards, rows, folds, the verdict)
+with the palette's <code>@ba_</code> tokens. Gauges and charts are drawn, and look the
+tokens up by name, so a stylesheet that redefines one recolors them too. States map by meaning: calm is <code>go</code>,
+heads-up <code>caution</code>, act <code>stop</code>. Type is sized in pt, which follows the
+desktop's text scaling. <code>theme.font</code> sets the font family; <code>theme.from</code> and
+<code>theme.accent</code> are still read, so an old config is not an error, and do
+nothing.</p>
+<p>Layers, lowest first: the shared tokens and base stylesheet, Roundhouse's
+<code>style.css</code>, <code>~/.config/bar-anchor/style.css</code> (every drawer), then
+<code>~/.config/roundhouse/style.css</code>. Both user stylesheets reload when they
+change, open or not. The drawer watches the config too: a change of
+<code>drawer.tabs</code> has it exit once hidden, for the next click to start one with
+the new tabs; other changes (the font, the panel's size) apply at once.</p>
+<h2 id="other-machines">Other machines</h2>
+<p><code>remote.listen</code> makes a daemon serve a read-only view of itself (host name,
+lamp without the reasons other machines lit, recording session) over TCP on
+one address, port 7461 by default.
+<code>0.0.0.0</code> and <code>::</code> are refused: the address is meant to be private, such as
+a tailnet IP. If binding fails on startup (for instance before a tailnet
+interface is ready), the listener retries every 5 s, and refuses to serve
+samples older than 30 s. Each connection sends one line,
+<code>{&quot;cmd&quot;:&quot;lamp&quot;,&quot;token&quot;:&quot;...&quot;}</code>, and gets <code>{&quot;ok&quot;:true,&quot;view&quot;:{...}}</code> back
+when the token matches <code>remote.token</code> (compared in constant time); nothing
+is served without a token. A request has 2 s to arrive, however it trickles
+in, and at most 32 connections are served at once, four from one address, so
+one peer cannot keep the others out. The listen address is read once, at
+daemon start.</p>
+<p>Each <code>[[remote.hosts]]</code> entry (<code>name</code>, <code>addr</code>, <code>token</code>) is asked on its own
+thread, with a deadline for resolving its name too, so one that is down does
+not delay the rest, every 5 s while the drawer is open or a host is not
+answering, failing auth, or stale, and every 15 s otherwise. Peer data is
+bounded and sanitized (<code>MAX_REASONS = 20</code>, <code>MAX_TEXT = 200</code>, <code>MAX_KEY = 100</code>,
+<code>MAX_HOST = 100</code>, stripping ANSI/control sequences and dropping keys beginning
+with <code>remote:</code>). Each of a host's reasons lights this lamp at its level, under
+its name (&quot;rime: /mnt/tank is 96% full&quot;) and its key (<code>remote:rime:fs:/mnt/tank</code>).
+A peer that rejects the token sets <code>auth_failed</code> (<code>Act</code>), a peer reporting
+<code>lamp.blind</code> sets <code>blind</code> (<code>HeadsUp</code>), a peer whose <code>now</code> is more than 30 s off
+or frozen across checks sets <code>stale</code> (<code>HeadsUp</code>), and a <code>!sleeps</code> host that
+has never answered within 120 s sets <code>overdue</code> (<code>HeadsUp</code>). A host that
+answered before and missed two asks in a row is a heads-up, so an upgrade
+over there is not; one with <code>sleeps = true</code> is off or asleep and lights
+nothing. <code>rh doctor</code> probes <code>remote.listen</code> and every configured host in
+<code>[[remote.hosts]]</code>. The Network tab lists the hosts.</p>
+<p>When <code>remote.switchyard</code> is enabled (the default), the daemon also watches
+<code>yard.sock</code> (<code>remote.switchyard_socket</code> overrides it) for linked Switchyard
+peers carrying a Roundhouse <code>health</code> view. Manual <code>[[remote.hosts]]</code> entries
+win on name collision. Selecting an inspectable peer in the drawer (<code>[</code> / <code>]</code>,
+the fleet pill strip, clicking a <code>remote:&lt;host&gt;:&lt;key&gt;</code> reason, or
+<code>rh toggle --host &lt;name&gt;</code>) sends <code>{&quot;cmd&quot;:&quot;focus&quot;,&quot;host&quot;:&quot;&lt;name&gt;&quot;}</code>, which
+opens an on-demand 1 s stream over Switchyard's read-only link
+(<code>peer_rh_watch</code>). Closing the drawer or pressing <code>Esc</code> once returns focus to
+this machine and stops the remote stream. <code>rh fleet [--json]</code> lists the local
+machine and every remote peer; <code>rh status --host &lt;name&gt;</code> queries one peer over
+Switchyard. Remote views are read-only (acknowledgements stay on the local
+<code>remote:&lt;host&gt;:&lt;key&gt;</code> reasons) and overlay the peer's <code>limits</code> onto the gauges
+and hide the Updates tab when <code>updates.supported</code> is false.</p>
+<p>Scripts reading <code>rh status --json</code> rely on the <code>lamp</code> shape (<code>level</code>, and
+<code>reasons</code> with <code>level</code>, <code>text</code>, <code>tab</code> and <code>key</code>), and other machines' daemons
+on the view, so both change only by adding fields.
+<code>crates/rh-core/testdata/lamp-contract.json</code> and <code>view-contract.json</code> pin
+them, the words of <code>level</code> included.</p>
+<h2 id="history">History</h2>
+<p>Each time what the lamp says changes (its level, which rules are lit at
+which level, what is <code>acked</code>, the session) the daemon appends one JSON line to
+<code>$ROUNDHOUSE_STATE_DIR/history.jsonl</code>: time, level, <code>reasons</code> and <code>acked</code>
+with their keys, and the session. A reason whose number changes (&quot;87°C&quot; to
+&quot;88°C&quot;) is not a change, and a calm start after a restart is not an event
+unless the last recorded entry before the restart was not plain calm, in which
+case recovery to calm is recorded. Past 1 MiB the file moves to
+<code>history.1.jsonl</code> and a new one starts. <code>rh history [--since 24h] [--json]</code>
+prints both lit and acknowledged reasons; the Timeline tab will read it.</p>
+<p>The daemon also keeps a day of each vital sign for the chart, one bucket a
+minute with its low, high, sum and count: CPU use, CPU temperature, the
+first GPU's use, memory, the worst pressure stall and the busier network
+direction. Every sample feeds it, drawer open or not. <code>{&quot;cmd&quot;:&quot;trend&quot;, &quot;span&quot;:3600}</code> reads the last <code>span</code> seconds (a minute to a day) in <code>step</code>
+second points (a sixtieth of the span unless asked, never under a minute),
+each point's low and high the extremes of its readings and its mean their
+mean. It is written to <code>trend.json</code> every ten minutes and on the way out,
+so an upgrade keeps the day; minutes older than a day are dropped on load.</p>
+<h2 id="recording-sessions">Recording sessions</h2>
+<p><code>rh session on</code> starts a recording session and <code>rh session off</code> ends it (the
+drawer's session line ends it too). While one is on, audio dropouts and
+loud fans count toward the lamp (see its rules), PipeWire's profiler stays
+bound, and the lamp keeps its color: a session is not an alarm. The session
+is kept in <code>$ROUNDHOUSE_STATE_DIR/session.json</code>, so it survives a daemon
+restart.</p>
+<h3 id="audio">Audio</h3>
+<p><code>collect/audio.rs</code> reads <code>/proc/asound</code>: each running PCM substream with its
+card, direction, rate, format and owning process, and the hardware MIDI
+clients. When an app holds a device itself (a DAW on raw ALSA), one period is
+its latency; behind PipeWire, ALSA's buffer says nothing about what an app
+hears, so the drawer shows PipeWire's quantum instead.</p>
+<p><code>collect/pipewire.rs</code> speaks PipeWire's native protocol over its socket with
+no library: <code>Core.Hello</code>, <code>Client.UpdateProperties</code>, <code>Core.GetRegistry</code>, then
+<code>Registry.Bind</code> on the <code>PipeWire:Interface:Profiler</code> global, answering
+<code>Core.Ping</code> with <code>Pong</code>. Each profile event carries the driver's clock
+(quantum and rate), its DSP load and its running xrun count; xruns in the last
+minute are the deltas. Binding the profiler turns profiling on in the graph,
+so the watcher connects only while the drawer is open or a session is on and
+hangs up otherwise. Without PipeWire the graph line is hidden.</p>
+<p>With <code>session.auto</code>, a recording app (a capture stream on a card listed in
+<code>session.cards</code>, or any card when the list is empty) starts a session, which
+ends 30 s after the recording stops. <code>rh session off</code> ends it until the next
+recording.</p>
+<h2 id="protocol">Protocol</h2>
+<p>Newline-delimited JSON on the socket, one request per line, one reply per
+request.</p>
+<pre><code class="language-json">{&quot;cmd&quot;:&quot;ping&quot;}
+{&quot;cmd&quot;:&quot;snapshot&quot;,&quot;full&quot;:false,&quot;host&quot;:&quot;rime&quot;}
+{&quot;cmd&quot;:&quot;toggle&quot;,&quot;anchor&quot;:{&quot;monitor&quot;:&quot;DP-2&quot;,&quot;edge&quot;:&quot;bottom&quot;,&quot;x&quot;:2310,&quot;y&quot;:1428,&quot;width&quot;:2560,&quot;height&quot;:1440,&quot;reserved&quot;:[0,0,0,24],&quot;center&quot;:false},&quot;tab&quot;:&quot;storage&quot;,&quot;host&quot;:&quot;rime&quot;}
+{&quot;cmd&quot;:&quot;show&quot;,&quot;anchor&quot;:null}
+{&quot;cmd&quot;:&quot;focus&quot;,&quot;host&quot;:&quot;rime&quot;}
+{&quot;cmd&quot;:&quot;hide&quot;}
+{&quot;cmd&quot;:&quot;board_visible&quot;,&quot;visible&quot;:true}
+{&quot;cmd&quot;:&quot;subscribe&quot;,&quot;kind&quot;:&quot;board&quot;}
+{&quot;cmd&quot;:&quot;subscribe&quot;,&quot;kind&quot;:&quot;bar&quot;}
+{&quot;cmd&quot;:&quot;subscribe&quot;,&quot;kind&quot;:&quot;lamp&quot;}
+{&quot;cmd&quot;:&quot;subscribe&quot;,&quot;kind&quot;:&quot;remote_board&quot;}
+{&quot;cmd&quot;:&quot;session&quot;,&quot;on&quot;:true}
+{&quot;cmd&quot;:&quot;ack&quot;,&quot;key&quot;:&quot;fs:/data&quot;,&quot;secs&quot;:604800}
+{&quot;cmd&quot;:&quot;unack&quot;,&quot;key&quot;:&quot;fs:/data&quot;}
+{&quot;cmd&quot;:&quot;trend&quot;,&quot;span&quot;:86400}
+{&quot;cmd&quot;:&quot;quit&quot;}
+</code></pre>
+<p>Replies are <code>{&quot;ok&quot;:true}</code> with optional <code>snapshot</code>, <code>trend</code>, <code>version</code> or
+<code>error</code>.
+<code>ack</code> without <code>secs</code> lasts until the condition clears or worsens in rank; both
+<code>ack</code> and <code>unack</code> reply with the snapshot after (or error with state reverted if
+persisting fails). <code>session</code> without <code>on</code> toggles, and its reply carries the
+snapshot after the change. A <code>ping</code> reply carries the daemon's <code>pid</code>
+(<code>rh doctor</code> says what it has cost), when it <code>started</code> (so <code>rh history</code> does
+not call a stretch nobody watched calm), <code>sample_age</code> (seconds since the last
+completed sample, checked by <code>rh doctor</code> against 30 s), and <code>&quot;stale&quot;:true</code> from
+a daemon whose binary an upgrade replaced. <code>snapshot</code> rejects requests with an
+error when no fresh sample has completed within 30 s. <code>quit</code> replies, tells
+the drawer to quit and exits.</p>
+<p>Machines run different versions, so readers are forgiving: an unknown field
+is ignored, a missing one gets its default, a <code>level</code> this build has never
+heard of reads as <code>heads-up</code>, and an event it does not know is skipped (a
+line the drawer cannot read is skipped too, never a reason to drop the
+subscription: <code>bar_anchor::link</code>). What
+that cannot cover raises <code>rh_core::protocol::PROTO</code>, which a <code>ping</code> reply,
+every snapshot event and the view carry as <code>proto</code>. A drawer that meets a
+higher one than its own exits and says so in <code>board.log</code>; the daemon starts
+the installed drawer on the next click. While the daemon is away an open
+drawer says so and keeps its last numbers marked as old, and when one is back
+it reports again that it is visible.</p>
+<p>A <code>board</code> subscription receives <code>{&quot;event&quot;:&quot;snapshot&quot;,&quot;proto&quot;:1,&quot;snapshot&quot;:{...}}</code> on
+every sample, plus <code>{&quot;event&quot;:&quot;show&quot;,...}</code>, <code>{&quot;event&quot;:&quot;toggle&quot;,...}</code> and
+<code>{&quot;event&quot;:&quot;hide&quot;}</code>, and <code>{&quot;event&quot;:&quot;quit&quot;}</code> when the daemon is going away
+for good. A <code>bar</code> subscription receives waybar JSON lines, already formatted, only when
+they change. A <code>lamp</code> subscription receives
+<code>{&quot;event&quot;:&quot;lamp&quot;,&quot;proto&quot;:1,&quot;view&quot;:{...}}</code> on connect (when sampled) and
+whenever the host name, lamp state or session changes (ignoring clock ticks),
+for local bridges such as Switchyard. A <code>remote_board</code> subscription receives
+<code>{&quot;event&quot;:&quot;snapshot&quot;,&quot;proto&quot;:1,&quot;snapshot&quot;:{...}}</code> without desktop <code>show</code>,
+<code>toggle</code> or <code>hide</code> events and elevates sampling to 1 s until all remote
+watchers disconnect. Snapshots include optional <code>limits</code> carrying the host's
+lamp thresholds so remote viewers draw gauges against the host's own limits.
+When a toggle arrives and no drawer is
+subscribed, the daemon starts <code>rh-board</code> (next to <code>rh</code>, else on <code>PATH</code>) and
+holds the show until it subscribes. If it cannot be found, or ends with an
+error within 400 ms (a missing library, no display), the reply to the toggle
+says why and <code>rh toggle</code> exits 1.</p>
+<h2 id="upgrades">Upgrades</h2>
+<p>Installing a new <code>rh</code> replaces the file (<code>install</code> and <code>cargo install</code> write
+a new one), and Linux then shows a running copy's <code>/proc/self/exe</code> as
+<code>&lt;path&gt; (deleted)</code>. That is how each process knows it runs old code, and
+<code>rh_core::paths::exe</code> strips the suffix to find the new binary:</p>
+<ul>
+<li>The daemon checks at the top of every sample, so within a tick of an
+install (5 seconds with the drawer closed) it sends the drawer <code>quit</code> and
+exits 0.</li>
+<li><code>ping</code> replies <code>stale: true</code> from a replaced daemon. Commands that talk to
+the daemon (<code>toggle</code>, <code>show</code>, <code>hide</code>, <code>session</code>) ping first and swap a
+stale daemon for the new one before they send, so the first click after
+an install already reaches new code.</li>
+<li><code>rh bar</code> re-executes itself in the same process (waybar keeps its pipe)
+when its stream ends and its own binary was replaced, and the new bar
+starts the new daemon. A bar whose daemon is missing starts one at most
+every 10 seconds.</li>
+<li>The drawer exits on <code>quit</code>; the daemon starts the new one on the next
+click. Every way out (<code>quit</code>, a newer protocol, new tabs or a new look,
+SIGTERM or SIGINT) gives the mouse binds back to the compositor first
+(<code>bar_anchor::drawer</code>), or they would outlive the drawer.</li>
+</ul>
+<p><code>rh restart</code> does the same by hand: it sends <code>quit</code>, waits for that daemon's
+end of the socket to close, and starts a new one in its own session. A
+daemon from 0.3 does not know <code>quit</code> and has to be stopped once with
+<code>pkill -f 'rh daemon'</code>; its bar modules do not re-execute either, so restart
+waybar once too.</p>
+<h2 id="keyboard">Keyboard</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><kbd>1</kbd>-<kbd>9</kbd></td>
+<td>Tab by position</td>
+</tr>
+<tr>
+<td><kbd>Tab</kbd>, <kbd>→</kbd>, <kbd>l</kbd></td>
+<td>Next tab</td>
+</tr>
+<tr>
+<td><kbd>Shift</kbd>+<kbd>Tab</kbd>, <kbd>←</kbd>, <kbd>h</kbd></td>
+<td>Previous tab</td>
+</tr>
+<tr>
+<td><kbd>Esc</kbd></td>
+<td>Close</td>
+</tr>
+</tbody>
+</table></div>
+<p>These are the keys every bar drawer shares (<code>bar_anchor::keys</code>): Esc steps
+back, then closes; Tab, Shift+Tab and 1-9 switch tabs; letters never fire
+with Ctrl, Alt or Super held. The arrows, <kbd>h</kbd> and <kbd>l</kbd> are
+Roundhouse's own on top of them. Holding a key steps one tab, not one per
+repeat.</p>
+</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#goals">Goals</a></li><li class="l2"><a href="#non-goals">Non-goals</a></li><li class="l2"><a href="#architecture">Architecture</a></li><li class="l2"><a href="#paths">Paths</a></li><li class="l2"><a href="#sampling">Sampling</a></li><li class="l3"><a href="#storage-rules">Storage rules</a></li><li class="l3"><a href="#updates">Updates</a></li><li class="l3"><a href="#network-by-app">Network by app</a></li><li class="l3"><a href="#memory-by-app">Memory by app</a></li><li class="l3"><a href="#cpu-by-app">CPU by app</a></li><li class="l2"><a href="#the-lamp">The lamp</a></li><li class="l3"><a href="#envelope">Envelope</a></li><li class="l3"><a href="#acknowledging">Acknowledging</a></li><li class="l3"><a href="#what-it-cannot-see">What it cannot see</a></li><li class="l3"><a href="#temperature-limits">Temperature limits</a></li><li class="l2"><a href="#anchoring">Anchoring</a></li><li class="l2"><a href="#reading-at-a-glance">Reading at a glance</a></li><li class="l2"><a href="#look">Look</a></li><li class="l2"><a href="#other-machines">Other machines</a></li><li class="l2"><a href="#history">History</a></li><li class="l2"><a href="#recording-sessions">Recording sessions</a></li><li class="l3"><a href="#audio">Audio</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#upgrades">Upgrades</a></li><li class="l2"><a href="#keyboard">Keyboard</a></li></ol></aside></main></div>
+<footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
+</body>
+</html>

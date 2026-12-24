@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Coupler design: Coupler: Lamproom docs</title>
+<meta name="description" content="Coupler: Coupler design">
+<link rel="canonical" href="https://lamproom.github.io/coupler/design/">
+<meta property="og:title" content="Coupler design: Coupler: Lamproom docs">
+<meta property="og:description" content="Coupler: Coupler design">
+<meta property="og:image" content="https://lamproom.github.io/social.png">
+<link rel="icon" href="../../favicon.ico">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="top"><div class="bar">
+  <a class="brand" href="../../"><img src="../../marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
+  <a href="../../commands/">Commands</a><a href="../../config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
+</div></div>
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../../">Overview</a><a class="home" href="../../commands/">Every command</a><a class="home" href="../../config/">Every config file</a><p>The bar</p><a href="../../gantry/"><img src="../../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../../depot/"><img src="../../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../../roundhouse/"><img src="../../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../../switchyard/"><img src="../../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../../waybill/"><img src="../../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../../credential-broker/"><img src="../../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../../tablet/"><img src="../../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../../logbook/"><img src="../../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../../layover/"><img src="../../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../../daypress/"><img src="../../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../../tender/"><img src="../../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../../timetable/"><img src="../../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../../tannoy/"><img src="../../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../../telegraph/"><img src="../../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../../coupler/" class="on" aria-current="page"><img src="../../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../../points/"><img src="../../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../../lineside/"><img src="../../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../../concourse/"><img src="../../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><p class="crumb"><a href="../"><img src="../../marks/coupler.svg" alt="" width="22" height="22">Coupler</a> <span aria-hidden="true">/</span> <a href="https://github.com/Lamproom/coupler/blob/main/docs/design.md">docs/design.md</a></p><article><h1 id="coupler-design">Coupler design</h1>
+<p>The spec. The README is the tour; this is what the code promises. Change it
+in the same commit as the behavior.</p>
+<h2 id="pieces">Pieces</h2>
+<ul>
+<li><code>coupler daemon</code> reads every source below, merges them into one list of
+devices (the <strong>yard</strong>), keeps the history and serves a Unix socket,
+<code>$XDG_RUNTIME_DIR/coupler/coupler.sock</code>, to everything else. A second
+daemon finds the lock (<code>daemon.lock</code>, flock) held and exits 75, which the
+systemd unit treats as success.</li>
+<li><code>coupler-board</code> is one GTK4 layer-shell process holding the drawer
+(namespace <code>coupler</code>), anchored at the lamp you clicked by
+<code>bar_anchor::drawer</code>. The daemon starts it when the drawer is asked for
+and no board is listening.</li>
+<li><code>coupler bar</code> is the waybar module: it subscribes to the socket and
+prints the daemon's lines. It starts the daemon if none is running.</li>
+<li>The CLI talks to the socket, except <code>coupler log</code>, which reads the
+history read-only and works with no daemon.</li>
+</ul>
+<p><code>coupler-core</code> has the model, the yard (the merge), the source parsers,
+the headset report parser, the Elgato wire format, the store, the bar line,
+config and the socket protocol. It does no I/O of its own beyond the store's
+file and the Elgato request helper, so every rule below has a test there.</p>
+<h2 id="sources">Sources</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>How Coupler hears it</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BlueZ (<code>org.bluez</code>, system bus)</td>
+<td><code>GetManagedObjects</code> at start, then <code>InterfacesAdded</code>, <code>InterfacesRemoved</code> and <code>PropertiesChanged</code> under <code>/org/bluez</code></td>
+<td>Nothing while nothing changes</td>
+</tr>
+<tr>
+<td>UPower (<code>org.freedesktop.UPower</code>)</td>
+<td><code>EnumerateDevices</code> and <code>GetAll</code>, then <code>DeviceAdded</code>, <code>DeviceRemoved</code> and <code>PropertiesChanged</code></td>
+<td>Nothing while nothing changes</td>
+</tr>
+<tr>
+<td>Arctis Nova Pro base station</td>
+<td>hidraw, <code>/dev/hidraw*</code> with HID id <code>0003:00001038:000012E0</code> (or <code>12E5</code>), interface <code>input4</code></td>
+<td>One status request every <code>[headset] poll_seconds</code> (2)</td>
+</tr>
+<tr>
+<td>Elgato Key Lights</td>
+<td>HTTP, <code>GET</code> and <code>PUT /elgato/lights</code> on port 9123</td>
+<td>One request per light every <code>[lights] poll_seconds</code> (60), and right after any change Coupler makes</td>
+</tr>
+</tbody>
+</table></div>
+<p>Signals are matched by the sender's unique name, and <code>NameOwnerChanged</code>
+for <code>org.bluez</code> or <code>org.freedesktop.UPower</code> reloads that source, so a
+restarted bluetoothd or upowerd is picked up without restarting Coupler.
+When the system bus is unreachable the daemon retries every 5 seconds.</p>
+<h3 id="bluetooth">Bluetooth</h3>
+<p>From <code>org.bluez.Device1</code> Coupler reads <code>Address</code>, <code>Alias</code> (else <code>Name</code>),
+<code>Icon</code>, <code>Paired</code> (or <code>Bonded</code>), <code>Connected</code> and <code>Trusted</code>; from <code>org.bluez.Battery1</code>,
+<code>Percentage</code>. Only paired devices are listed. The kind comes from <code>Icon</code>:
+<code>input-mouse</code> and <code>input-tablet</code> are a mouse, <code>audio-headset</code> and <code>audio-headphones</code> a headset,
+<code>input-keyboard</code> a keyboard, <code>input-gaming</code> a controller, anything else
+other. <code>Adapter1.Powered</code> is the lamp's Bluetooth on or off.</p>
+<p>Connect and Disconnect call <code>Device1.Connect</code> and <code>Device1.Disconnect</code> on
+their own connection with a 30 second timeout, off the daemon's lock, and
+the drawer shows the tile busy until BlueZ reports the result. Errors come
+back in plain words (&quot;it did not answer; is it on and in range?&quot;, &quot;Bluetooth
+is off&quot;) with BlueZ's own error after them.</p>
+<h3 id="upower">UPower</h3>
+<p>Only peripherals count: line power, the machine's own batteries and UPS,
+the <code>DisplayDevice</code> aggregate and any device whose <code>PowerSupply</code> is true
+are skipped. <code>State</code> 1 (charging) or 5 (pending charge) is charging. A
+UPower device whose <code>Serial</code> is a Bluetooth address merges into that BlueZ
+device; any other is listed as <code>upower:&lt;serial&gt;</code> (else its model, else its
+native path).</p>
+<h3 id="merging">Merging</h3>
+<p>One physical device is one entry. For a Bluetooth device that UPower also
+reports, the battery and charging come from UPower (it reads HID++ and
+knows when it charges) and everything else from BlueZ. A disconnected
+device has no battery: the old percent is history, not state. A UPower
+device that vanishes (the mouse asleep) stays listed as not connected for
+the rest of the session.</p>
+<p>The list is ordered connected first, then by kind (mouse, keyboard,
+headset, controller, other, lights), then by name. Each device carries
+<code>since</code>: when it last connected or disconnected.</p>
+<h3 id="the-headset">The headset</h3>
+<p>The base station's interface <code>input4</code> takes a 2-byte request, <code>06 b0</code>, and
+answers with a 64-byte report starting <code>06 b0</code>. Byte 15 is the headset's
+status (<code>01</code> off or out of range, <code>02</code> charging on the cable, <code>08</code> on and
+linked) and byte 6 the battery in eighths (0 to 8, shown as 0 to 100%).
+Any report from the base counts: every reader of the node sees every
+report, so another program's requests (headset-autoswitch, Points) answer
+for Coupler too, and Coupler only asks when nothing came for
+<code>poll_seconds</code>. A reading that changes <code>connected</code> is confirmed with a
+second request 150 ms later before it is published, so one odd report
+never flips the lamp.</p>
+<p>No base station: the reader waits on inotify for <code>/dev</code> and starts when
+one appears. A read error (the base unplugged) closes the node and goes
+back to waiting. The headset is listed as <code>hid:1038:12e0</code> once a base has
+been seen.</p>
+<h3 id="key-lights">Key lights</h3>
+<p>Each <code>[[light]]</code> is asked <code>GET /elgato/lights</code> at start, every
+<code>poll_seconds</code>, and right after Coupler changes it. All lights are asked
+in parallel with a 1.5 second timeout each. A light that does not answer is
+listed as not connected and the bulb gets the <code>unreachable</code> class.</p>
+<p>A preset sets each light to the level its role names (<code>key</code>, <code>fill</code>,
+<code>back</code>) and the preset's mireds, and turns it on; a light whose role the preset does not name takes the
+preset's <code>brightness</code>, or keeps its own level. Off sends <code>{&quot;on&quot;:0}</code> only, so a light keeps
+its levels for the next on. Toggle is off when any light is on, else the
+default preset. The lights' <code>preset</code> in the snapshot is the first preset whose
+levels and mireds match every lit light exactly, or none.</p>
+<h2 id="socket-protocol">Socket protocol</h2>
+<p>Newline-delimited JSON over the socket, one request per connection except
+<code>subscribe</code>. Requests carry <code>cmd</code>; replies carry <code>ok</code> and, on failure or
+when there is something to say, <code>message</code>:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th><code>cmd</code></th>
+<th>Fields</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ping</code></td>
+<td></td>
+<td><code>ok</code> and the daemon's version</td>
+</tr>
+<tr>
+<td><code>snapshot</code></td>
+<td></td>
+<td>the whole snapshot</td>
+</tr>
+<tr>
+<td><code>subscribe</code></td>
+<td><code>kind</code> (<code>board</code>, <code>bar</code>, <code>watch</code>), <code>lamp</code> for <code>bar</code> (<code>devices</code>, <code>lights</code>, <code>lights-on</code>, <code>lights-off</code>), <code>version</code></td>
+<td>a stream of lines</td>
+</tr>
+<tr>
+<td><code>toggle</code>, <code>show</code></td>
+<td><code>anchor</code>, <code>session</code></td>
+<td><code>ok</code></td>
+</tr>
+<tr>
+<td><code>hide</code></td>
+<td></td>
+<td><code>ok</code></td>
+</tr>
+<tr>
+<td><code>light</code></td>
+<td><code>action</code>: <code>on</code>, <code>off</code>, <code>toggle</code> or <code>{&quot;preset&quot;:&quot;NAME&quot;}</code></td>
+<td><code>ok</code> and a <code>message</code></td>
+</tr>
+<tr>
+<td><code>connect</code>, <code>disconnect</code></td>
+<td><code>id</code> (<code>bt:...</code>)</td>
+<td><code>ok</code> and a <code>message</code> once BlueZ answers</td>
+</tr>
+<tr>
+<td><code>quit</code></td>
+<td></td>
+<td><code>ok</code>, then the daemon exits</td>
+</tr>
+</tbody>
+</table></div>
+<p>A <code>bar</code> subscriber gets its waybar line at once and again only when it
+changes. A <code>watch</code> subscriber gets each device's public JSON (the README's
+contract) once, then one line per change. A <code>board</code> subscriber gets the
+snapshot at once and after every change, plus <code>show</code>, <code>toggle</code>, <code>hide</code> and
+<code>quit</code> events.</p>
+<p>The public JSON (<code>coupler devices --json</code>, <code>coupler watch --json</code>) has
+exactly <code>id</code>, <code>kind</code>, <code>name</code>, <code>connected</code>, <code>battery_percent</code> and
+<code>charging</code>; <code>Device::public</code> and the <code>public_shape</code> test hold it to that.
+Fields may be added, never renamed or removed.</p>
+<h2 id="the-lamp">The lamp</h2>
+<p>The devices lamp shows the connected device with the lowest battery that
+is not charging; with none, the one that is charging; with none at all, the
+Bluetooth glyph (crossed out while the adapter is off). Its level:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>quiet</code></td>
+<td>every battery above <code>[battery] amber</code></td>
+</tr>
+<tr>
+<td><code>frost</code></td>
+<td>the lamp's device is charging</td>
+</tr>
+<tr>
+<td><code>amber</code></td>
+<td>a connected device at or under <code>amber</code> (25)</td>
+</tr>
+<tr>
+<td><code>red</code></td>
+<td>a connected device at or under <code>red</code> (10)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Any device at amber or red colors the lamp, even when the lamp shows
+another. The devices lamp emits the battery value as <code>percentage</code> and shows
+it beside the glyph when <code>[bar] show_percent = true</code> (the default). The
+tooltip lists each connected device and its battery; it never holds anything
+but device names and numbers.</p>
+<p>The lights lamp is a bulb, on or off. <code>--lights on</code> and <code>--lights off</code>
+print empty text (waybar hides the module) unless the lights are in that
+state, and every variant prints nothing when no light is configured.</p>
+<h2 id="store">Store</h2>
+<p>SQLite in WAL mode at <code>~/.local/state/coupler/history.db</code>, migrated by
+<code>user_version</code>:</p>
+<ul>
+<li><code>devices</code>: id, kind, name, source, first and last seen.</li>
+<li><code>readings</code>: a battery percent and charging, written when either changes
+and on each connect.</li>
+<li><code>events</code>: <code>connected</code> or <code>disconnected</code>, written on each change except
+the first sight of a device after the daemon starts.</li>
+</ul>
+<p>Lights are not recorded. Rows older than <code>[history] keep_days</code> (400) are
+pruned at start and once a day. The store has its own thread; the daemon
+never waits on the disk.</p>
+<h2 id="config">Config</h2>
+<p><code>~/.config/coupler/config.toml</code> (<code>packaging/examples/config.toml</code> lists
+every key). The daemon watches the file (and the directory a symlinked file
+lives in) with inotify and applies a change at once. A file that does not
+parse or validate is not applied: the daemon logs why and keeps the config
+it had, and the drawer shows the problem. Validation: light and preset
+names unique, roles <code>key</code>, <code>fill</code> or <code>back</code>, levels 1 to 100, mireds 143 to
+344, <code>[lights] default</code> names a preset, <code>red</code> at most <code>amber</code>.</p>
+<h2 id="drawer">Drawer</h2>
+<p>Tabs Devices, Lights and Log. Keys: <code>j</code>/<code>k</code> and the arrows move, <code>Enter</code>
+activates the selected row (Connect or Disconnect a Bluetooth device,
+apply a preset), <code>l</code> toggles the lights, <code>Tab</code> and <code>1</code> to <code>3</code> switch tabs,
+<code>Esc</code> closes. The Log tab reads the store directly, off the GTK thread: the
+last 14 days, at most 200 rows.</p>
+<h2 id="later-releases">Later releases</h2>
+<p>0.1 records the history the next releases read.</p>
+<ul>
+<li><strong>0.2:</strong> time left and a charge-by date from each device's own drain,
+fit over weeks; the lights following Logbook (on air) and Layover (away,
+dark); batteries checked against Timetable's next long call; one
+Telegraph alert per discharge, re-armed after a charge; the Lights tab's
+key to fill ratio and sliders that save a preset; catching a light
+changed outside Coupler and asking which one wins.</li>
+<li><strong>0.3:</strong> a Pair tab with Coupler's own BlueZ agent (a passkey to confirm
+is the only red it shows); controllers through <code>power_supply</code> and the
+Steam Deck through its Switchyard link; a wear report that files a
+Waybill task; one base-station reader shared with Points.</li>
+</ul>
+</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#pieces">Pieces</a></li><li class="l2"><a href="#sources">Sources</a></li><li class="l3"><a href="#bluetooth">Bluetooth</a></li><li class="l3"><a href="#upower">UPower</a></li><li class="l3"><a href="#merging">Merging</a></li><li class="l3"><a href="#the-headset">The headset</a></li><li class="l3"><a href="#key-lights">Key lights</a></li><li class="l2"><a href="#socket-protocol">Socket protocol</a></li><li class="l2"><a href="#the-lamp">The lamp</a></li><li class="l2"><a href="#store">Store</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#drawer">Drawer</a></li><li class="l2"><a href="#later-releases">Later releases</a></li></ol></aside></main></div>
+<footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
+</body>
+</html>

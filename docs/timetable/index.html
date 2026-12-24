@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timetable: Lamproom docs</title>
+<meta name="description" content="Your calendar in the clock: what is next and one-click join.">
+<link rel="canonical" href="https://lamproom.github.io/timetable/">
+<meta property="og:title" content="Timetable: Lamproom docs">
+<meta property="og:description" content="Your calendar in the clock: what is next and one-click join.">
+<meta property="og:image" content="https://lamproom.github.io/social.png">
+<link rel="icon" href="../favicon.ico">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="top"><div class="bar">
+  <a class="brand" href="../"><img src="../marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
+  <a href="../commands/">Commands</a><a href="../config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
+</div></div>
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/" class="on" aria-current="page"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
+  <img src="../marks/timetable.svg" alt="" width="56" height="56">
+  <div><h1 id="timetable">Timetable</h1><p>Your calendar in the clock: what is next and one-click join.</p></div>
+  <p class="meta"><span>Version 0.6.2</span><span><code>paru -S lamproom-timetable-bin</code></span><span><a href="https://github.com/Lamproom/timetable">Source on GitHub</a></span></p>
+</header><article><p align="center">
+  <img src="../timetable/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, whose purple clock and day-strip ribbon name the next meeting, Standup in 28m, then ticks to 27m. A click opens the wide Timetable drawer out of the clock, with Day and Month tabs: Chicago, EET and GMT side by side, Standup next with Join on workspace 2 and Copy link, the day strip with every hour ruled, its events, dashed free gaps that say how long they are and a red now line tagged 14:33, the rest of today under it, and a focus block sized to the 25 minutes before Standup. The arrow beside the day steps to tomorrow: an all-day release freeze, an unanswered invite outlined and a maybe striped. The Month tab shows six weeks of days, each a tiny strip with its free time, the release freeze and Thanksgiving as ribbons, today filled and tomorrow outlined; a click on today opens its day again. Starting the focus block turns the clock green, counting down from 25:00, and tints its gap on the strip. With the drawer closed the clock goes amber at Standup in 2m, then red with Standup and Join at 15:00.">
+</p>
+<p align="center">
+  <b>The clock in your bar tells you what's next. "Standup in 7m", then a red Join at start time.</b><br>
+  One click opens a drawer with three time zones, the day laid out with its free gaps,<br>
+  and focus blocks that end two minutes before your next meeting.
+</p>
+<p>A timetable is the board on the platform that says what leaves next and
+when. <a href="../switchyard/">Switchyard</a> dispatches
+your work, <a href="../roundhouse/">Roundhouse</a> says
+whether the machine is fit to run it, <a href="../tannoy/">Tannoy</a>
+tells you what is playing, and Timetable tells you where you need to be.</p>
+<h2 id="why">Why</h2>
+<p>My bar had two scripts in that corner. <code>timezone.sh</code> showed one zone at a
+time: seeing Eastern Europe meant clicking, which ran <code>pgrep -f</code> to find the
+script and sent it a signal, then clicking twice more to get back to
+Chicago. <code>pomodoro.sh</code> ran its 25 minutes whether or not a meeting started
+in 10, and polled every second to do it. Neither knew about my calendar, so
+every meeting started with the same hunt: open the calendar tab, find the
+event, find the Zoom link, switch to the Slack and Zoom workspace, join a
+minute late. Timetable replaces both scripts and makes that hunt one click.</p>
+<ul>
+<li><strong>The next thing, in the clock.</strong> Calm while the next event is over an
+hour away (&quot;free until 14:00&quot;), named within the hour (&quot;Standup in 34m&quot;),
+amber at 10 minutes, red and pulsing from its start for 5 minutes
+(&quot;Standup · Join&quot;), then &quot;9m left&quot; while it runs. Once you join, the
+amber and red stop. All-day events never count as next.</li>
+<li><strong>Your own time stays quiet.</strong> An event nobody else is invited to with
+no meeting link (Focus time, a workout), one marked free, or a title you
+list (<code>own_time = [&quot;Lunch&quot;]</code>) never turns the clock amber or red and
+gets no reminders. While it runs the clock relaxes into &quot;Focus time ·
+until 16:30&quot;, and a focus block runs right through it to your next real
+meeting.</li>
+<li><strong>Join from wherever your eyes are.</strong> Middle-click the clock, or Join in
+the drawer, and Hyprland switches to your meeting workspace and the Zoom,
+Meet, Teams or Slack huddle link opens. Timetable finds the link in
+Google's conference data, the location or the description.</li>
+<li><strong>Three zones side by side.</strong> Chicago, EET and GMT by default, any IANA
+zones you like. No cycling.</li>
+<li><strong>Focus blocks that fit.</strong> Start one and it runs until 2 minutes before
+your next event (50 minutes when the rest of the day is free), counts down
+in the bar, survives a restart, and notifies you when it ends. This is
+what replaced the pomodoro.</li>
+<li><strong>Quiet on vacation.</strong> Put substrings like <code>away = [&quot;PTO&quot;, &quot;OOO&quot;, &quot;Vacation&quot;]</code>
+under <code>[calendar]</code> and owned events matching them silence reminders,
+keep the bar calm, and stop meetings from cutting focus blocks short
+(with a one-click override in the drawer). If your PTO lives on a
+separate shared calendar, add a <code>[[calendar.away_feeds]]</code> entry so
+only matching events are pulled in and teammates' time off stays out
+of your agenda. <code>timetable quiet --for 2h</code>
+or <code>--until 2027-01-04</code> pauses things manually and resumes on its own.</li>
+<li><strong>Reminders at 5 and 1 minutes</strong>, once per meeting, through
+<code>notify-send</code>, with a Join button. swaync's do not disturb silences them
+like any other notification.</li>
+<li><strong>Your calendar, no OAuth app.</strong> Timetable reads Google Calendar's secret
+iCal address (or any iCal feed, or a file). It keeps the address in memory
+only, never in a log, cache or error message, and it can come from
+<a href="../credential-broker/">broker</a> instead of
+a config file.</li>
+</ul>
+<h2 id="whats-in-the-drawer">What's in the drawer</h2>
+<p>The date, how many events today, when the calendar was last read and a
+state chip. All-day events under that. A tile per zone with its time and
+offset. The next meeting (or the one you're in) with its time, where it is,
+<strong>Join on workspace 2</strong> and <strong>Copy link</strong>. The day from 08:00 to 18:00
+(wider when your day is), with a red now line and each free gap saying how
+long it is, two ways: a strip across the drawer with every hour marked and
+the rest of today listed under it, or a timeline beside the rest, tall
+enough to read every title. The <strong>Timeline</strong> / <strong>Strip</strong> button beside it
+switches, and the drawer remembers. <strong>‹</strong> and <strong>›</strong> step to other days for
+a look at tomorrow (the drawer opens on today again). Your own time is soft
+green; an invite you answered maybe is striped and one you haven't
+answered is outlined. Click any event to open it in Google Calendar,
+where you change it: Timetable only shows the calendar. The focus card
+says what a block would
+be right now (&quot;Free until 16:30: 88 min of focus, warned at 16:28&quot;) or
+counts down the one that is running.</p>
+<p><strong>Day | Month</strong> in the header (or <kbd>m</kbd>, <kbd>Tab</kbd>, <kbd>1</kbd>
+and <kbd>2</kbd>) swaps the day for the month: six weeks, each day a tiny copy of the day strip with its free time,
+all-day events as ribbons across the days they cover, today filled and the
+next meeting amber. Point at a day for its events; click it (or
+<kbd>Enter</kbd>) to open it in the day view, and <strong>Month</strong> takes you back.
+<strong>«</strong> <strong>‹</strong> <strong>›</strong> <strong>»</strong> page a year or a month at a time, to any month, and
+<strong>Today</strong> comes back. Right-click the clock to open straight on the month.
+In the timeline layout a small month sits in the left column with the same
+buttons: a dot for every two meetings, a click shows that day on the right.</p>
+<p><kbd>j</kbd> joins, <kbd>c</kbd> copies the link, <kbd>e</kbd> opens the
+card's event in Google Calendar, <kbd>f</kbd> starts or
+stops a focus block, <kbd>q</kbd> opens the quiet picker, <kbd>v</kbd> switches the day's view, <kbd>m</kbd>
+switches between the day and the month, <kbd>←</kbd> and <kbd>→</kbd> move a
+day, <kbd>↑</kbd> and <kbd>↓</kbd> a week, <kbd>PgUp</kbd> and
+<kbd>PgDn</kbd> a month (a year with <kbd>Shift</kbd>), <kbd>Enter</kbd>
+opens the outlined day of the month, <kbd>t</kbd> comes back to today,
+<kbd>r</kbd> reads the calendar again, and <kbd>Esc</kbd> or a click outside
+closes it (on Hyprland the click still lands where you aimed it). The keys
+work the same in every drawer of the family: a letter never acts with
+<kbd>Ctrl</kbd>, <kbd>Alt</kbd> or <kbd>Super</kbd> held, and holding one
+acts once. One date is the cursor for both views: the day the day view
+shows is the day the month outlines.</p>
+<p><code>timetable agenda</code> prints today in a terminal (<code>--days 3</code>, <code>--json</code>).</p>
+<h2 id="install">Install</h2>
+<p><strong>On Arch</strong>, add <a href="https://github.com/Lamproom/pkgbuilds#install">Lamproom/pkgbuilds</a> to your paru config once, then:</p>
+<pre><code class="language-sh">paru -Sy --pkgbuilds &amp;&amp; paru -S lamproom-timetable-bin
+timetable doctor
+</code></pre>
+<p>Timetable is at 0.6. It runs on Linux with Wayland, and Hyprland gets the
+exact-icon anchoring and the workspace switch. Elsewhere,
+grab a tarball from the <a href="https://github.com/Lamproom/timetable/releases">releases</a>
+(it needs glibc 2.39 or newer, GTK 4.12 or newer and gtk4-layer-shell) or
+build from source with git and Rust 1.92 or newer:</p>
+<pre><code class="language-sh"># Arch: the drawer's libraries, for the tarball too
+sudo pacman -S --needed gtk4 gtk4-layer-shell
+
+git clone https://github.com/Lamproom/timetable
+cd timetable
+cargo build --release
+install -Dm755 target/release/timetable target/release/timetable-board -t ~/.local/bin/
+timetable doctor
+</code></pre>
+<p>Reminders need <code>notify-send</code> (libnotify) and Join opens links with
+<code>xdg-open</code>.</p>
+<p>After an upgrade, <code>timetable restart</code> swaps the running daemon and drawer
+for the installed ones (<code>timetable doctor</code> says when they differ). Coming
+from 0.2 or older, stop the old ones first:
+<code>pkill -x timetable-board; pkill -f 'timetable daemon'</code>.</p>
+<h3 id="windows-and-macos">Windows and macOS</h3>
+<p>The daemon, the calendar, reminders, focus blocks, Join and every command
+build and run on Windows and macOS too (<code>cargo build --release</code>, then put
+<code>timetable</code> on your PATH). The bar and the drawer are Linux desktop pieces:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Linux</th>
+<th>macOS</th>
+<th>Windows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Daemon socket</td>
+<td>Unix socket</td>
+<td>Unix socket</td>
+<td>localhost port, guarded by a token in a file only you can read</td>
+</tr>
+<tr>
+<td>Calendar fetch</td>
+<td>rustls</td>
+<td>the system's TLS and trusted roots</td>
+<td>rustls</td>
+</tr>
+<tr>
+<td>Reminders, end of focus</td>
+<td><code>notify-send</code>, with a Join button</td>
+<td>Notification Center (<code>osascript</code>), no Join button</td>
+<td>a Windows toast, no Join button</td>
+</tr>
+<tr>
+<td>Join</td>
+<td>Hyprland workspace, then <code>join.opener</code></td>
+<td><code>open</code></td>
+<td>the default browser (<code>rundll32 url.dll,FileProtocolHandler</code>)</td>
+</tr>
+<tr>
+<td><code>calendar.url_command</code></td>
+<td><code>sh -c</code></td>
+<td><code>sh -c</code></td>
+<td><code>cmd /C</code></td>
+</tr>
+<tr>
+<td>Bar line</td>
+<td>waybar</td>
+<td>not yet: <code>timetable bar</code> prints it</td>
+<td>not yet: <code>timetable bar</code> prints it</td>
+</tr>
+<tr>
+<td>Drawer</td>
+<td>GTK4 layer-shell</td>
+<td>not yet: <code>timetable agenda</code> shows the day</td>
+<td>not yet: <code>timetable agenda</code> shows the day</td>
+</tr>
+</tbody>
+</table></div>
+<p>Without a Join button, <code>timetable join</code> joins the meeting a reminder was
+about. On Windows <code>join.opener</code> runs directly, its words then the link, with
+no shell. Config lives in <code>~/.config/timetable</code> on macOS and
+<code>%APPDATA%\timetable</code> on Windows; state, cache and the daemon's port file
+under <code>%LOCALAPPDATA%\timetable</code> there. <code>timetable doctor</code> lists what stands in
+for each Linux piece.</p>
+<h2 id="point-it-at-your-calendar">Point it at your calendar</h2>
+<p>In Google Calendar, open <strong>Settings</strong>, pick your calendar under <strong>Settings
+for my calendars</strong>, and copy <strong>Secret address in iCal format</strong> from
+<strong>Integrate calendar</strong>. Anyone with that address can read your calendar, so
+treat it like a password.</p>
+<p>With <a href="../credential-broker/">broker</a>, store it
+in the public tier (no hardware touch, since the daemon reads it at start)
+and tell Timetable to ask for it:</p>
+<pre><code class="language-sh">broker set TIMETABLE_ICAL_URL --public --desc &quot;Google Calendar secret iCal address for Timetable&quot;
+</code></pre>
+<pre><code class="language-toml"># ~/.config/timetable/config.toml
+[calendar]
+url_command = &quot;broker get TIMETABLE_ICAL_URL&quot;
+</code></pre>
+<p>Without broker, keep it in a file only you can read:</p>
+<pre><code class="language-sh">install -m600 /dev/null ~/.config/timetable/ical-url
+$EDITOR ~/.config/timetable/ical-url
+</code></pre>
+<pre><code class="language-toml">[calendar]
+url_command = &quot;cat ~/.config/timetable/ical-url&quot;
+</code></pre>
+<p>The daemon runs <code>url_command</code> once when it starts, again when the address
+stops working (HTTP 401, 403, 404 or 410) or the command itself failed,
+waiting longer each time, and on <code>timetable refresh</code>, and never in between. It reads the feed every 5 minutes on its own thread with a
+60 second timeout and keeps the last good agenda when a read fails (a
+sign-in page or half a download is a failed read); the drawer and the
+tooltip say how old it is. A busy work calendar's feed is
+over 10 MB with years of history; Timetable reads it in about 30 ms and only
+expands the window from yesterday to two weeks out.</p>
+<p>Events you declined are skipped. Timetable knows it's you from the Google
+address (the calendar id between <code>/ical/</code> and <code>/private-</code> is your email), or
+from <code>calendar.owner</code> for another feed.</p>
+<h2 id="put-it-in-your-bar">Put it in your bar</h2>
+<pre><code class="language-jsonc">&quot;modules-right&quot;: [&quot;...&quot;, &quot;custom/timetable&quot;, &quot;tray&quot;],
+
+&quot;custom/timetable&quot;: {
+  &quot;exec&quot;: &quot;~/.local/bin/timetable bar&quot;,
+  &quot;return-type&quot;: &quot;json&quot;,
+  &quot;on-click&quot;: &quot;~/.local/bin/timetable toggle&quot;,
+  &quot;on-click-right&quot;: &quot;~/.local/bin/timetable toggle --month&quot;,
+  &quot;on-click-middle&quot;: &quot;~/.local/bin/timetable join&quot;,
+  &quot;tooltip&quot;: true
+}
+</code></pre>
+<p>Use full paths: a waybar started by systemd usually does not have
+<code>~/.local/bin</code> on its <code>PATH</code>. <code>timetable bar</code> starts the daemon the first
+time it runs (and again if it ever dies), and the daemon starts the drawer
+the first time you click. With two monitors, both bars start <code>timetable bar</code> at once; one daemon wins a lock and the other bar just connects.</p>
+<p>The bar prints a line when something changes and once a minute for the
+clock. It only ticks every second while a focus block counts down.</p>
+<p>The module's first class is the state: <code>free</code>, <code>next</code>, <code>soon</code>, <code>now</code>,
+<code>in</code>, <code>own</code> (your own time), <code>focus</code>, <code>quiet</code> (plus <code>away</code> when driven by
+a <code>calendar.away</code> event), or <code>offline</code> (a calendar is set but
+has never been read).
+<code>now</code> also gets <code>pulse</code>, an agenda that hasn't refreshed in a while gets
+<code>stale</code>, and a config with a mistake in it gets <code>config-error</code>:</p>
+<pre><code class="language-css">#custom-timetable { color: #b48ead; }
+#custom-timetable.next,
+#custom-timetable.in { color: #88c0d0; }
+#custom-timetable.soon { color: #ebcb8b; }
+#custom-timetable.now {
+  color: #bf616a;
+  animation: timetable-pulse 1s ease-in-out infinite alternate;
+}
+#custom-timetable.own { color: rgba(163, 190, 140, 0.75); }
+#custom-timetable.focus { color: #a3be8c; }
+#custom-timetable.quiet { color: #616e88; }
+#custom-timetable.quiet.away { color: rgba(163, 190, 140, 0.75); }
+#custom-timetable.offline { color: #616e88; }
+@keyframes timetable-pulse { to { color: #6e3b40; } }
+</code></pre>
+<p>The state colors the whole module. To keep the clock its own color while
+an event shows, set <code>bar.clock_color</code> and Timetable wraps the clock in Pango
+markup.</p>
+<p>For a key, point a Hyprland bind at the same commands:</p>
+<pre><code class="language-lua">hl.bind(mod .. &quot; + J&quot;, hl.dsp.exec_cmd(&quot;~/.local/bin/timetable join&quot;))
+hl.bind(mod .. &quot; + SHIFT + F&quot;, hl.dsp.exec_cmd(&quot;~/.local/bin/timetable focus toggle&quot;))
+</code></pre>
+<h2 id="commands">Commands</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>timetable bar</code></td>
+<td>The waybar module</td>
+</tr>
+<tr>
+<td><code>timetable toggle</code>, <code>show</code>, <code>hide</code></td>
+<td>The drawer, from the clicked clock (<code>--center</code> to center it, <code>--month</code> to open on the month; a <code>toggle --month</code> while the day is open switches to the month)</td>
+</tr>
+<tr>
+<td><code>timetable join [--dry-run]</code></td>
+<td>Switch to <code>join.workspace</code> and open the current or next meeting's link; <code>--dry-run</code> only says which</td>
+</tr>
+<tr>
+<td><code>timetable calendar [--dry-run]</code></td>
+<td>Open today in Google Calendar</td>
+</tr>
+<tr>
+<td><code>timetable focus start</code>, <code>stop</code>, <code>toggle</code></td>
+<td>A focus block until just before the next event</td>
+</tr>
+<tr>
+<td><code>timetable focus status</code></td>
+<td>The running block, or what one would be</td>
+</tr>
+<tr>
+<td><code>timetable quiet [on|off|auto|toggle|status] [--for SPAN | --until WHEN]</code></td>
+<td>Silence reminders and bar alerts, with optional expiry (<code>2h</code>, <code>tomorrow</code>, <code>mon</code>, <code>2027-01-04</code>); <code>off</code> overrides an active away event for the day</td>
+</tr>
+<tr>
+<td><code>timetable agenda [--days N] [--json]</code></td>
+<td>Today (and more days) as text</td>
+</tr>
+<tr>
+<td><code>timetable refresh</code></td>
+<td>Read the calendar now, and run <code>url_command</code> again</td>
+</tr>
+<tr>
+<td><code>timetable status [--json]</code></td>
+<td>The state, the agenda's age, the zones</td>
+</tr>
+<tr>
+<td><code>timetable doctor</code></td>
+<td>Checks the config, the calendar, the daemon, Hyprland, <code>notify-send</code>, the opener, waybar and the drawer; exits 1 when something is broken</td>
+</tr>
+<tr>
+<td><code>timetable restart</code></td>
+<td>Starts the installed daemon and drawer afresh, after an upgrade</td>
+</tr>
+<tr>
+<td><code>timetable daemon</code></td>
+<td>The daemon in the foreground</td>
+</tr>
+</tbody>
+</table></div>
+<p>Join opens what the bar calls for: the meeting that just started, then the
+next one within <code>bar.soon_minutes</code>, then one that's running, else the next
+one today with a link. It skips the ones you already joined and your own
+time, and when the bar calls for a meeting without a link it says so.</p>
+<h2 id="config">Config</h2>
+<p>Everything is optional; without <code>[calendar]</code> the module is a clock.
+<code>~/.config/timetable/config.toml</code>:</p>
+<pre><code class="language-toml">[calendar]
+url_command = &quot;&quot;       # prints the address, e.g. &quot;broker get TIMETABLE_ICAL_URL&quot;
+url = &quot;&quot;               # or the address itself
+file = &quot;&quot;              # or a local .ics file (wins over both)
+owner = &quot;&quot;             # your address, for skipping declines; derived from a Google address
+refresh = 5            # minutes between reads
+timeout = 60           # seconds one read may take
+past_days = 1          # the agenda runs from this many days back
+future_days = 14       # to this many days ahead
+week_start = &quot;sunday&quot;  # the month's first column: &quot;sunday&quot; or &quot;monday&quot;
+own_time = []          # titles that are your own time even with guests, e.g. [&quot;Lunch&quot;]
+away = []              # owned titles that quiet Timetable while running, e.g. [&quot;PTO&quot;, &quot;OOO&quot;, &quot;Vacation&quot;]
+
+# Watch a separate shared PTO calendar only for your own away events:
+# [[calendar.away_feeds]]
+# url_command = &quot;broker get TIMETABLE_PTO_URL&quot;   # or url = &quot;&quot; or file = &quot;&quot;
+# match = [&quot;Nate PTO&quot;]
+
+[clock]
+format = &quot;%a %b %-d  %H:%M&quot;   # chrono strftime
+zone = &quot;&quot;              # your zone (IANA); empty reads TZ, then /etc/localtime
+zones = [
+  { zone = &quot;America/Chicago&quot;, label = &quot;Chicago&quot; },
+  { zone = &quot;EET&quot;, label = &quot;EET&quot; },
+  { zone = &quot;GMT&quot;, label = &quot;GMT&quot; },
+]
+
+[bar]
+max_chars = 24         # longest event title, cut at a word
+next_minutes = 60      # name the next event within this (class next)
+soon_minutes = 10      # amber within this (class soon)
+now_minutes = 5        # red with Join for this long after the start (class now)
+free_until = true      # &quot;free until 14:00&quot; when something is left today
+separator = &quot;  &quot;       # between the event and the clock
+clock_color = &quot;&quot;       # Pango color for the clock, e.g. &quot;#B48EAD&quot;
+icon_event = &quot;\U000F00ED&quot;    # md-calendar
+icon_now = &quot;\U000F0567&quot;      # md-video
+icon_in = &quot;\U000F0849&quot;       # md-account-group
+icon_focus = &quot;\U000F051B&quot;    # md-timer-outline
+icon_own = &quot;\U000F032A&quot;      # md-leaf
+icon_quiet = &quot;\U000F009B&quot;    # md-bell-off
+icon_offline = &quot;\U000F0164&quot;  # dim, before the clock when the calendar is unreachable
+namespace = &quot;waybar&quot;   # the bar's layer-shell namespace, for anchoring
+
+[join]
+workspace = &quot;2&quot;        # Hyprland workspace to switch to; &quot;&quot; stays put
+dispatch = &quot;hl.dsp.focus({ workspace = {workspace} })&quot;   # the Lua dispatcher
+opener = &quot;xdg-open&quot;    # gets the link as its last argument, and the
+                       # (&quot;open&quot; on macOS, &quot;rundll32 url.dll,FileProtocolHandler&quot; on Windows)
+                       # events Timetable opens in Google Calendar
+# Chrome opens links in the profile used last; to pin the one your calendar
+# signs in to: opener = 'google-chrome-stable --profile-directory=&quot;Profile 1&quot;'
+# (chrome://version shows a profile's directory under &quot;Profile Path&quot;)
+
+[reminders]
+minutes = [5, 1]       # [] for none
+
+[focus]
+minutes = 50           # a block's length when nothing else is on today
+lead = 2               # end this many minutes before the next event
+max = 0                # longest block in minutes; 0 is no limit
+min = 5                # shortest block worth starting
+
+[day]
+start = &quot;08:00&quot;        # the day strip and free gaps
+end = &quot;18:00&quot;
+min_gap = 15           # shortest gap drawn as free, in minutes
+
+[drawer]
+width = 0.6            # of the monitor; above 1 it is pixels (the timeline view needs about 900)
+max_height = 0.85      # of the monitor; past it the drawer scrolls
+gap = 8
+calendar_hint = &quot;right-click the clock for the month&quot;   # the footer's last words
+
+[theme]
+# font = &quot;JetBrains Mono&quot;   # the drawer's font; monospace by default
+</code></pre>
+<p>A typo in the config keeps the last good one running (or the defaults, if
+there was none), and the bar's tooltip, the drawer and <code>timetable doctor</code>
+say what is wrong.</p>
+<p>The drawer wears the look every drawer in the family shares (bar-anchor's
+<code>look</code>), not the bar's. <code>~/.config/bar-anchor/style.css</code> overrides it for
+every drawer and <code>~/.config/timetable/style.css</code> for Timetable alone;
+redefining one of the <code>@define-color ba_*</code> tokens (<code>ba_accent</code>, <code>ba_go</code>,
+<code>ba_caution</code>, <code>ba_stop</code> and the rest) recolors everything that uses it.
+Timetable's own widgets are in <a href="https://github.com/Lamproom/timetable/blob/main/crates/timetable-board/src/style.css">style.css</a>.
+Edits to either stylesheet show as soon as you save, without a restart.</p>
+<h2 id="siblings">Siblings</h2>
+<p>Timetable is the fifth of a family, each one module in the bar you already
+have: <a href="../switchyard/">Switchyard</a> (builds and
+launches), <a href="../roundhouse/">Roundhouse</a> (the
+machine), <a href="../tannoy/">Tannoy</a> (now playing)
+and Signal Box (credentials, part of
+<a href="../credential-broker/">broker</a>). They share
+<code>bar-anchor</code>, so every drawer opens from its own icon with the same motion,
+look and keys, and the same <code>Anchor</code> JSON. None of them needs the others.</p>
+<h2 id="cost">Cost</h2>
+<p>The daemon wakes once a minute to redraw the clock, once a second only
+during a focus block, and every 5 minutes to read the calendar on a
+separate thread. Reading and expanding a 12 MB feed takes about 30 ms of
+CPU after the download. The parsed feed stays in memory so the month view
+can expand any month on request, off the bar's lock. Nothing in the bar's
+path starts a process or
+touches the network; <code>notify-send</code>, the opener and <code>url_command</code> run only
+when a reminder is due, you join or open an event, or the address is
+needed.</p>
+<h2 id="development">Development</h2>
+<pre><code class="language-sh">cargo test --workspace
+# A dev daemon that leaves an installed one alone:
+export TIMETABLE_RUNTIME_DIR=/tmp/tt-dev/run TIMETABLE_STATE_DIR=/tmp/tt-dev/state \
+       TIMETABLE_CACHE_DIR=/tmp/tt-dev/cache TIMETABLE_CONFIG_DIR=/tmp/tt-dev/config \
+       BAR_ANCHOR_RUNTIME_DIR=/tmp/tt-dev/bar   # or the installed apps' drawers close
+mkdir -p /tmp/tt-dev/config
+printf '[calendar]\nfile = &quot;%s&quot;\n[reminders]\nminutes = []\n[join]\nworkspace = &quot;&quot;\nopener = &quot;echo&quot;\n' \
+  &quot;$PWD/crates/timetable-core/fixtures/edge-cases.ics&quot; &gt; /tmp/tt-dev/config/config.toml
+cargo build
+target/debug/timetable daemon &amp;
+target/debug/timetable agenda --days 14
+target/debug/timetable toggle --center
+</code></pre>
+<p>See <a href="https://github.com/Lamproom/timetable/blob/main/AGENTS.md">AGENTS.md</a> for the crate layout and
+<a href="../timetable/design/">docs/design.md</a> for how it works.</p>
+<h2 id="license">License</h2>
+<p>MIT</p>
+<h2 id="command-reference">Command reference</h2>
+<p class="note">Every command, as <code>timetable --help</code> prints it in 0.6.2.</p>
+
+<pre class="help"><span class="e">timetable: your calendar in the waybar clock
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  timetable bar                     the waybar module (prints JSON lines)
+</span><span class="e">  timetable toggle [--center] [--month]
+                                    open or close the drawer from the clicked clock;
+                                    --month opens it on the month
+</span><span class="e">  timetable show [--center] [--month] | hide
+                                    open or close the drawer
+</span><span class="e">  timetable join [--dry-run]        switch to the meeting workspace and open the
+                                    current or next meeting&#x27;s link
+</span><span class="e">  timetable calendar [--dry-run]    open today in Google Calendar
+</span><span class="e">  timetable focus start|stop|toggle a focus block until just before the next event
+</span><span class="e">  timetable focus status            the running block
+</span><span class="e">  timetable quiet [on|off|auto|toggle|status] [--for SPAN | --until WHEN]
+                                    silence reminders and bar alerts
+</span><span class="e">  timetable agenda [--days N] [--json]
+                                    today&#x27;s events (and N-1 more days) as text
+</span><span class="e">  timetable refresh                 read the calendar again now
+</span><span class="e">  timetable status [--json]         where the calendar stands
+</span><span class="e">  timetable doctor                  check the setup; fails when something is broken
+</span><span class="e">  timetable restart                 start the installed daemon and drawer afresh
+                                    (after an upgrade)
+</span><span class="e">  timetable daemon                  run the daemon in the foreground
+</span><span class="e">  timetable --version
+</span><span class="e">
+</span><span class="e">Config: ~/.config/timetable/config.toml
+</span></pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#why">Why</a></li><li class="l2"><a href="#whats-in-the-drawer">What's in the drawer</a></li><li class="l2"><a href="#install">Install</a></li><li class="l3"><a href="#windows-and-macos">Windows and macOS</a></li><li class="l2"><a href="#point-it-at-your-calendar">Point it at your calendar</a></li><li class="l2"><a href="#put-it-in-your-bar">Put it in your bar</a></li><li class="l2"><a href="#commands">Commands</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#siblings">Siblings</a></li><li class="l2"><a href="#cost">Cost</a></li><li class="l2"><a href="#development">Development</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li></ol></aside></main></div>
+<footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
+</body>
+</html>

@@ -1,0 +1,2479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Switchyard design: Switchyard: Lamproom docs</title>
+<meta name="description" content="Switchyard: Switchyard design">
+<link rel="canonical" href="https://lamproom.github.io/switchyard/design/">
+<meta property="og:title" content="Switchyard design: Switchyard: Lamproom docs">
+<meta property="og:description" content="Switchyard: Switchyard design">
+<meta property="og:image" content="https://lamproom.github.io/social.png">
+<link rel="icon" href="../../favicon.ico">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="top"><div class="bar">
+  <a class="brand" href="../../"><img src="../../marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
+  <a href="../../commands/">Commands</a><a href="../../config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
+</div></div>
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../../">Overview</a><a class="home" href="../../commands/">Every command</a><a class="home" href="../../config/">Every config file</a><p>The bar</p><a href="../../gantry/"><img src="../../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../../depot/"><img src="../../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../../roundhouse/"><img src="../../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../../switchyard/" class="on" aria-current="page"><img src="../../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../../waybill/"><img src="../../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../../credential-broker/"><img src="../../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../../tablet/"><img src="../../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../../logbook/"><img src="../../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../../layover/"><img src="../../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../../daypress/"><img src="../../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../../tender/"><img src="../../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../../timetable/"><img src="../../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../../tannoy/"><img src="../../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../../telegraph/"><img src="../../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../../coupler/"><img src="../../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../../points/"><img src="../../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../../lineside/"><img src="../../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../../concourse/"><img src="../../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><p class="crumb"><a href="../"><img src="../../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a> <span aria-hidden="true">/</span> <a href="https://github.com/Lamproom/switchyard/blob/main/docs/design.md">docs/design.md</a></p><article><h1 id="switchyard-design">Switchyard design</h1>
+<p>Switchyard is a dispatch board for developer tasks on a Wayland desktop. A
+task is anything you run on purpose and want to watch: a build that launches a
+game, a deploy, a test suite, a one-line script that rotates the wallpaper.
+Switchyard runs each one in its own systemd unit, keeps its state and log,
+stops heavy jobs from starving the machine, and shows all of it on a panel that
+springs out of the bar icon you clicked.</p>
+<p>This document is the reference for how it works and why. The README is the
+tour; this is the spec.</p>
+<h2 id="goals">Goals</h2>
+<ol>
+<li><strong>One place for tasks.</strong> Adding a task means writing a few lines of TOML
+next to the code. No bar config edits, no bar reloads.</li>
+<li><strong>State you can read at a glance.</strong> Every task has a lamp: idle, queued,
+building, running, ok, failed. The bar icon carries the aggregate.</li>
+<li><strong>Failures that explain themselves.</strong> The log opens on the first real error,
+which you can copy or open in your editor.</li>
+<li><strong>A machine that stays usable.</strong> Heavy tasks take turns on a &quot;main line&quot;,
+only start when enough memory is free, and run capped at idle CPU
+priority. Builds that turn out light share the line instead of making
+the rest wait.</li>
+<li><strong>Motion that helps.</strong> The board grows out of the clicked icon, tiles
+arrive in order, and state changes fade instead of jumping.</li>
+<li><strong>Know where each project stands.</strong> The optional Inspection tab shows
+what every repo in a folder needs from you (unpushed work, merged
+worktrees, rule breaks) and puts the fix one key away.</li>
+</ol>
+<h2 id="non-goals">Non-goals</h2>
+<ul>
+<li><strong>Not an app launcher.</strong> Use walker, fuzzel, rofi or anything else for that.</li>
+<li><strong>Not a bar.</strong> Switchyard is one module in your existing bar.</li>
+<li><strong>Not CI.</strong> It runs things on your own machines (this one, its peers and
+their places) for you to look at.</li>
+<li><strong>Not a system monitor.</strong> Probes say whether something answers (a page, a
+port, a host, a command) and tell only changes. There are no metrics or
+graphs, and memory shows for its own tasks only.</li>
+</ul>
+<h2 id="vocabulary">Vocabulary</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Task</td>
+<td>A named unit of work with a working directory, optional build steps and an optional long-running <code>run</code> command.</td>
+</tr>
+<tr>
+<td>Steps</td>
+<td>Commands run in order before <code>run</code>. A failing step stops the task. Steps are the &quot;build&quot; phase.</td>
+</tr>
+<tr>
+<td>Run</td>
+<td>An optional long-running command after the steps succeed, such as the game window or a dev server.</td>
+</tr>
+<tr>
+<td>Exec</td>
+<td>A command run with <code>yard exec</code>: a heavy task of its own while it waits and runs.</td>
+</tr>
+<tr>
+<td>Heavy</td>
+<td>A task whose steps need the main line. Heavy builds run one at a time unless the ones running are light.</td>
+</tr>
+<tr>
+<td>Main line</td>
+<td>Where heavy builds take turns, guarded by a free-memory check and a shared core budget.</td>
+</tr>
+<tr>
+<td>Schedule</td>
+<td>When a task runs on its own: <code>hourly</code>, <code>03:00</code>, five cron fields.</td>
+</tr>
+<tr>
+<td>Overdue</td>
+<td>A scheduled run did not happen, and none has finished since.</td>
+</tr>
+<tr>
+<td>Approval</td>
+<td>Saying a repo's schedule may run unattended as it stands.</td>
+</tr>
+<tr>
+<td>Target</td>
+<td>The place a task delivers its repo to, in one word.</td>
+</tr>
+<tr>
+<td>Watched timer</td>
+<td>A systemd timer someone else installed, shown as a read-only tile.</td>
+</tr>
+<tr>
+<td>Acknowledge (ack)</td>
+<td>Saying you have seen a failure, which puts its red lamp out.</td>
+</tr>
+<tr>
+<td>Board</td>
+<td>The panel window.</td>
+</tr>
+<tr>
+<td>Overview</td>
+<td>The tab the board opens on: the whole main line, what needs you, the next scheduled runs and the pinned tasks.</td>
+</tr>
+<tr>
+<td>Strip</td>
+<td>One task's runs as bars, in History. (Also the row of recent tasks, and the main line above the tiles.)</td>
+</tr>
+<tr>
+<td>Shelf</td>
+<td>A dense list for tasks you rarely run, CLI tools and key binds.</td>
+</tr>
+<tr>
+<td>Chip</td>
+<td>A tag filter on the Tasks tab: a <code>[[tab]]</code>, or a tag no <code>[[tab]]</code> covers.</td>
+</tr>
+<tr>
+<td>Inspection</td>
+<td>The optional tab with one row per repo under <code>inspection.roots</code>.</td>
+</tr>
+<tr>
+<td>Finding</td>
+<td>One thing a repo needs from you, from one rule, at one severity: <code>act</code>, <code>tidy</code> or <code>info</code>.</td>
+</tr>
+<tr>
+<td>Family</td>
+<td>A group of rules that read the same source: git, house rules, releases, disk, custom checks, forge.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="architecture">Architecture</h2>
+<pre><code class="language-mermaid">flowchart LR
+  M[&quot;Manifests&lt;br/&gt;.yard.toml, tasks.d, script headers&quot;] --&gt; D[&quot;yard daemon&quot;]
+  D -- &quot;supervisor&quot; --&gt; U[&quot;systemd units, process groups&lt;br/&gt;or Job Objects, one per phase&quot;]
+  U -- &quot;progress, exit&quot; --&gt; D
+  D &lt;-- &quot;local socket, JSON lines&quot; --&gt; B[&quot;yard-board (GTK4 layer-shell)&lt;br/&gt;or yard-tray (egui + tray icon)&quot;]
+  D &lt;-- socket --&gt; C[&quot;yard CLI&quot;]
+  D -- socket --&gt; W[&quot;yard bar&lt;br/&gt;waybar module&quot;]
+  B -. &quot;anchor from&quot; .-&gt; H[&quot;Hyprland IPC&quot;]
+</code></pre>
+<p>There are three binaries:</p>
+<ul>
+<li><strong><code>yard</code></strong>: the daemon (<code>yard daemon</code>), the CLI, the bar module (<code>yard bar</code>),
+<code>yard setup</code> and the in-unit runner (<code>yard __build</code>, <code>yard __launch</code>). No
+GUI dependencies. Runs on Linux, macOS and Windows. On Linux <code>yard setup</code>
+writes and enables its systemd user units through bar-anchor's <code>setup</code>, as
+every app in the suite does.</li>
+<li><strong><code>yard-board</code></strong> (Linux): the GTK4 layer-shell panel. It connects to the
+daemon and stays resident while hidden, so opening it is only an animation.</li>
+<li><strong><code>yard-tray</code></strong> (macOS, Windows): one resident process with a tray or menu
+bar icon whose lamp is the aggregate state, and a hidden egui board window
+that opens at the icon, sized to its panel.</li>
+</ul>
+<h3 id="the-daemon">The daemon</h3>
+<p>A single event loop owns all state. Client connections, runner reports and a
+one-second timer push events into one channel, so there are no locks around
+task state.</p>
+<p>Every task phase runs under a <strong>supervisor</strong>, picked per platform (override
+with <code>SWITCHYARD_BACKEND=process</code> on Linux):</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Backend</th>
+<th>Where</th>
+<th>Memory cap</th>
+<th>Priority</th>
+<th>Usage from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>systemd</td>
+<td>Linux with a user manager</td>
+<td><code>MemoryMax</code>, kernel-enforced</td>
+<td><code>CPUWeight=idle</code>, nice</td>
+<td>the unit's cgroup</td>
+</tr>
+<tr>
+<td>process</td>
+<td>macOS, Linux without systemd</td>
+<td>daemon kills the process tree past the cap</td>
+<td>macOS background QoS (<code>taskpolicy -b</code>), nice</td>
+<td>the process tree</td>
+</tr>
+<tr>
+<td>job</td>
+<td>Windows</td>
+<td>Job Object <code>JobMemoryLimit</code>, kernel-enforced</td>
+<td><code>IDLE_PRIORITY_CLASS</code></td>
+<td>job accounting</td>
+</tr>
+</tbody>
+</table></div>
+<p>Every backend leaves tasks running if the daemon exits, and the daemon picks
+them up again from the runs file: by unit name, by process group, or by
+reopening the named job (whose name lives as long as a handle to it does, so
+the runner holds one). A process group is only taken for ours when the process
+that leads it started when the runs file says, in the same boot: its number
+alone may belong to something else by then.</p>
+<p>When a phase ends, what it left running ends with it: the unit's cgroup, or on
+the process backend its process group. Stopping on the process backend also
+reaches children that moved to a session of their own, as far as they can be
+found (by parentage, or by the run's <code>YARD_RUN</code> in their environment).</p>
+<p>On Linux with systemd a phase looks like this:</p>
+<pre><code>systemd-run --user --unit switchyard-&lt;task&gt;-&lt;run&gt;-build \
+  -p OOMPolicy=continue -p KillMode=control-group -p TimeoutStopSec=10 \
+  -p MemoryMax=12G -p MemorySwapMax=0 -p CPUWeight=idle -p Nice=19 \
+  --working-directory &lt;dir&gt; -- yard __build &lt;spec.json&gt;
+</code></pre>
+<p>A run sent on to another place because its first could not be reached keeps
+its number while its first unit may still be ending, so the second try is
+<code>switchyard-&lt;task&gt;-&lt;run&gt;.2-build</code>, and so on.</p>
+<p>The phase's environment is not on that command line, nor in the unit's
+properties, where others can read it: the daemon writes it to a file of mode
+0600 next to the spec, and the runner reads and deletes the file before it
+does anything else.</p>
+<p>Why supervised phases instead of plain child processes:</p>
+<ul>
+<li>A restart of the bar or the daemon never kills a running game. The daemon
+re-adopts live units on start from <code>$XDG_RUNTIME_DIR/switchyard/runs</code>.</li>
+<li>Memory caps and CPU weight are the kernel's job, applied to the whole
+process tree.</li>
+<li>Memory and CPU use come straight from the unit's cgroup files, so watching a
+task spawns no processes.</li>
+</ul>
+<p>The build phase and the run phase are separate units. The build gets the heavy
+limits (idle CPU, nice 19, memory cap). The run phase gets normal priority,
+because nobody wants to play a game at idle CPU weight. The main line is
+released the moment the build phase ends, so a running game never blocks the
+next build.</p>
+<h3 id="the-runner">The runner</h3>
+<p><code>yard __build</code> runs the steps in order. For each step it writes a marker line
+to the log (<code>===== step 2/3: import =====</code>), runs the command through the
+configured <code>shell</code> (bash on Linux and macOS; pwsh, powershell or cmd on
+Windows) with stdout and stderr appended to the log, applies the retry policy
+and reports progress over the socket. An exec's command is run directly,
+program and arguments as given, with no shell in between. When the runner
+finishes it writes an exit file, reports the result and exits 0, so its unit
+ends well and systemd forgets it.</p>
+<p>With <code>OOMPolicy=continue</code> an out-of-memory kill takes the process that ran out
+(the compiler, the test), not the runner, which then reports it: that is how
+the lamp says &quot;killed: hit 12G memory cap&quot; instead of just turning red. The
+steps run with a higher <code>oom_score_adj</code> than the runner, so the kernel takes
+them first. If the runner itself vanishes without an exit file, the daemon
+asks systemd for the unit's <code>Result</code> and <code>OOMKills</code>. Such a unit stays in the
+failed state until then (there is no <code>--collect</code>), and the daemon clears it
+once it has read why.</p>
+<p><code>yard __launch</code> runs the <code>run</code> command. It pipes the output through itself so
+it can apply <strong>watch rules</strong>: regexes that raise a throttled notification when
+a line matches, for runtime errors or anything else you want to hear about
+while the window is open.</p>
+<p>Both phases share a scratch directory, exported as <code>$YARD_SCRATCH</code>, so a build
+step can hand a value to the run command (for example a mirror path).</p>
+<p><strong>Containers.</strong> A task with <code>image = &quot;node:22-alpine&quot;</code> runs each step in a
+container of that image on this machine, for tools the machine lacks (Node on
+a NAS, whose system image cannot take packages): <code>docker run --rm --init</code>
+with the task's directory mounted at the same path and as the working
+directory, this user's uid and gid (with <code>HOME=/tmp</code>, which the image has no
+entry for) unless the daemon runs as root, <code>sh -c</code> for a string step and the
+argv as given for an exec-style one. The container gets the task's own <code>env</code>
+and <code>YARD_TASK</code>, <code>YARD_RUN</code> and <code>YARD_TRIGGER</code>, passed by name so no value is
+on a command line; not the rest of the daemon's environment, whose <code>PATH</code> and
+<code>HOME</code> are the host's. Docker runs the container outside the unit, so the
+task's <code>mem</code> goes to <code>--memory</code> as well. The image is pulled on first use,
+into the log. Each container is named <code>yard-&lt;owner&gt;-&lt;task&gt;-&lt;run&gt;-&lt;step&gt;-&lt;try&gt;</code>
+and labelled with the daemon's owner (as on places), the run and the task.
+Docker hands the unit's stop signal to the container, so a stop or a
+timeout stops it; a container that outlives its runner (killed past the
+grace) is removed when the daemon hears the run end. <code>run</code> is not
+containerized (<code>image</code> with <code>run</code> is a problem on the board): a server
+belongs on the host or in an app of its own. Linux and macOS; on Windows a
+step with <code>image</code> fails saying so.</p>
+<h3 id="state-machine">State machine</h3>
+<pre><code>idle -&gt; queued -&gt; waiting (memory) -&gt; building -&gt; running -&gt; ok -&gt; idle
+                                         |           |
+                                         v           v
+                                       failed -&gt; idle (acknowledged)
+</code></pre>
+<ul>
+<li><code>queued</code>: a heavy task waiting for the main line.</li>
+<li><code>waiting</code>: at the head of the queue, held because available memory is under
+<code>mainline.min_free</code>.</li>
+<li><code>ok</code> is shown for <code>ok_flash</code> seconds (default 6), then the tile returns to
+idle with &quot;ok 2m ago&quot; as its last result.</li>
+<li><strong>Acknowledge.</strong> A failure stays red, on its tile and in the bar, until one
+of these: <code>a</code> in its log, <code>yard ack &lt;id&gt;</code>, a right click on the signal (<code>yard ack</code>, every failure at once; on macOS and Windows its menu), a later run that
+passes, or someone opening that task's log on the board: a click, Enter or
+its letter on the red tile, &quot;Open log&quot; in its variants, its job on the main
+line, <code>t</code> in the log. Nothing else does. Opening and closing the board is not
+reading a log, nor is the log a board opens by itself on a fresh failure (the
+newest, once), nor <code>yard log</code>, nor a rerun that gets stopped. The failure is
+kept in <code>state.json</code>, so a restart, a logout or a manifest that is gone for a
+moment does not put the lamp out. An acknowledged tile is idle with &quot;failed
+6m ago&quot; as its last result, and a click runs it again.</li>
+<li>Clicking a task that is building does nothing but say so. Clicking a task
+that is running restarts it, or with <code>rerun = &quot;ignore&quot;</code> says that it runs.</li>
+</ul>
+<h3 id="the-main-line">The main line</h3>
+<p>Heavy builds are scheduled FIFO. Before the head of the queue starts, the
+daemon reads <code>MemAvailable</code> from <code>/proc/meminfo</code> and holds the task while it is
+below <code>mainline.min_free</code>. Each heavy build gets <code>MemoryMax</code> from the task, or
+for an exec without <code>--mem</code> what it was seen to need (see &quot;What an exec asks
+for&quot;), or <code>mainline.mem</code>; <code>MemorySwapMax=0</code>, <code>CPUWeight=idle</code> and nice 19.
+Non-heavy tasks never wait.</p>
+<p>&quot;Heavy&quot; says what a build might need, not what it does, and every <code>yard exec</code> is heavy. So the line watches each build's CPU (averaged over about
+20 seconds) and lets the head of the queue start beside the builds already
+running when all of these hold:</p>
+<ul>
+<li>fewer than <code>mainline.max_jobs</code> builds are on the line;</li>
+<li>every build there is judged: it has a good build on record, or has run
+for two minutes, long enough to get past a compiler's single-threaded
+start. A build's load is the most cores its recent good builds used, or
+the most this run has used, whichever is higher;</li>
+<li>those loads, plus the most cores the head used on its recent good builds
+(none on record counts as nothing), come to at most <code>mainline.share_cores</code>;</li>
+<li><code>MemAvailable</code> covers <code>min_free</code>, plus the head's memory cap, plus what each
+build on the line may still grow by: up to twice the most it has used, in
+this run or a recent good one, and never past its cap (the whole cap while
+it has no good build on record and has run under two minutes).</li>
+</ul>
+<p>A newcomer is too new to judge, so jobs join one at a time. A single-threaded
+test suite no longer holds a four-second test and a release script behind
+it, and a build that fills the cores still runs alone. <code>share_cores = 0</code>
+keeps one build at a time.</p>
+<p>Both boards show the line as a strip above the tiles while anything is on
+it, and for an hour after the last run so the timeline can look back. On
+the Overview (see Board) it is always shown, both views at once. Its
+header has the memory the line's builds use against their caps, how many
+jobs wait,
+when the line should clear and how many of those times are guesses. With
+nothing on the line it turns grey and reads &quot;Main line idle&quot; with when the
+last run ended, how many ran this hour and the time spent waiting. A switch
+at its right (or ctrl+l) picks one of two views, and the board starts on the
+train:</p>
+<ul>
+<li><strong>Train.</strong> Just the header while the line is idle; otherwise one car per job: the builds on the line first (elapsed time, its
+step, a bar against its usual time), then each waiting job in order with
+how long it has waited and how long it usually takes. A car that has
+waited 5 minutes turns red. The repo or agent session an exec came from is
+its second line, without the session folder's date.</li>
+<li><strong>Timeline.</strong> One row per job over the last hour (at most 10 past runs),
+then the builds on the line and the queue projected past &quot;now&quot;: hatched while
+waiting, solid while running (green ok, red failed, grey stopped), dashed
+for what is projected. Its headline is the time waited for the line this
+hour, the worst wait, and when it clears.</li>
+</ul>
+<p>With places configured (see Places) the strip changes shape; without any it
+is exactly as above:</p>
+<ul>
+<li><strong>Train: depots.</strong> One small card per place, then one for here (always
+shown). A place has a card while it has jobs, is down, or ran anything in
+the last hour; <code>[mainline] show_idle_places = true</code> gives every place one,
+and its track, all the time. Each card lists its running jobs (name, repo, elapsed, a
+thin bar against the usual time) and then the jobs waiting for it (&quot;next&quot;,
+&quot;#2 · 4:12&quot;; two at most, then &quot;+N waiting&quot;), a load meter in its corner
+(its jobs against <code>max_jobs</code>, or on a place their cores against <code>cores</code>,
+whichever is more), &quot;full&quot; when the scheduler found no room there, and a
+foot of ticks for the hour's runs (green ok, red failed) with &quot;N this hour&quot;,
+or &quot;✕ 20m ago&quot; when the latest one failed. A down place's card turns red,
+its reason as the body with how long it has been down and when it is tried
+again. A queued job one of whose places is down waits on a red dashed row
+below the cards, with each lane's state (&quot;hoarfrost full · rime down&quot;).</li>
+<li><strong>Timeline: tracks.</strong> One track per card instead of one row per job: solid
+bars for runs, dashed for what is projected (each lane's queue after its
+first job should end), a red ✕ after a failure, red hatching while a place
+was down, and runs that overlap on lines of their own. Jobs waiting for no
+place get a &quot;waiting&quot; row, hatched red from when they were asked for. A
+place that is down adds a red line under the header with its reason.</li>
+</ul>
+<p>Everything else (which job, its place, exit code and first error, usual
+time, cores in use) is in each job's, bar's and foot's hover, and a click
+opens the log as a car's does.</p>
+<p>Clicking a car or a row opens that task's log. Projections use each task's
+typical run (the median of its last ten clean ones); a job with none counts
+as 5 minutes and is marked as a guess. <code>yard_core::line::plan</code> computes both
+views, so the two boards agree. The snapshot's <code>mainline</code> carries what they
+need: <code>asked</code> (when each job on the line was asked for) and <code>recent</code> (heavy
+runs that ended in the last hour, kept in memory by the daemon and reloaded
+from the history when it starts).</p>
+<h3 id="schedules">Schedules</h3>
+<p>A task with <code>schedule</code> also runs on its own. The daemon is the clock: on its
+one-second tick it starts every task whose time has come exactly as a click
+would, so a scheduled run gets the same unit, log, error matchers, History
+record and lamp, and a heavy one queues for the main line like any other.
+Building the clock into the daemon keeps one source of truth and works the
+same on Linux, macOS and Windows; there are no generated timers or crontab
+entries to drift out of step.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Written</th>
+<th>Runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hourly</code>, <code>daily</code>, <code>weekly</code>, <code>monthly</code>, <code>yearly</code></td>
+<td>at the start of each, as cron's <code>@hourly</code> and friends (the <code>@</code> is optional)</td>
+</tr>
+<tr>
+<td><code>03:00</code></td>
+<td>every day at that time</td>
+</tr>
+<tr>
+<td><code>mon-fri 09:00</code>, <code>sat,sun 10:30</code>, <code>weekdays 08:00</code>, <code>weekends 10:00</code></td>
+<td>on those days at that time</td>
+</tr>
+<tr>
+<td><code>every 15m</code>, <code>every 2h</code></td>
+<td>cron's <code>*/15</code> and <code>0 */2</code>: counted from the top of the hour or from midnight, so the times are the same every day</td>
+</tr>
+<tr>
+<td><code>30 3 * * *</code></td>
+<td>five cron fields: minute, hour, day of month, month, day of week, with lists, ranges, steps and names</td>
+</tr>
+</tbody>
+</table></div>
+<p>Times are local wall-clock times, as in cron. A time that a daylight saving
+change skips does not run that day; one it repeats runs once. A schedule that
+does not parse, or never comes round (<code>0 0 31 2 *</code>), is a problem on the board
+and leaves the task runnable by hand.</p>
+<ul>
+<li><strong>Missed runs.</strong> A slot more than two minutes late (the machine slept
+through it, the daemon was down) is skipped, as cron would. With <code>catch_up = true</code> it runs once instead, and when the daemon starts, a <code>catch_up</code> task
+whose slot came round since its last run (from <code>state.json</code>) runs once at
+once. That covers a logged-out night: the default user unit is part of the
+graphical session, so nothing runs while you are logged out, and catch-up
+runs it at your next login.</li>
+<li><strong>Overlap.</strong> A slot that comes round while the last run is still going, or
+still queued, is skipped. A scheduled run never restarts a running task.</li>
+<li><strong>Overdue.</strong> A skipped slot is a History record with the outcome <code>missed</code>:
+no failure, no hook, no part of any duration or of the week's figures, and
+one per gap, however many slots it took (the 29 an <code>every 15m</code> task slept
+through, or all those one long run was in the way of). Its task is overdue:
+a violet triangle for a lamp, &quot;missed 03:00&quot; or &quot;missed 29 runs since 03:00&quot;
+on its tile and in <code>yard ls</code> (<code>overdue</code> in JSON), and the bar's class is
+<code>overdue</code> while nothing failed, builds or waits, its text the icon and <code>!</code>.
+That lasts until a run of it finishes, ok or failed, or someone acknowledges
+it (<code>yard ack</code>, a right click). The slot planned next is kept in
+<code>state.json</code>, so the next daemon knows of one that passed while there was
+none, and still runs one that is less than two minutes late.</li>
+<li><strong>Clocks.</strong> Every slot is worked out again when the timezone changes or the
+clock goes back three hours or more; less than that repeats nothing. A slot
+more than a year back is a clock that was set, and no missed run.</li>
+<li><strong>Approval.</strong> A schedule in a repo's own <code>.yard.toml</code> runs only after <code>yard approve &lt;id&gt;</code>, once: what it runs while nobody looks came with a clone or a
+pull. The approval is for everything the manifest makes it run (directory,
+shell, <code>env</code>, steps, <code>check</code>, <code>run</code>, <code>clean</code>, parameters, variants, the log's
+path), kept in full in <code>approvals.json</code>; change any of it and the schedule
+waits again, while another time, label or tag changes nothing. It does not
+cover what is in the files those commands call. Until then the tile says
+&quot;schedule needs approval&quot;, a problem and a bare <code>yard approve</code> say what would
+run, the slot it would have run in is a missed run, and running it by hand or
+with <code>--at</code> works as ever. Overlays, scripts and the config are the user's
+own and need none. An upgrade from a version without approvals takes over
+every schedule there is at its first start (that of a manifest which does not
+parse just then, when it does); a new install takes over none, and neither
+does a file that is lost or damaged later (<code>approvals.started</code> tells them
+apart).</li>
+<li><strong>Noise.</strong> <code>notify = &quot;auto&quot;</code> only announces successes of runs you started
+by hand; nobody is waiting on a scheduled one. Failures notify and light the
+bar lamp as usual.</li>
+<li><strong>On the board.</strong> An idle tile's line ends with the next run (&quot;ok 2h ago ·
+next 03:00&quot;), and <code>yard ls</code> prints the same. A scheduled task is never
+offered the stale Shelf hint.</li>
+</ul>
+<p><strong>One-off runs.</strong> <code>yard run &lt;id&gt; --at &lt;when&gt;</code> books a single run of a task:
+<code>18:00</code> (the next one), <code>today 18:00</code>, <code>tomorrow 08:00</code>, <code>fri 17:30</code> (the
+next Friday), <code>2026-11-24 08:00</code> or <code>in 30m</code> (also <code>in 2h</code>, <code>in 1d</code>). The CLI
+turns that into unix seconds and sends <code>run_at</code>. A task holds one booking at a
+time; a new one replaces it, and <code>yard stop &lt;id&gt;</code> cancels it while the task is
+not running. Bookings live in <code>state.json</code>, so they survive a restart, and one
+that falls due while the daemon is down runs as soon as it is back, however
+late: someone asked for it. At its time the run starts like a click with the
+booked params and variant; a task still building or queued then gets it when
+that is over, a running one restarts, and one with <code>rerun = &quot;ignore&quot;</code> gets it
+when its run has ended. The booking stays until the run has started or is in
+the queue file, so a daemon killed in between starts it again. It is dropped
+only when its task is gone, which a file that does not parse does not mean. It
+counts as scheduled (quiet on
+success, <code>trigger: schedule</code> in History), and the tile reads &quot;next 18:00 once&quot;
+until then.</p>
+<p>A task with a <code>confirm</code> guard is confirmed when it is booked, and then runs
+unprompted, as its schedule does.</p>
+<p>This is how deferred work belongs on the machine: a check that needs no
+judgment (&quot;did last night's backup pass?&quot;) is a script run once or on a
+schedule, whose result lives on the board, rather than an agent woken later to
+look.</p>
+<p><code>yard adopt cron</code> reads <code>crontab -l</code> (or <code>--from &lt;file&gt;</code>) and writes
+<code>tasks.d/cron.toml</code> with one scheduled task per job, tagged <code>scheduled</code>, with
+<code>catch_up = true</code> in its <code>[defaults]</code>. Each task's id comes from its script's
+name, its description from the comment above the line. <code>NAME=value</code> lines
+become the tasks' <code>env</code>, except cron's own (<code>MAILTO</code>, <code>SHELL</code>, <code>CRON_TZ</code>).
+Lines it cannot carry over (<code>@reboot</code>, a <code>%</code> in the command) are written as
+comments with the reason. It never edits the crontab and never overwrites an
+existing <code>cron.toml</code>; it prints the lines to remove once the tasks have run,
+since until then cron and Switchyard both run them. <code>--print</code> shows the file
+without writing it.</p>
+<h3 id="watched-timers">Watched timers</h3>
+<p>Timers that other repos or the distro install (a backup pull, a certificate
+renewal, a btrfs scrub) keep their own units; Switchyard only watches them.
+Each <code>[[timer]]</code> in the config becomes a tile with the same lamp, last result,
+next run, log and History as a task, on Linux; elsewhere the entries are a
+problem on the board.</p>
+<ul>
+<li><strong>Reading.</strong> Every 30 seconds (every 2 while one is running) a worker
+thread runs <code>systemctl show --timestamp=unix</code> for all watched timers and
+their services at once: the user manager first, the system manager for the
+rest. A name neither knows is a problem on the board.</li>
+<li><strong>Runs.</strong> A service that is running lights the tile as running. One that
+finished after the last run History knows of becomes a History record
+(<code>trigger: timer</code>) whose log is the service's journal for that run, read
+with <code>journalctl -o cat</code> so the error matchers find the first real error.
+A failure turns the tile red and lights the bar; it notifies only when it
+finished in the last five minutes, so an old failure found at start does
+not pop up.</li>
+<li><strong>Since boot.</strong> systemd forgets a service's last run at reboot, so a timer
+that has not fired since shows its next run and whatever History already
+holds.</li>
+<li><strong>Acting.</strong> Running a watched tile starts its service now with
+<code>systemctl --user start --no-block</code>, and stopping stops it. System units
+need root, so for them the board says the command instead. Switchyard never
+edits, enables or disables a unit.</li>
+<li><strong>One tab.</strong> <code>[[timer]]</code> tiles default to the tag <code>scheduled</code>, the one
+<code>yard adopt cron</code> writes, so everything that runs on its own shares a chip;
+a <code>systemd</code> badge marks the ones Switchyard only watches.</li>
+</ul>
+<h3 id="hooks">Hooks</h3>
+<p><code>hooks.on_finish</code> in the config is a command the daemon runs, through the
+configured shell, after every run that finished ok or failed (not one that
+was stopped, nor one that was missed): tasks, scheduled and one-off runs, <code>yard exec</code> runs, <code>yard mark</code>s and watched timers alike. It
+is how a result leaves the board, for example to file a todo when a nightly
+job fails and close it when the job passes again. Only the global config can
+set it, never a repo's manifest.</p>
+<p>The command gets the daemon's environment plus:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>YARD_TASK</code>, <code>YARD_LABEL</code></td>
+<td>the task id and its tile name</td>
+</tr>
+<tr>
+<td><code>YARD_OUTCOME</code></td>
+<td><code>ok</code> or <code>failed</code></td>
+</tr>
+<tr>
+<td><code>YARD_TRIGGER</code></td>
+<td><code>manual</code> (the board, the CLI, <code>yard exec</code>), <code>schedule</code> (a <code>schedule</code> or <code>--at</code>), <code>timer</code> (a watched timer) or <code>mark</code> (<code>yard mark</code>). An exec's <code>YARD_TASK</code> starts with <code>exec.</code></td>
+</tr>
+<tr>
+<td><code>YARD_CODE</code>, <code>YARD_MESSAGE</code>, <code>YARD_ERROR</code></td>
+<td>the exit code, the short reason (&quot;exit 3 in step 1 of 1&quot;) and the first error line</td>
+</tr>
+<tr>
+<td><code>YARD_LOG</code></td>
+<td>this run's own copy of its log</td>
+</tr>
+<tr>
+<td><code>YARD_RUN</code>, <code>YARD_STARTED</code>, <code>YARD_ENDED</code></td>
+<td>the run id and its times in unix seconds</td>
+</tr>
+<tr>
+<td><code>YARD_TAGS</code>, <code>YARD_DIR</code></td>
+<td>the task's tags (space-separated) and directory</td>
+</tr>
+<tr>
+<td><code>YARD_PEER</code></td>
+<td>the machine a copied run ended on (see Peers); empty for this machine's own</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>hooks.on_missed</code> runs the same way for each <code>missed</code> record (one per gap,
+however many slots it took; see Overdue), with the same variables:
+<code>YARD_OUTCOME</code> is <code>missed</code>, <code>YARD_TRIGGER</code> <code>schedule</code>, and <code>YARD_MESSAGE</code>
+says which slots (&quot;the 03:00 run did not happen: the machine was asleep&quot;).
+A job that must run can tell someone it did not, as <code>on_finish</code> tells of a
+failure.</p>
+<p><strong>Timeouts.</strong> A task's <code>timeout</code> (<code>&quot;90s&quot;</code>, <code>&quot;20m&quot;</code>, <code>&quot;2h&quot;</code>, <code>&quot;1h30m&quot;</code>)
+limits its steps: past it the run is killed and fails with &quot;ran past its 2h
+timeout&quot;, so a hung job is a failure the hooks hear of rather than a quiet
+run that holds every later slot (a slot finding it still going is missed).
+A server's <code>run</code> is not limited, only its build.</p>
+<p>Each hook runs off the event loop with a minute to finish (past it, the command and
+everything it started are killed), in the task's directory, and its output
+goes to <code>~/.local/state/switchyard/hooks.log</code>. A hook that
+exits non-zero or runs past the minute is a problem on the board until a
+later one passes, so a broken hook does not fail quietly.</p>
+<h3 id="probes">Probes</h3>
+<p>A probe checks that something is up: a web page, a port, a host, or a
+command's verdict. It is what an uptime monitor does, kept on the board
+beside the jobs, so that a machine running Switchyard needs nothing else to
+watch its services. Probes live only in files in <code>tasks.d</code>: they watch the
+machine owner's things, and a repo that wanted one in its manifest is a
+problem on the board.</p>
+<pre><code class="language-toml"># ~/.config/switchyard/tasks.d/probes.toml
+[probe.proxy]
+http = &quot;https://plex.frosty.house&quot;   # a status under 400
+keyword = &quot;Plex&quot;                     # and this text in the body (optional)
+cert_days = 14                       # and a certificate with more left (https only)
+
+[probe.plex]
+tcp = &quot;192.168.1.51:32400&quot;           # a connection to host:port
+after = &quot;proxy&quot;                      # held, not reported, while proxy is down
+every = &quot;30s&quot;                        # default 1m, at least 10s
+timeout = &quot;5s&quot;                       # one check; default 10s, at most every
+fails = 3                            # failures in a row before down; default 2
+
+[probe.router]
+ping = &quot;192.168.1.1&quot;                 # one echo reply
+
+[probe.backups-fresh]
+cmd = &quot;scripts/check-backups.sh&quot;     # exit 0 is up; the last line is the reason
+label = &quot;backups are fresh&quot;
+tags = [&quot;nas&quot;]
+</code></pre>
+<p>Exactly one of <code>http</code>, <code>tcp</code>, <code>ping</code> and <code>cmd</code> says what is checked.</p>
+<ul>
+<li><strong>Clock.</strong> Each probe is checked on its own <code>every</code>, in a thread of its
+own, so a slow check never holds the event loop or another probe. A check
+past its <code>timeout</code> fails, and a command is killed with everything it
+started.</li>
+<li><strong>Down.</strong> One failure is not news (a router's firmware update, a dropped
+packet): a probe goes down at its <code>fails</code>th failure in a row, and &quot;down
+since&quot; is when that run of failures began. One success brings it back up.</li>
+<li><strong>Changes only.</strong> Nothing is recorded while all is well. A change (down,
+or up again with how long it was down) is one line in <code>probes.jsonl</code> and
+one run of <code>hooks.on_probe</code>. Where each probe stands is kept in
+<code>probes.json</code>, so a restarted daemon neither says again that a probe is
+down nor forgets that it was.</li>
+<li><strong>Held.</strong> <code>after</code> names the probe this one depends on. While that one is
+down, held or failing at all, this one's failures make it <code>held</code>, not
+down, and nothing is told: a proxy that is down is one alert, not one per
+app behind it. Failing at all counts because the checks finish in any
+order: an app can reach its count while the proxy is one failure short.
+If the other has not been checked since this one began failing, this one
+waits, and the other is checked at once. If it still fails once the other
+is back, it goes down then, with its own reason.</li>
+<li><strong>Changed.</strong> A probe whose check changed starts over as unknown; one whose
+file no longer names it is forgotten.</li>
+</ul>
+<p><code>hooks.on_probe</code> runs like <code>on_finish</code> (a minute to finish, output in
+<code>hooks.log</code>, a failure a problem on the board) with:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>YARD_PROBE</code>, <code>YARD_LABEL</code></td>
+<td>the probe's id and its name</td>
+</tr>
+<tr>
+<td><code>YARD_STATUS</code></td>
+<td><code>down</code> or <code>up</code></td>
+</tr>
+<tr>
+<td><code>YARD_REASON</code></td>
+<td>why it failed (&quot;192.168.1.51:32400: Connection refused&quot;, &quot;HTTP 502&quot;, &quot;no &quot;Plex&quot; in the page&quot;, &quot;the certificate ends in 9 days&quot;, &quot;no answer in 10s&quot;); on <code>up</code>, why it had been down</td>
+</tr>
+<tr>
+<td><code>YARD_KIND</code>, <code>YARD_TARGET</code></td>
+<td><code>http</code>, <code>tcp</code>, <code>ping</code> or <code>cmd</code>, and what it points at</td>
+</tr>
+<tr>
+<td><code>YARD_SINCE</code></td>
+<td>when it went down, in unix seconds</td>
+</tr>
+<tr>
+<td><code>YARD_DOWN_SECS</code></td>
+<td>on <code>up</code>, how long it was down</td>
+</tr>
+<tr>
+<td><code>YARD_TAGS</code></td>
+<td>its tags, space-separated</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>hooks.on_health</code> runs the same way when local Roundhouse (<code>rh.sock</code>, optional
+<code>[roundhouse].socket</code>) enters <code>act</code>, changes its <code>act</code> reasons, or recovers
+from <code>act</code> (socket loss never fires a recovery), with <code>YARD_HEALTH_LEVEL</code>,
+<code>YARD_HEALTH_PREV</code>, <code>YARD_HEALTH_REASONS</code>, <code>YARD_HEALTH_KEYS</code> and
+<code>YARD_MACHINE</code>. When available, the compact Roundhouse lamp view is included as
+<code>health</code> on snapshots, <code>PeerView</code> and <code>MachineSummary</code>.</p>
+<p><code>yard probes</code> prints each probe with its lamp (&quot;up since 09:12&quot;, &quot;down since
+03:40: HTTP 502&quot;, &quot;failing since 03:41, held behind proxy&quot;) and
+exits 1 while any is down; <code>--json</code> prints the snapshot's <code>probes</code>.</p>
+<h3 id="anchoring">Anchoring</h3>
+<p>Waybar does not publish module geometry, so Switchyard asks the compositor.
+When <code>yard toggle</code> runs from the bar's <code>on-click</code>, the cursor is still on the
+icon. It queries Hyprland's IPC socket directly (no <code>hyprctl</code> processes):</p>
+<ol>
+<li><code>j/cursorpos</code> gives the click position.</li>
+<li><code>j/monitors</code> gives the monitor under the cursor and its reserved edges.</li>
+<li><code>j/layers</code> finds the bar surface on that monitor (namespace <code>waybar</code> by
+default, configurable) to tell which edge it is on.</li>
+</ol>
+<p>The board then covers the monitor's usable area with a transparent layer
+surface and places the panel next to that edge, horizontally centered on the
+click and clamped to the screen. The open animation unfolds from the click
+point.</p>
+<p>A click anywhere outside the panel, on any monitor, closes the board and still
+lands where it was aimed (<code>bar_anchor::outside</code>). The surface takes the pointer
+on the panel only. While the board is open Hyprland binds the mouse buttons to
+a non-consuming event, which tells the board about presses elsewhere. Closing
+gives up the keyboard and the pointer before the close animation, so the
+clicked window has both at once. A press on the bar icon closes the board, and
+the toggle the bar then sends for that press is dropped. Without Hyprland's Lua
+config (0.55) the surface takes the pointer everywhere: it closes on a click on
+its own monitor and that click is spent.</p>
+<p>With <code>yard toggle --center</code> the panel opens centered on the monitor the cursor is on, which need
+not be the focused one. On a compositor other than Hyprland it opens centered
+wherever the compositor puts it.</p>
+<h3 id="board">Board</h3>
+<p><strong>Linux.</strong> GTK4 with <code>gtk4-layer-shell</code> on the overlay layer, keyboard exclusive while
+open. The board is bar-anchor's drawer (<code>drawer</code>, with its <code>motion</code> and
+<code>stage</code>), as every app's drawer is: it starts the same way (<code>boot</code>), follows
+the daemon with a subscription that reconnects (<code>link</code>), tells the daemon
+whether it is open again after a reconnect, runs its clocks only while open,
+and gives the mouse binds back on every way out. The panel opens with a
+spring-driven offset, opacity and clip out of the click origin, arriving from
+the bar's side; opening it again while it is open only re-renders. Tiles run the same spring
+with a stagger (<code>motion::stagger</code>), offset and fading only. Nothing is scaled: GTK
+lays out and rasterizes text afresh at every scale it is drawn at, and Pango
+keeps each scaled font for the life of the process, so a scaled open got
+slower and bigger with every use. Lamps pulse while building. State colors change through CSS
+transitions. All motion follows the GTK <code>gtk-enable-animations</code> setting.</p>
+<p>Why GTK4 rather than iced: <code>gtk4-layer-shell</code> is the reference layer-shell
+implementation, the whole look is CSS that users can override, and the frame clock gives smooth
+springs. The board is a client of the daemon socket, so it can be replaced
+without touching the rest.</p>
+<p><strong>macOS and Windows.</strong> <code>yard-tray</code> draws the same board with egui on wgpu
+(Metal, DirectX 12). The tray icon reports its own rectangle on click, so the
+board opens above a bottom taskbar or below the menu bar, centered on the icon
+and clamped to the screen. The window is exactly the size of the panel and
+grows away from its anchor. It hides when it loses focus, like any menu, and,
+when the system never gave it focus to lose, on a press anywhere else.
+One <code>yard-tray</code> runs per user: it holds a lock on <code>tray.lock</code> in the runtime
+directory, and a second launch (a taskbar pin, the Start menu) asks the
+daemon to show the running one's board, then exits. On Windows the exe
+carries the signal icon and a version resource whose description is
+&quot;Switchyard&quot;, and <code>yard setup</code> adds a Start menu shortcut by that name.</p>
+<p>Both boards share, from <code>yard-core</code>, what is not drawing: the tile order and
+selection (<code>grid</code>), the keymap (<code>keys</code>), presses and holds (<code>press</code>), status
+words (<code>status</code>) and log reading (<code>logtail</code>). Their colors are bar-anchor's
+<code>palette</code>, which every drawer in the suite shares.</p>
+<ul>
+<li><strong>Overview.</strong> The first tab, and the one the board opens on each time
+it opens anew (<code>[board] open_on = &quot;last&quot;</code> keeps the tab it was left on;
+a fresh failure still opens straight to its log). It holds the main line
+whole, the train (or depots) and the timeline together with no switch,
+shown while the line is idle too, then what needs you: each red task,
+newest first (a click opens its log, which acknowledges it), each missed
+scheduled run (a click runs it) and each schedule waiting for
+<code>yard approve</code> (a click copies the command). Under them the next four
+scheduled runs and the pinned tasks, each with the letter that runs it
+from the Overview; Shift and the letter open its variants. Its tab counts
+what needs you, with the red &quot;!&quot; while any of it failed. A log opened
+from the Overview goes back to it. <code>yard_core::overview</code> decides what both
+boards list.</li>
+<li><strong>Tasks.</strong> The second tab holds the tiles, under a row of chips: &quot;All&quot;,
+each <code>[[tab]]</code> with tags in the order written, then each tag of a task on
+the board that no <code>[[tab]]</code> covers, by name and dashed (a passing exec's
+tags make none). A click picks one chip, Shift+click adds one or takes it
+away again, so Games and Checks show together; <code>[</code> and <code>]</code> step through
+the row. Each peer with tasks and the Monitors have chips too (see The
+swarm and Monitors). Each chip counts its tasks and carries the red &quot;!&quot; while one of
+them failed. The board starts on the first <code>[[tab]]</code>'s chip (on All with
+none) and keeps what was picked while it runs. The chips wrap onto a
+second line rather than scroll, and give way to the filter, which
+searches every task. <code>yard_core::grid::chips</code> decides the row for both
+boards.</li>
+<li><strong>The swarm.</strong> A board shows every machine at all times: each peer's
+tasks (<code>rime.daily-report</code>) come after this machine's, under &quot;All&quot; and
+under a chip of the peer's own, after the <code>[[tab]]</code> chips (a peer's tags
+make no chips, and a <code>[[tab]]</code> is this machine's). Their tiles say whose
+they are under the name, and the Overview names them &quot;rime · daily
+report&quot; among what needs you and what comes up. Run, stop, a variant and
+acknowledge on a peer's tile go over its attended link: while that needs
+a grant the daemon's answer (&quot;rime: needs a grant for YARD_SSH_KEY&quot;) is
+the toast, and a <code>confirm</code> guard still asks first. Opening its log reads
+it over the link, a second at a time while it is open; the editor,
+terminal, command and Shelf have nothing to do with another machine and
+are not offered. While a peer is out of reach its tiles and chip are
+dimmed, never red, each saying &quot;unreachable since 14:02&quot;, and none of it
+counts as needing you. A peer's fresh failure never opens by itself.</li>
+<li><strong>Monitors.</strong> After the peers' chips comes Monitors, while any machine
+has probes: every machine's probes as lamps instead of tiles, this
+machine first, then each peer under its name and how its link stands.
+What is down or held comes first, a row each with why; the rest two by
+two with how long they have been up. Its chip counts the probes, with the
+red &quot;!&quot; while one is down on a machine in reach. It is picked alone:
+Shift+click on another chip leaves it.</li>
+<li><strong>Disconnected.</strong> When the daemon's socket closes the board stays up with a
+banner, dims what it last heard and refuses to run anything until it is
+connected again. A hold in progress ends. A line under the tabs (on the
+Linux board, bar-anchor's notice line, in red) says when the daemon speaks
+another version (see Protocol) and which to restart.</li>
+<li><strong>Narrow panels.</strong> Tabs that don't fit scroll (by wheel, and to the active
+one), the filter keeps its width, and the main line's stats give way before
+its title does.</li>
+<li><strong>Color.</strong> Text keeps a contrast of 4.5:1 and lamps and marks 3:1 against
+every background they sit on; tests in bar-anchor's <code>palette</code> hold them to
+it, and one in the board holds its stylesheet to the palette's tokens. Amber means building, so letter hints are neutral. History and
+Inspection say a state by shape as well: a cross for failed, a triangle for
+worth a look (a violet one for a missed run, also on its tile), a ring for
+stopped or quiet, taller bars for worse runs.</li>
+<li><strong>Screen readers.</strong> Tiles, tabs, buttons, menu rows and lamps carry names,
+roles and states, through GTK on Linux and AccessKit on macOS and Windows.</li>
+</ul>
+<h2 id="history">History</h2>
+<p>Every finished run appends one JSON line to
+<code>~/.local/state/switchyard/history/runs.jsonl</code> (outcome and exit code, the
+first error, each step's time and attempts, time in the main-line queue, peak
+memory and the cap, params and variant, the commit and branch at start, and
+its <code>trigger</code>: <code>manual</code>, <code>schedule</code>, <code>timer</code> or <code>mark</code>, and the <code>place</code> a
+run went to when it was not here) and
+keeps a copy of the end of its log under <code>history/logs/&lt;task&gt;/&lt;run&gt;.log</code>, the
+20 written last per task. A run id is the milliseconds since 1970 its daemon
+started at, times a million, plus a counter, so ids grow across restarts; ids
+from before that scheme are smaller, and stay valid. Records are kept for 400
+days, and the newest 24 MB of them once the file passes 32.</p>
+<p>The daemon answers <code>{&quot;cmd&quot;:&quot;history&quot;}</code> with the records, the episode feed and
+the week's numbers, computed in its local timezone:</p>
+<ul>
+<li><strong>Episodes.</strong> Per task and per day, runs fold by outcome. Consecutive passes
+are one line (&quot;9 ok&quot;). A failure streak followed by a pass is one line
+(&quot;broken for 18m, fixed by 3f2a1c&quot;), naming the error code and file. A streak
+with no pass yet stays red (&quot;still red&quot;).</li>
+<li><strong>Callouts.</strong> A passing episode is compared with the ten passes before it: 20%
+slower or more names the step that grew (&quot;+23% next build&quot;); retries and
+queue waits over a minute get a chip.</li>
+<li><strong>The week.</strong> Time building, time waiting on the main line, the flakiest
+step (most retries) and the task that slowed down the most. It covers the
+last seven days whatever their number of runs; the feed shows the newest 800.</li>
+</ul>
+<p>Both boards show the feed as a History tab and a task's runs as a strip: one
+bar per run, height for time, color for outcome, the middle half of passing
+runs shaded as &quot;usual&quot;. The card for a run shows where its time went, peak
+memory, queue time (or &quot;scheduled&quot; for a run its schedule started), the
+commit (or the last green commit for a failure), and replays it with the same
+params or opens that run's own log.</p>
+<h2 id="exec">Exec</h2>
+<p><code>yard exec [--mem 4G] [--on &lt;place&gt; | --here] -- &lt;command&gt;</code> puts any command on the main line, so
+heavy work started from a terminal or by a coding agent (a test suite, an
+engine export, a release build, a batch sim) takes turns with the board's
+builds instead of running beside them. It behaves like running the command
+in place: the program is started with its arguments as they are (no shell
+reads them again), in the caller's directory and with the caller's
+environment, value for value (a manifest's <code>env</code> is written with <code>~</code> and
+<code>$VAR</code>; a caller's is not). Variables the protocol cannot carry, those that
+are not UTF-8, are left out. A program that is not there is exit 127.
+its output (stdout and stderr, from the log) streams to stdout as it comes,
+and <code>yard exec</code> exits with the command's exit code. Waits for the main line
+or for memory are said on stderr. An interrupt (SIGINT, SIGTERM, SIGHUP:
+Ctrl-C, or a tool's timeout) stops the run and exits 128 plus the signal; on
+Windows Ctrl-C, Ctrl-Break or a closed console stops it and exits 130. It
+exits 130 when the run was stopped from elsewhere (the board, <code>yard stop</code>),
+and 125 when Switchyard could not run the command at all.</p>
+<p>Task ids come free when a run ends and are taken again by the next one, so
+nothing about a caller goes by them. The reply to <code>exec</code> names the <strong>run</strong>,
+and the caller keeps that connection open to follow it: the daemon sends a
+line when the run's state changes and one with its outcome and exit code when
+it ended. Stopping and the look into History go by the run as well, and each
+run has a log file of its own, <code>logs/exec/&lt;task&gt;.&lt;run&gt;.log</code>. The connection
+is also how the daemon knows someone still wants the run: a queued one whose
+caller is gone (killed outright, say) does not start, and leaves the queue
+after ten seconds unless the caller is back. A run that already started goes
+on without its caller.</p>
+<p>A daemon that restarts meanwhile is waited for (ten minutes at most): the
+caller connects again and follows the same run. What is going on and what
+waits is on disk in the runtime directory, private to the user: for each run
+its task's definition and all its History record needs (the commit it started
+on, its trigger, its steps so far), so a run whose manifest is gone or does
+not parse just then is kept too, and for each queued run its parameters,
+variant, trigger, and for an exec its environment, which leaves the disk when
+the run starts.</p>
+<p>Each exec is a task of its own while it is queued or building: heavy, tagged
+<code>exec</code>, with the memory cap it asks for (below), <code>notify = &quot;never&quot;</code>, and
+the id <code>exec.&lt;repo&gt;.&lt;what&gt;</code>, where <code>&lt;repo&gt;</code> is the git repository's folder
+(its main checkout's, so a run from a linked worktree such as T3's
+<code>t3-&lt;hash&gt;</code> ones is named for the repository; the directory's name outside
+one) and <code>&lt;what&gt;</code> the program and its first argument that isn't a flag
+(&quot;make test&quot;, &quot;cargo build&quot;), and the next one too when that first one only
+leads to it (&quot;npm run lint&quot;); a shell's <code>-c</code> script is named by its own first
+words. It shows on the board while it waits or
+runs, leaves when it ends, and its runs share one History strip, log copies
+included. Every <code>yard exec</code> gets a run of its own, with its own log, output
+and exit code: the same command asked for while one is still queued or
+building (from another worktree, folder or agent session, or the same one) is
+a second job, <code>exec.&lt;repo&gt;.&lt;what&gt;-2</code> labelled &quot;<repo> · <what> (2)&quot;, taking
+the lowest number free, so concurrent copies keep a strip each. Its usual time
+and CPU use are kept by the whole command (repo, name and a hash of every
+argument), shared by its copies and by nothing else.</p>
+<p>What execs leave behind ends: entries in <code>state.json</code> after a month unused or
+past the newest 300, History's log folders likewise, live logs after two weeks
+or past the newest 200.</p>
+<p>Stdin does not reach the command (it runs in a unit), so a command fed by a
+pipe or a heredoc should run directly. A script that wraps heavy commands
+(<code>lowprio</code>, say) should call <code>yard exec</code> only outside Switchyard runs
+(<code>YARD_TASK</code> unset): a task's step that queued again would wait behind its
+own task.</p>
+<h3 id="what-an-exec-asks-for">What an exec asks for</h3>
+<p>An exec's memory request is its hard cap (<code>MemoryMax</code> here, <code>--memory</code> on a
+place) and what the line counts it at, so it is learned rather than guessed.
+With <code>--mem</code> it is that. Without, it comes from History, kept per command
+(the repo, the program and a hash of every argument, as its durations are):</p>
+<ul>
+<li>half again the most its last ten good runs used, plus 1 GB, rounded up to
+whole GB, and never under 2 GB;</li>
+<li>with no good run of its own on record, the same from every run of the same
+<code>exec.&lt;repo&gt;.&lt;what&gt;</code> with other arguments (a batch's seeds, another test
+filter);</li>
+<li>a run in which the kernel killed anything for memory (the command, or a
+helper it went on without) makes the next ask at least twice that cap, so
+a learned cap never kills a job twice. The kill is forgotten after ten good
+runs, as its peaks would be;</li>
+<li>with nothing to go on, <code>mainline.mem</code>.</li>
+</ul>
+<p>From History in 2026-12: over 6,000 good exec runs, 0.4% used more than this
+rule would have asked of them from the runs before, and the mean request was
+3.6 GB against the 16 GB every <code>lowprio</code> asked for. A job that goes over is
+killed as before (&quot;killed: hit the 3.0 GB memory cap on hoarfrost; its next
+run asks for 6.0 GB&quot;), and History keeps how each run's cap came about
+(<code>mem_from</code>: &quot;learned: most 1.4 GB in its last 6 good runs&quot;, &quot;raised: killed
+at 3.0 GB last time&quot;, &quot;default: nothing like it seen yet&quot;); the History card
+says &quot;1.4 GB peak of the 3.0 GB learned cap&quot;.</p>
+<p>CPU is not capped. A place gives each container <code>--cpu-shares 2</code>: under
+contention every job gets an equal share of the cores whatever its thread
+count, and a host's own containers come first, while an idle core still goes
+to whoever can use it. Admission already counts each job's usual cores
+against the place's <code>cores</code>. A hard <code>--cpus</code> would only slow a parallel build
+down on a quiet place, and a job over its cores slows others without killing
+them, so there is no request to learn.</p>
+<h2 id="places">Places</h2>
+<p>A place is another machine that takes heavy work off the one you sit at: a
+NAS or a spare box with Docker that runs Switchyard as a peer (see Peers).
+Execs from a repo that opts in run there first, and here only when every
+place is full or down and the repo allows it. The main line stays one queue;
+each place is a lane of it with its own capacity, so the board, History and
+<code>yard exec</code> work as they do for a build here.</p>
+<p>Nothing about any one machine lives in Switchyard, as with targets. A place
+says what it offers in its own config (<code>[serve]</code>): where runs keep their
+files, how Docker runs there, its cores, memory and volumes. The machine that
+sends work names each place and the peer that is it; a repo says what its
+jobs need. Switchyard never holds a key: the work goes over the peer's
+attended link, whose command decides when it may be used (a credential
+broker, a hardware key, a plain <code>ssh</code> with an agent).</p>
+<h3 id="what-a-place-is">What a place is</h3>
+<pre><code class="language-toml"># The place's own config (on the NAS)
+[serve]
+work = &quot;/mnt/pool/yard&quot;            # where its runs keep trees and output
+docker = [&quot;docker&quot;]                # default [&quot;docker&quot;]
+uid = 3000                         # optional: the user its containers run as
+cores = 16                         # what its jobs may use together
+mem = &quot;48G&quot;
+max_jobs = 6                       # default 3
+gpu = &quot;nvidia&quot;                     # optional: what `gpu = true` jobs need
+volumes = { roms = &quot;nfs://192.168.1.51/mnt/tank/roms&quot; }
+</code></pre>
+<pre><code class="language-toml"># ~/.config/switchyard/config.toml, on the machine that sends work
+[[peer]]
+name = &quot;frost&quot;
+host = &quot;yard@192.168.1.14&quot;
+ssh = [&quot;vault&quot;, &quot;exec&quot;, &quot;NAS_LINK_KEY&quot;, &quot;--&quot;, &quot;ssh&quot;]
+attended = [&quot;vault&quot;, &quot;exec&quot;, &quot;NAS_KEY&quot;, &quot;--&quot;, &quot;ssh&quot;]   # a place needs this
+
+[[place]]
+name = &quot;frost&quot;                     # its lane here
+peer = &quot;frost&quot;                     # default: the place's name
+unattended = false                 # default: scheduled work may not use it
+
+[[place]]
+name = &quot;tank&quot;
+
+[here]
+volumes = { roms = &quot;~/roms&quot; }      # the same names, for a job that runs here
+</code></pre>
+<p>Places are filled in the order listed; here is last. A place needs a
+<code>[[peer]]</code> with an <code>attended</code> command; without one, or a peer whose config
+has no <code>[serve]</code>, it is a problem on the board or down with that reason.
+<code>cores</code> and <code>mem</code> default to half of what the place's Docker reports. A
+volume is a name the place maps to something it can mount read only: a path
+on it, or <code>nfs://host/path[?options]</code>, an NFS export Docker mounts itself (a
+named volume <code>yard-&lt;name&gt;-&lt;hash&gt;</code> of the local driver, <code>ro</code> added to the
+options), so no host needs its own mounts. A machine with <code>[serve]</code> takes
+execs from any peer that dials its attended link; the link's key is what
+decides who may.</p>
+<p><strong>Scheduled work never waits on a person.</strong> A place reached through a key
+that needs someone's approval (a broker grant, a touch) is no place for work
+nobody started. An exec whose caller was started by a schedule (its
+<code>YARD_TRIGGER</code>, inherited from the task's run, is <code>schedule</code> or <code>timer</code>) only
+takes places marked <code>unattended = true</code>; the others are skipped with &quot;frost
+needs an attended key: scheduled work may not use it&quot;, and with none left
+the exec fails at once rather than waiting. Mark a place <code>unattended</code> only
+when its peer's <code>attended</code> command works with nobody there. Work on a
+timetable that needs another machine belongs on that machine.</p>
+<h3 id="what-a-repo-opts-in-with">What a repo opts in with</h3>
+<pre><code class="language-toml"># &lt;repo&gt;/.yard.toml
+[remote]
+image = &quot;docker/yard.Dockerfile&quot;   # what its jobs run in; context is the repo
+volumes = [&quot;roms&quot;]                 # needed: a place without them is skipped
+outputs = [&quot;work&quot;]                 # relative to the exec's directory, synced back
+env = [&quot;PICTURE_DISC_WORK&quot;]        # the caller's variables a job gets; no others
+caches = [&quot;target&quot;]                # relative to the repo, kept on each place
+also = [&quot;../game-data/database&quot;]   # folders outside the repo a job reads, read only
+places = [&quot;frost&quot;, &quot;tank&quot;]         # default: every place; add &quot;here&quot; to spill
+gpu = false
+</code></pre>
+<p><code>caches</code> names folders the tree leaves out because git ignores them, but
+that a job is slow without: a Rust <code>target</code>, Godot's <code>.godot</code>, a downloaded
+model. Each place keeps one writable folder per cache and repository, at
+<code>&lt;work&gt;/cache/&lt;key&gt;/&lt;path with / as __&gt;</code>, where the key is the main
+checkout's folder name and a hash of its git folder, so a clone and all its
+worktrees share their caches and two unrelated clones of the same name don't.
+The folder is mounted over that path in the tree, so a cache that is not
+ignored hides what the tree has there. Runs of one repository that are on a
+place at the same time share the folder: tools with their own locks (cargo)
+are fine, a tool that rewrites it without one may race on a cold start.
+Nothing removes a cache; the repository's folder is touched by each run, so
+an old one shows its age (<code>ls -lt &lt;work&gt;/cache</code>), and deleting it on the
+place only makes the next run cold.</p>
+<p><code>also</code> names folders outside the repo that its jobs read, as paths from the
+repo's root: a sibling repository's data, say. Each goes over with the tree,
+as it is on disk (in a repository, what git would send: tracked files and
+untracked ones it doesn't ignore; elsewhere every file), to
+<code>&lt;work&gt;/runs/&lt;run&gt;/also/&lt;name&gt;</code>, hard-linked against the last run's copy, and
+is mounted read only where its path leads from <code>/src</code>: <code>../game-data/database</code>
+is <code>/game-data/database</code>, so a job that finds it by that relative path finds
+it there too. A worktree kept away from its siblings (under the repo, in /tmp)
+sends the folder where the path leads from the main checkout instead. A path that stays inside the repo, climbs above <code>/</code>, or lands
+on a folder the image needs (<code>/usr</code>, <code>/etc</code>, <code>/tmp</code>, <code>/volumes</code> and the like)
+is a problem with the manifest.</p>
+<p>An exec from a directory whose git root holds a <code>.yard.toml</code> with <code>[remote]</code>
+goes to a place; any other exec, and every exec while the config names no
+place, runs here as before, so <code>lowprio</code> needs no change. <code>yard exec --on &lt;place&gt;</code> asks for one place, <code>--here</code> keeps a job home. A <code>[remote]</code> table
+that cannot be used is a problem on the board, and an exec from its repo
+fails with exit 125 and the reason (<code>--here</code> still runs it).</p>
+<p>An exec that may go to a place also fails at once, exit 125, when its
+command names a path the place would not have: an absolute path into one of
+this machine's folders (a binary or data copied to /tmp, or the repo by its
+path here, which is <code>/src</code> there), or a relative one that climbs out of the
+repo anywhere but into an <code>also</code> folder. The program and each argument are
+read whole, and the value of <code>--flag=path</code>; an argument with spaces (a
+<code>sh -c</code> script) is read for absolute paths only. The image's own folders
+(<code>/usr</code>, <code>/bin</code>, <code>/lib</code>, <code>/etc</code>, <code>/dev</code>, <code>/proc</code>, <code>/sys</code>) and a path whose
+top folder this machine lacks (<code>/^re/</code> in awk) pass, and so does a path
+inside the <code>[here]</code> folder of a volume the job asks for, which a tool can map
+onto <code>YARD_VOLUME_&lt;NAME&gt;</code>. Such a job either died
+on the place or, worse, ran and left its output there. <code>--here</code> still runs
+it.</p>
+<h3 id="a-run-on-a-place">A run on a place</h3>
+<p>The run is driven by the same runner unit as a build here (<code>yard __build</code>),
+so it is stopped, followed and adopted after a daemon restart like any other
+run. The whole run is one attended link to the place's peer, dialed with the
+peer's <code>attended</code> command; no other connection is made. Its log has a
+section per stage, and <code>yard exec</code> writes the sections that are about
+getting there (<code>===== sync =====</code>, <code>===== image =====</code>, <code>===== output =====</code>)
+to stderr, leaving stdout the command's own.</p>
+<ol>
+<li><strong>Tree.</strong> The exec's working tree (tracked files and untracked ones git
+doesn't ignore, so uncommitted work goes too) and its <code>also</code> folders go
+over the link itself. <code>serve_stage</code> lists every file with its size,
+modification time and mode; the place opens a stage,
+<code>&lt;work&gt;/runs/&lt;stage&gt;/src</code>, hard-links each file that matches the last
+stage from the same directory (<code>&lt;work&gt;/last/&lt;hash of the machine and directory&gt;</code>, rsync's quick check) and answers which files it lacks. Only
+those go, in <code>serve_put</code> chunks, so a second run sends only what changed;
+<code>serve_staged</code> checks that all arrived and makes the stage the last one.
+The log says &quot;1203 files, 4 sent to frost (61 KB) in 0.3s&quot;. Opening a
+stage also starts a sweep of the old ones, one at a time per place and
+beside the request: deleting trees can take minutes on spinning disks, and
+the sender takes a place that says nothing for five minutes as down.</li>
+<li><strong>Hand-over.</strong> <code>serve_exec</code> gives the place the job: the stage, the
+command, the folder in the tree, the image, the memory it asks for, its
+caches, <code>also</code>, volumes and outputs, and the environment <code>[remote].env</code>
+names plus Switchyard's own <code>YARD_*</code>. The place's daemon checks it against
+its <code>[serve]</code> (the volumes and gpu it has, paths that stay in the stage)
+and queues it in its own <code>served</code> lane, a run of its own (&quot;<code>sh job.sh</code>
+(from desktop)&quot;) in its History and on its board. A place that cannot be
+dialed, or refuses (no grant, no <code>[serve]</code>, too old a Switchyard: &quot;update
+it&quot;), sends the run back to the queue here for the next lane.</li>
+<li><strong>Image.</strong> On the place, as part of its run: tagged <code>yard/&lt;repo&gt;:&lt;hash&gt;</code>
+from the Dockerfile and the files its <code>COPY</code> and <code>ADD</code> lines take; built
+from the staged tree only when that tag is missing, its log in the run's
+log. The newest three tags of a repo are kept.</li>
+<li><strong>Container.</strong> <code>docker run -d --init</code> named <code>yard-&lt;run&gt;</code>, with labels
+<code>yard.run</code>, <code>yard.task</code> and <code>yard.owner</code> (the place's own daemon), the
+tree at <code>/src</code> (working directory the exec's own, relative to its root),
+each cache made by <code>uid</code> and mounted over its path in the tree, each
+<code>also</code> folder read only where its path leads, each volume read only at
+<code>/volumes/&lt;name&gt;</code> with <code>YARD_VOLUME_&lt;NAME&gt;</code> set to that path (here it is
+the local path), <code>--user</code> the <code>uid</code>, <code>--memory</code> and <code>--memory-swap</code> the
+job's cap (never more than the place's <code>mem</code>), <code>--cpu-shares 2</code>, and only
+the environment the job brought plus <code>YARD_RUN</code>, <code>YARD_PLACE</code> and
+<code>HOME=/tmp</code>. The caller's other variables never leave its machine; the
+ones that do go through an env file that is deleted once the container
+starts, so they are not on a command line.</li>
+<li><strong>Follow.</strong> The place's runner follows <code>docker logs</code> into its run's log;
+the sender asks after it (<code>serve_poll</code>: the log from an offset, and the
+end once all of it is read) and copies it into the run's log here, and
+from there to <code>yard exec</code>'s stdout as now. <code>docker inspect</code> gives the
+exit code and <code>OOMKilled</code>, so a job killed for memory ends &quot;killed: hit
+the 12 GB memory cap on frost&quot;. <code>OOMKilled</code> is set for any process the
+kernel took, so only a command that died by a signal is called killed;
+one that exited on its own ends with its own reason first, &quot;exit 1 in
+step 3 of 3, after a process in it hit the 1.0 GB memory cap on rime&quot; (a
+helper, such as an import in the image's entrypoint, was killed and it
+went on).</li>
+<li><strong>Output.</strong> When the container ends, the place removes it and holds the
+stage, <code>held</code> marked in it. The sender collects <code>outputs</code> with
+<code>serve_collect</code> into the exec's directory, failed and stopped runs
+included, so an agent reads what a failure left, then <code>serve_release</code>
+marks the stage <code>collected</code>.</li>
+</ol>
+<p><strong>A dropped link loses nothing.</strong> The run goes on at the place whatever
+happens to the sender: the desktop sleeping, a grant running out, the
+network. The sender dials again (after 5 seconds, doubling to a minute),
+logs &quot;switchyard: lost frost (no_grant: NAS_KEY), trying again&quot; once, and
+picks up the log where it left off and the output when it ends; its runner
+keeps where it was in its scratch folder, so a restart
+here resumes the same run there. A place out of reach for a day loses the
+run here; its stage waits there for a week.</p>
+<p>Stopping writes <code>&lt;runtime&gt;/runs/&lt;run&gt;.stop</code>; the runner asks the place to
+stop its run (<code>stop_run</code>, which runs <code>docker stop -t 10</code>), still brings the
+outputs back, and the run ends stopped. A runner that has not ended 90
+seconds later is stopped as a unit. A container of the place's own that no
+run there knows, because its runner died with the machine, is removed when
+the place next probes its Docker. A stage goes at a later stage's start once
+nothing points at it and it is a day old and collected (or never got a run),
+or a week old and its container is gone.</p>
+<h3 id="the-line-with-places">The line with places</h3>
+<p>The queue is FIFO as before. The head goes to the first of its lanes with
+room by the line's own rules: under the place's <code>max_jobs</code>, every job there
+judged, their cores plus the head's usual cores within <code>cores</code>, their memory
+plus the head's cap within <code>mem</code>. A job there counts at what it may come to
+use (as on the main line here, never past its cap) and the head at its whole
+cap, which for an exec is what it asks for (see &quot;What an exec asks for&quot;).
+Else it goes here if it may spill, else it waits. A lane a job ahead of it
+waits for is held, so the order holds within each lane; jobs that only run
+here pass waiting place jobs, so a full place never holds up a build here.</p>
+<p>What a place has comes from its peer's snapshot over the read-only link that
+is open anyway: the place's own view of its <code>served</code> lane (<code>serve</code> in the
+snapshot), with every job there whoever sent it, their cores (from <code>docker stats</code>, which the place polls every 5 seconds while it has jobs) and
+memory, its volumes and gpu. Jobs of this machine's that the place has not
+shown yet count as well. Nothing is polled over SSH. A place whose peer is
+connecting waits; one whose peer is down, or whose own Docker is down, or
+that lacks a volume or gpu the job needs, is skipped with the reason. A run
+whose attended link fails before the place took it (SSH fails, the command
+exits non-zero, a broker grant is missing) marks the place down with the
+first line of stderr (&quot;no_grant: NAS_KEY&quot;; broker's one-line JSON error is
+shortened to its code and names) for a minute: nothing ran, so the run goes
+back to the head of the queue and tries the next lane. <code>yard exec</code> says
+where each run went and why on stderr: <code>yard: frost down (no_grant: NAS_KEY), running on tank</code>. When every lane is down or none can take the
+job, it exits 125: <code>yard: nowhere to run it: frost down (...), tank down (...)</code>.</p>
+<p>On the place, the <code>served</code> lane is a lane of its own main line: its jobs
+wait behind its own builds' turn and for its memory as any job there does,
+and its Docker is reached the first time a job wants it, and after it was
+down: CPUs and memory, and the containers it has.</p>
+<h3 id="seeing-it">Seeing it</h3>
+<ul>
+<li>The snapshot names each task's place, each line run's place (and, for a
+failed run, its exit code and first error), and lists every place with its
+state, reason, jobs, cores and memory, the cores each job uses
+(<code>job_cores</code>), whether it is <code>full</code> as the scheduler last found it (at
+<code>max_jobs</code>, or a waiting job found no room there), and <code>downs</code>: when it was
+down within the hour. A machine with <code>[serve]</code> also has <code>serve</code>: its
+served lane in the same shape, with <code>volumes</code>, <code>gpu</code> and <code>from</code> (which
+machine and run each job came from), which is what its peers read.
+<code>mainline</code> adds here's <code>max_jobs</code> and <code>full</code>, <code>show_idle_places</code>, and
+<code>waits</code>: for each queued job, the lanes it may take and what each said on
+the last scheduling pass (&quot;hoarfrost full&quot;, &quot;rime down (no_grant:
+NAS_KEY)&quot;).</li>
+<li>Both boards draw the main line with places as depots and tracks (see The
+main line): one card and one timeline track per place in use, and here.</li>
+<li>History records <code>place</code> on every run (absent means here), and the sync,
+image and output stages as steps of their own around the command's. The
+place's History has the run too, as <code>served</code>, labelled with the machine
+that sent it.</li>
+<li><code>yard places</code> lists each place with its state, jobs, cores and memory in use
+against what its jobs asked for, and under it each job's request, use and
+peak (yellow when the peak is within a tenth of the request) and cores
+(<code>--json</code> for scripts and agents).</li>
+</ul>
+<h3 id="guarding-a-place">Guarding a place</h3>
+<p>A key that may run Docker on a place is root there. Since a place is a
+peer, the only key that sends work is its attended link's, and that key's
+<code>authorized_keys</code> line forces <code>yard link --attended</code> (see Links): it can ask
+for nothing but the link's verbs. The tree lands only under the stage the
+place opened (paths are checked: no <code>..</code>, no absolute paths, no symlinked
+folders on the way), the image is built from a Dockerfile inside it, and the
+container is the place's own <code>docker run</code> with Switchyard's labels, no
+<code>--privileged</code>, no host network, and mounts only of the stage, <code>work</code>'s
+caches and the place's own <code>[serve]</code> volumes. A sender can still run any
+command it likes inside that container, as <code>uid</code>: set <code>uid</code> to a user with
+no rights beyond <code>work</code>. No guard script of the owner's is needed in front.</p>
+<h2 id="targets">Targets</h2>
+<p>A task that puts a repo somewhere (a web host, a handheld, a store) names
+the place in one word: <code>target = &quot;web&quot;</code>, <code>&quot;deck&quot;</code>, <code>&quot;steam&quot;</code>. The word is
+all Switchyard learns; how to reach the place stays in the task's own steps,
+so nothing about any one machine lives in Switchyard. A target is lowercase
+letters, digits, <code>-</code> and <code>_</code>, at most 24 characters, and belongs to one task
+(it is not taken from <code>[defaults]</code>).</p>
+<p>What a place has comes from History. A task's last good run with a target
+records the commit it started on, and how many uncommitted changes the tree had
+then, as <strong>delivered</strong>; a later failure is shown against it until the next good
+run, whatever happens to its lamp and to runs that are stopped in between.
+<code>yard mark &lt;id&gt;</code> records a run that happened outside Switchyard (a deploy by
+hand, by an agent, from another tool) as a History record with <code>trigger: mark</code>: ok at the repo's head (and what is uncommitted on it) or at <code>--commit</code>,
+or failed with <code>--failed &lt;reason&gt;</code> (a handheld that was asleep). It moves the
+lamp as a run would: ok settles a red one, a failure lights it, and the hook
+hears of both. A running task refuses a mark; it records itself.</p>
+<p>The daemon counts the commits on the repo's head since each delivered one
+(<code>git rev-list --count &lt;sha&gt;..HEAD</code>) with its other git reads, every 30
+seconds while the board is open and after a target's run or mark; <code>yard where</code> counts fresh each time it runs. A target is then one of:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>State</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>head</code></td>
+<td>the delivered commit is the repo's head</td>
+</tr>
+<tr>
+<td><code>head+dirty</code></td>
+<td>it is, but the tree had uncommitted changes: what is there is no commit's</td>
+</tr>
+<tr>
+<td><code>behind</code></td>
+<td>the head has moved on by <code>behind</code> commits</td>
+</tr>
+<tr>
+<td><code>failed</code></td>
+<td>the latest try failed after the last good one</td>
+</tr>
+<tr>
+<td><code>never</code></td>
+<td>nothing delivered yet</td>
+</tr>
+<tr>
+<td><code>unknown</code></td>
+<td>not counted yet, or the delivered commit is no longer in the repo</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each <code>TaskView</code> carries its own <code>target</code> and <code>repo_targets</code>, the targets of
+every task in the same directory. Both boards draw a task's own target as a
+chip along the bottom of its tile (&quot;web ●&quot;, &quot;web head+dirty&quot;, &quot;deck 23▼&quot;,
+&quot;deck ✕&quot;, a dash for nothing yet), with a tooltip naming the commit and its age, and while the task
+itself is idle the tile's edge takes its state: amber for behind, red for
+failed. A tile without a target shows none, whatever the rest of its repo has.
+<code>yard where</code> prints one row per repo and one column per target name;
+<code>--json</code> gives the same rows for scripts and agents.</p>
+<h2 id="links">Links</h2>
+<p>Switchyard runs on every machine that has scheduled work (the desktop and
+the NAS boxes). No machine is in charge; each daemon knows the others as
+peers, through links.</p>
+<p>A link is one long-lived SSH session from one daemon to <code>yard link</code> on
+another, carrying the protocol's JSON lines: requests on its stdin, replies
+and subscription events on its stdout, each a whole line. Whoever dials,
+the dialer reads the other's state, so a machine with no SSH server (the
+desktop) dials out and needs no open port.</p>
+<p><code>yard link</code> passes on only what a link may ask, and refuses the rest itself
+before this machine's daemon hears of it:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Requests</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read-only (<code>yard link</code>)</td>
+<td><code>ping</code>, <code>snapshot</code>, <code>summary</code> with <code>&quot;here&quot;:true</code>, <code>subscribe</code> with <code>&quot;kind&quot;:&quot;snapshot&quot;</code>, <code>history</code>, <code>runs</code>, <code>log</code>, <code>rh_watch</code>, <code>rh_call</code></td>
+</tr>
+<tr>
+<td>Attended (<code>yard link --attended</code>)</td>
+<td>the above, and <code>run</code>, <code>run_at</code>, <code>stop</code>, <code>stop_run</code>, <code>ack</code>; for a place, <code>serve_exec</code>, <code>serve_poll</code> and the stage verbs <code>serve_stage</code>, <code>serve_put</code>, <code>serve_staged</code>, <code>serve_collect</code>, <code>serve_release</code> (see A run on a place)</td>
+</tr>
+<tr>
+<td>Never</td>
+<td>everything else: <code>exec</code>, <code>reload</code>, <code>shutdown</code>, the board's own requests</td>
+</tr>
+</tbody>
+</table></div>
+<p>A refused request is answered <code>{&quot;ok&quot;:false,&quot;error&quot;:&quot;...&quot;}</code> and the link goes
+on. Which of the two a caller gets is up to the far machine's
+<code>authorized_keys</code>: each key's line forces one command (<code>command=&quot;yard link&quot;</code>
+for the read-only key, <code>command=&quot;yard link --attended&quot;</code> for the key that
+needs a person), with <code>from=</code> the dialing machine and <code>restrict</code>, so a key
+never runs anything of the caller's choosing. On a machine whose daemon runs
+as another user, the forced command reaches it with <code>sudo -n</code> and the
+daemon's <code>SWITCHYARD_RUNTIME_DIR</code>.</p>
+<p><code>runs</code> (<code>{&quot;cmd&quot;:&quot;runs&quot;,&quot;after&quot;:1765900000,&quot;limit&quot;:500}</code>) answers the
+finished runs that ended at <code>after</code> or later, in the order they ended, at
+most <code>limit</code> (and at most 2000), in <code>runs</code>: what a peer copies of another's
+History. A record that ended exactly at <code>after</code> may come again, so a copy
+drops run ids it already has.</p>
+<h3 id="peers">Peers</h3>
+<p>Each <code>[[peer]]</code> in the config is a machine this daemon keeps a link to:</p>
+<pre><code class="language-toml">[[peer]]
+name = &quot;rime&quot;                                   # its tasks are rime.&lt;id&gt; here
+ssh = [&quot;broker&quot;, &quot;exec&quot;, &quot;YARD_LINK_KEY&quot;, &quot;--&quot;, &quot;yard-ssh&quot;]   # the read-only key
+host = &quot;yard@192.168.1.51&quot;
+yard = &quot;/mnt/Iceberg/yard-peer/yard&quot;            # default &quot;yard&quot;; a forced command overrides it
+attended = [&quot;broker&quot;, &quot;exec&quot;, &quot;YARD_SSH_KEY&quot;, &quot;--&quot;, &quot;yard-ssh&quot;]  # optional: control
+hooks = true                                    # also run hooks.on_finish/on_missed for its runs
+</code></pre>
+<ul>
+<li><strong>Dialing.</strong> A worker thread runs <code>ssh host yard link</code>, subscribes to
+snapshots and asks for the runs since its copy left off. The link stays
+open; each snapshot that says a run finished there (<code>history_rev</code> moved)
+asks for the runs again.</li>
+<li><strong>What is kept.</strong> The peer's last snapshot, reduced to its summary (see
+Summary), its tasks and its probes, in
+<code>~/.local/state/switchyard/peers/&lt;name&gt;/copy.json</code>; and its History,
+copied record by record into <code>peers/&lt;name&gt;/runs.jsonl</code> (trimmed like this
+machine's own). A task keeps what a board draws (its id as
+<code>&lt;peer&gt;.&lt;id&gt;</code>, label, description, tags, guards, phase and since, step,
+message, error, last run, typical time, variants, schedule, next and
+missed runs) and not what only matters where it runs (paths, command,
+parameters, memory, use); a peer's execs are left out. A probe leaves out
+when it was checked, how long that took and when it is checked next. So
+an unchanged peer changes nothing here, however often its probes run. The
+copy is what lets a board show a peer's tasks, probes and runs while it is
+away, across a restart here too, and keeps the place to resume from.</li>
+<li><strong>Logs.</strong> <code>log</code> for <code>&lt;peer&gt;.&lt;id&gt;</code> (<code>yard log rime.daily-report</code>, a
+board's log of a peer's tile) goes to the peer over the read-only link
+that is open anyway, and its answer comes back as if the task were here.
+While the link is down the answer is &quot;rime is unreachable since 14:02&quot;;
+a peer whose <code>yard</code> is too old to send logs says so.</li>
+<li><strong>Losing it.</strong> When the link ends (the peer is off, its daemon stopped,
+ssh refused), the peer is <code>down</code> with the last thing ssh or the far end
+said, and dialed again after 10 seconds, doubling to 5 minutes while it
+stays away. Its last summary stays, so a board shows what it last knew.</li>
+<li><strong>Changes.</strong> A peer whose table changed is dialed again; a removed one is
+hung up on.</li>
+<li><strong>Acting.</strong> <code>run</code>, <code>run_at</code>, <code>stop</code> and <code>ack</code> with an id <code>&lt;peer&gt;.&lt;id&gt;</code>
+(<code>yard run rime.daily-report</code>, <code>yard ack rime.daily-report</code>) go to that
+peer when no task here has that id. They travel over a fresh attended
+link, dialed with the peer's <code>attended</code> command for that one request and
+closed after the answer, which comes back as if the task were here. A
+guard is the peer's: <code>--confirm rime.daily-report</code> reaches it as
+<code>daily-report</code>. Without <code>attended</code> the answer is that the peer is only
+read from here; when the command's key needs a broker grant nobody gave,
+&quot;rime: needs a grant for YARD_SSH_KEY&quot;. Nothing here starts a peer's
+task on its own: schedules run where they are written.</li>
+<li><strong>Execs.</strong> A <code>[[place]]</code> that names a peer sends execs from repos with
+<code>[remote]</code> to it over its attended link, one link for each run, and
+chooses it by the <code>serve</code> view in its snapshots (see Places).</li>
+<li><strong>Hooks.</strong> With <code>hooks = true</code> on a peer, <code>hooks.on_finish</code> and
+<code>hooks.on_missed</code> here also run for that peer's runs as they are copied,
+with <code>YARD_TASK</code> <code>&lt;peer&gt;.&lt;id&gt;</code>, <code>YARD_PEER</code> the peer's name and no
+<code>YARD_LOG</code> (the log is there). That is how the one machine that has the
+to-do list files alarms for all of them. A link that was down brings what
+happened meanwhile at once; only each task's latest run goes to the
+hooks, and none of the History copied the first time a peer is linked.</li>
+</ul>
+<p>The snapshot lists <code>peers</code>, each with <code>name</code>, <code>host</code>, <code>state</code>
+(<code>connecting</code>, <code>up</code> or <code>down</code>), <code>since</code>, <code>reason</code>, <code>attended</code> (whether an
+<code>attended</code> command is set), <code>summary</code> (its last <code>MachineSummary</code>), <code>runs</code>
+(records copied), <code>tasks</code> (each task as above, with <code>machine</code> its name and,
+while the link is down, <code>unreachable</code> since when) and <code>probes</code>. The
+snapshot's own <code>machine</code> is what this machine is called among its peers
+(<code>[summary] name</code>, else its host name). <code>yard peers</code> prints them and exits 1
+while one is unreachable; <code>yard probes</code> prints each peer's probes after this
+machine's.</p>
+<h2 id="summary">Summary</h2>
+<p>A dashboard that shows how the house is doing (frosty.house, a wall
+display) needs this machine's lamp and what makes it so, not its logs or
+its buttons. <code>[summary]</code> serves that over HTTP, read-only:</p>
+<pre><code class="language-toml">[summary]
+listen = &quot;0.0.0.0:7377&quot;                     # address and port
+allow = [&quot;192.168.1.0/24&quot;, &quot;172.16.0.0/12&quot;]  # who may ask; this machine always may
+name = &quot;rime&quot;                               # default: the host name up to its first dot
+</code></pre>
+<ul>
+<li>
+<p><strong>Two requests.</strong> <code>GET /summary</code> (or <code>/</code>) answers JSON, and <code>GET /log/&lt;machine&gt;/&lt;task&gt;?n=40</code> the last <code>n</code> lines (40 unless asked, at most
+200) of that task's latest log as plain text, without color codes. A
+peer's log is read over its link, as a board reads it; an unknown machine
+or task is 404, a link that is down 503. Any other path is 404, any other
+method 405. There is nothing to change through either.</p>
+</li>
+<li>
+<p><strong>Who.</strong> A peer whose address is not loopback and not in <code>allow</code> gets 403
+before its request is read. An IPv4 peer on a dual-stack socket is matched
+as IPv4. A bad <code>allow</code> entry is a problem on the board and allows nothing.</p>
+</li>
+<li>
+<p><strong>What.</strong> <code>{&quot;version&quot;:1,&quot;machines&quot;:[...]}</code>, one entry per machine (this
+one first, then each peer): <code>name</code>,
+<code>now</code>, <code>lamp</code> (<code>red</code> for a failure or a probe down, <code>amber</code> for an
+overdue run, a held probe or a problem in a file, else <code>green</code>), <code>tasks</code>
+(how many), <code>failing</code>, <code>overdue</code>, <code>running</code>, <code>next</code> (the next 8 runs,
+soonest first), <code>probes</code> (<code>total</code>, <code>up</code>, <code>down</code>, <code>held</code>), <code>probes_down</code>
+(down and held ones) and <code>problems</code> (how many). Each listed item has
+<code>id</code>, <code>label</code>, <code>at</code> (since when, or when) and, where there is one, <code>why</code>
+and a probe's <code>status</code>. A peer whose link is down keeps its last summary,
+with <code>lamp</code> <code>grey</code> and <code>unreachable_since</code>.</p>
+</li>
+<li>
+<p><strong>Lists.</strong> Each machine also has, for pages of jobs and monitors:</p>
+<ul>
+<li><code>jobs</code>: every task, and each exec queued or running on that machine
+(one sent from another machine says so in its <code>label</code>, &quot;render (from
+frostyarch)&quot;). Each has <code>id</code>, <code>label</code>, <code>kind</code> (<code>task</code> or <code>exec</code>),
+<code>schedule</code> as a person says it (&quot;daily 01:30&quot;, &quot;every 15 min&quot;, &quot;hourly
+:45&quot;, &quot;Sat 10:00&quot;; a form that fits none is as written; null for a task
+that only runs when asked), <code>state</code> (<code>idle</code>, <code>running</code> or <code>queued</code>),
+<code>next_at</code>, <code>last</code> (<code>at</code> it started, <code>ended</code>, <code>ok</code>, <code>exit</code>, <code>duration_s</code>
+and <code>error</code>, the first error line it printed or why it failed; null
+before its first run) and <code>runs</code>, its last 14 (<code>at</code>, <code>ok</code>,
+<code>duration_s</code>), oldest first. A scheduled run that never happened is not
+a run.</li>
+<li><code>probe_list</code>: every probe, with <code>id</code>, <code>label</code>, <code>kind</code>, <code>target</code> (an
+address without user, password or query; the host; or the command
+line), <code>after</code>, <code>every_s</code>, <code>fails</code> (failures in a row that make it
+down), <code>status</code> (<code>up</code>, <code>down</code>, <code>held</code>, or <code>unknown</code> until its first
+check), <code>since</code>, <code>message</code> (what its last check said when that was not
+simply fine), <code>ms</code> (its last check's time, when it passed) and <code>hours</code>:
+24 clock hours, oldest first and the current one last, each with <code>at</code>
+(when it began), <code>worst</code> (the worst it stood at after a check that
+hour, null when it was not checked), <code>ms_p50</code> and <code>ms_max</code> (of the
+checks that passed).</li>
+<li><code>probe_changes</code>: the last 7 days of probes going down and up again,
+newest first, at most 50: <code>at</code>, <code>id</code>, <code>label</code>, <code>from</code>, <code>to</code>, <code>message</code>.</li>
+</ul>
+<p>Times are unix seconds, and a field with nothing to say is null, not left
+out. Each machine works its lists out itself: the runs from its History,
+the hours from its checks (kept in <code>probe-hours.json</code>, written each hour
+and when the daemon stops), the changes from <code>probes.jsonl</code>. A daemon
+asks each linked peer for its own (<code>summary</code> with <code>here</code>, over the link
+that is open anyway, all at once, waiting 3 s at most) and keeps the last
+answer, in <code>peers/&lt;name&gt;/summary.json</code>, for when it does not come: a peer
+that is away, or one with a yard from before 0.8.0, has the lists it last
+sent, or none.</p>
+</li>
+<li>
+<p><strong>Cost.</strong> It reads the daemon's state through the socket like any
+client, off the event loop, so a slow reader holds nothing; at most 8
+requests are answered at once and the rest are closed. History is read
+once and then only what was added. No polling happens unless someone
+asks, and peers send their lists only when asked.</p>
+</li>
+<li>
+<p><strong>Changes.</strong> <code>allow</code> and <code>name</code> apply at a reload; a new <code>listen</code> waits for
+a restart (the board says so), as does removing the table.</p>
+</li>
+</ul>
+<p><code>yard summary</code> prints the same JSON from the daemon here, whether or not
+<code>[summary]</code> is set, and exits 1 while the lamp is red.</p>
+<h2 id="inspection">Inspection</h2>
+<p>An optional tab with one row per repo under the folders in
+<code>inspection.roots</code>. Each row has a lamp and one line: the single thing that
+most needs you (&quot;2 worktrees merged and clean&quot;, &quot;github-actions[bot] wrote 14
+commits this month&quot;). A click or Enter opens the row on its details and the
+actions that apply. With no <code>[inspection]</code> table the tab, the scanning and the
+state file do not exist.</p>
+<p>The git signals start from the six commands in &quot;Git commands before reading
+code&quot; (piechowski.io): churn hotspots, bug clusters, bus factor, recent
+contributors, monthly rhythm and firefighting. Each is tuned for repos you
+own alone or join partway through, and paired with the state of the working
+tree, which those commands do not look at.</p>
+<h3 id="repos-and-tags">Repos and tags</h3>
+<ul>
+<li><strong>Discovery.</strong> Every directory matched by <code>roots</code> (a trailing <code>/*</code> means
+each child; hidden folders are skipped) that holds a <code>.git</code> directory is a
+repo. A directory whose
+<code>.git</code> is a file (<code>gitdir: ...</code>) is a worktree and folds into the row of
+the repo it belongs to. Nested repos and submodules are not rows.</li>
+<li><strong>Tags.</strong> Each repo gets tags from its <code>origin</code> URL: the owner (the first
+path segment, lowercased: <code>digitalturbine</code>, <code>twinspear-games</code>,
+<code>nathanielinman</code>) and the host's short name (<code>github</code>, <code>gitlab</code>, or the
+host itself). Groups that hold <code>mine</code> repos come first. <code>inspection.tags</code> renames tags. A repo whose owner is listed in
+<code>mine</code> also gets the tag <code>mine</code>. A repo without <code>origin</code> gets <code>local</code>.</li>
+<li><strong>Filter.</strong> <code>/</code> filters by name; a <code>#tag</code> term keeps only repos with that
+tag. A row of tag chips above the list does the same with a click. The
+CLI takes <code>--tag</code>.</li>
+<li><strong>Groups.</strong> Rows group by owner (<code>group_by = &quot;owner&quot;</code>), by host, or not at
+all. Within a group: act, then tidy, then clear, then quiet, then by name.</li>
+</ul>
+<h3 id="findings-and-severity">Findings and severity</h3>
+<p>Every rule yields findings at a default severity that
+<code>[inspection.severity]</code> overrides by rule name. A row's lamp is its worst
+finding. <code>info</code> never lights a row.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Family</th>
+<th>Default</th>
+<th>Fires when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>unpushed</code></td>
+<td>git</td>
+<td>act</td>
+<td>a local branch has commits on no remote for more than 3 days</td>
+</tr>
+<tr>
+<td><code>stale_dirty</code></td>
+<td>git</td>
+<td>act</td>
+<td>the oldest uncommitted change (by file mtime) is more than 7 days old</td>
+</tr>
+<tr>
+<td><code>temp_worktree</code></td>
+<td>git</td>
+<td>act</td>
+<td>a linked worktree with uncommitted files sits in a folder the OS cleans (<code>/tmp</code>, <code>/var/tmp</code>, the temp dir) while its repo does not</td>
+</tr>
+<tr>
+<td><code>dirty</code></td>
+<td>git</td>
+<td>info</td>
+<td>anything is uncommitted</td>
+</tr>
+<tr>
+<td><code>foreign_author</code></td>
+<td>git</td>
+<td>tidy</td>
+<td>on a <code>mine</code> repo, a commit in the last 30 days is authored by anyone not in <code>me</code></td>
+</tr>
+<tr>
+<td><code>foreign_history</code></td>
+<td>git</td>
+<td>tidy</td>
+<td>on a <code>mine</code> repo, anyone not in <code>me</code> authored a commit in the history, and none in the last 30 days (<code>foreign_author</code> covers that)</td>
+</tr>
+<tr>
+<td><code>merged_worktree</code></td>
+<td>git</td>
+<td>tidy</td>
+<td>a linked worktree's branch is an ancestor of the default branch and the worktree is clean</td>
+</tr>
+<tr>
+<td><code>merged_branches</code></td>
+<td>git</td>
+<td>tidy</td>
+<td>local branches (not checked out anywhere) are ancestors of the default branch</td>
+</tr>
+<tr>
+<td><code>behind</code></td>
+<td>git</td>
+<td>tidy</td>
+<td>the current branch is behind its upstream as of the last fetch</td>
+</tr>
+<tr>
+<td><code>old_stash</code></td>
+<td>git</td>
+<td>tidy</td>
+<td>a stash is more than 14 days old</td>
+</tr>
+<tr>
+<td><code>big_output</code></td>
+<td>disk</td>
+<td>tidy</td>
+<td><code>target/</code>, <code>node_modules/</code> or <code>.godot/</code> exceeds <code>big_output</code> in a repo with no commits for 30 days</td>
+</tr>
+<tr>
+<td><code>quiet</code></td>
+<td>git</td>
+<td>info</td>
+<td>no commits for <code>quiet_after</code>; the row dims and sinks</td>
+</tr>
+</tbody>
+</table></div>
+<p>Lamps: <code>act</code> uses the stop color, <code>tidy</code> caution, a repo with no findings
+above <code>info</code> is clear (go), and a quiet repo is idle. Inspection lamps never
+change the bar icon or the board's aggregate phase; they move on a scale of
+days, and the bar is for tasks that need you now. The tab label carries the
+act count.</p>
+<h3 id="details">Details</h3>
+<p>A row's card has these sections, each left out when it has nothing to say:</p>
+<ul>
+<li><strong>Now.</strong> Branch, uncommitted count, ahead and behind, stashes, each
+worktree with its branch and state (marked when it sits in a temp
+folder), build output size.</li>
+<li><strong>Hotspots.</strong> The files changed most in the window (<code>window</code>, default one
+year) next to the number of fix commits that touched them. Files high on
+both are marked. Paths matching <code>ignore</code> are left out. A commit counts as a
+fix when its subject starts with <code>fix</code> as a conventional commit type; in a
+repo where under half of the window's subjects are conventional commits,
+the match falls back to the words fix, bug or broken.</li>
+<li><strong>Rhythm.</strong> Commits per month for the last 14 months, as a sparkline.</li>
+<li><strong>People.</strong> Authors by commit count through <code>.mailmap</code> (<code>%aN</code>), with every
+identity in <code>me</code> folded into one. Shown only when the repo has two or more
+human authors; names ending in <code>[bot]</code> or <code>-bot</code> are marked as bots. The
+card flags a top author with no commits in six months. In a repo that
+squash-merges, these counts are who merged, not who wrote.</li>
+<li><strong>Contributors.</strong> On <code>mine</code> repos, every identity outside <code>me</code>, with its
+count and latest date. This is where older <code>foreign_author</code> commits stay
+visible after the 30 days; <code>foreign_history</code> keeps the row lit until the
+history is rewritten.</li>
+<li><strong>Firefighting.</strong> Commits in the window whose subject mentions revert,
+hotfix, emergency or rollback, as a count that expands to the list.</li>
+<li><strong>Actions.</strong> The actions the findings allow, each with its key.</li>
+</ul>
+<h3 id="actions">Actions</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Offered when</th>
+<th>Does</th>
+<th>Confirm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Remove worktrees</td>
+<td><code>merged_worktree</code></td>
+<td><code>git worktree remove &lt;path&gt;</code> for each merged, clean worktree</td>
+<td>hold</td>
+</tr>
+<tr>
+<td>Delete merged branches</td>
+<td><code>merged_branches</code></td>
+<td>lists them, then <code>git branch -d</code> each (never <code>-D</code>)</td>
+<td>hold</td>
+</tr>
+<tr>
+<td>Terminal here</td>
+<td>always</td>
+<td>the configured <code>terminal</code> in the repo or worktree</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Open in editor</td>
+<td>always</td>
+<td>the configured <code>editor</code> on the repo</td>
+<td>none</td>
+</tr>
+</tbody>
+</table></div>
+<p>The daemon checks the condition again just before it acts (still merged,
+still clean), and refuses with the reason if it no longer holds. Every action
+is a <code>git</code> or file command run in the repo; none rewrites history, force
+pushes or touches a remote.</p>
+<h3 id="cost-and-caching">Cost and caching</h3>
+<ul>
+<li><strong>Status.</strong> <code>git status --porcelain=v2 --branch</code>, the stash list, unpushed
+commits, worktrees and merged branches, per repo: once a minute while the
+board is open, every ten minutes while it is hidden, and on board open when
+the last sweep is older than 30 seconds. Git runs with
+<code>GIT_OPTIONAL_LOCKS=0</code>, so a sweep never takes the index lock from the
+user's own git.</li>
+<li><strong>History.</strong> Two <code>git log --no-merges</code> passes per repo (the window with
+file names, and every commit's author for people) yield all the history
+signals, plus a walk of the build output folders. Results are kept per repo
+in <code>~/.local/state/switchyard/inspection.json</code> with the HEAD they were read
+at. A repo is read again when its HEAD moves or its read is a day old, so
+the window rolls forward daily. <code>yard inspect --refresh</code> reads every repo
+again. A first pass over a hundred repos takes under half a minute, and
+rows fill in as each repo finishes.</li>
+<li><strong>Priority.</strong> Sweeps and history passes run on worker threads, one of each
+at a time. On Linux the thread drops to nice 19, which git and the size
+walk inherit. The event loop never waits on git.</li>
+</ul>
+<h3 id="families-to-come">Families to come</h3>
+<p>The name leaves room for more than git. Later families add findings to the
+same rows, lamps and actions:</p>
+<ul>
+<li><strong>House rules</strong> (v2). Patterns checked against the last 30 days of commit
+messages on <code>mine</code> repos, each with a severity: a co-author trailer, an
+attribution footer, an em or en dash.</li>
+<li><strong>Releases</strong> (v2). Commits since the last <code>v*</code> tag and how many are <code>feat</code>
+or <code>fix</code>, as <code>info</code> (&quot;25 since v0.2.0, 18 feat or fix&quot;).</li>
+<li><strong>Custom checks</strong> (v2). <code>[[inspection.check]]</code> names a command, the tags it
+runs on, an optional file that must exist, an interval, a <code>capture</code> regex
+and a finding template. Checks run through the task runner at heavy-build
+priority, one at a time, and never on board open.</li>
+<li><strong>Forge</strong> (v3). Pipeline status, open PRs and MRs, and squash-merge
+detection through <code>gh</code> and <code>glab</code>, with tokens from the environment the
+daemon passes through. Opt-in, since it is the only family that uses the
+network.</li>
+</ul>
+<h3 id="non-goals-1">Non-goals</h3>
+<ul>
+<li>No fetch, pull or push. &quot;Behind&quot; means behind the last fetch you ran.</li>
+<li>No history rewrites. Old bot commits stay until you rewrite them yourself.</li>
+<li>No code-quality grades or linting beyond what a custom check runs.</li>
+</ul>
+<h2 id="files-and-paths">Files and paths</h2>
+<p>On Linux and macOS (XDG layout on both, since that is where developers keep
+their dot-files). On Windows the config lives in <code>%APPDATA%\switchyard</code> and
+state, logs and run files in <code>%LOCALAPPDATA%\switchyard</code>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>~/.config/switchyard/config.toml</code></td>
+<td>Global config.</td>
+</tr>
+<tr>
+<td><code>~/.config/switchyard/tasks.d/*.toml</code></td>
+<td>Manifests that live outside any repo.</td>
+</tr>
+<tr>
+<td><code>~/.config/switchyard/style.css</code></td>
+<td>Board style overrides, after <code>~/.config/bar-anchor/style.css</code> (every drawer's). Both reload live when saved.</td>
+</tr>
+<tr>
+<td><code>&lt;repo&gt;/.yard.toml</code></td>
+<td>A repo's own manifest, found through <code>scan</code>.</td>
+</tr>
+<tr>
+<td><code>~/.local/state/switchyard/state.json</code></td>
+<td>History: last results, durations, parameter history, frecency, shelf choices, failures nobody has acknowledged, each schedule's next run and what it missed, bookings. Written whole, at once for results and choices and within seconds for the rest.</td>
+</tr>
+<tr>
+<td><code>~/.local/state/switchyard/state.json.bad</code></td>
+<td>One that could not be read, kept when the daemon started empty instead (then <code>.bad.2</code> and so on). A problem on the board until it is gone.</td>
+</tr>
+<tr>
+<td><code>~/.local/state/switchyard/last-good.json</code></td>
+<td>What the config and each manifest said when it last parsed. Mode 0600.</td>
+</tr>
+<tr>
+<td><code>~/.local/state/switchyard/approvals.json</code></td>
+<td>What approved repo schedules run. <code>approvals.started</code> marks that they are asked for.</td>
+</tr>
+<tr>
+<td><code>~/.local/state/switchyard/logs/&lt;task&gt;.log</code></td>
+<td>Default log location. The previous run is kept as <code>&lt;task&gt;.log.1</code>.</td>
+</tr>
+<tr>
+<td><code>~/.local/state/switchyard/logs/exec/&lt;task&gt;.&lt;run&gt;.log</code></td>
+<td>One log per <code>yard exec</code> run.</td>
+</tr>
+<tr>
+<td><code>~/.local/state/switchyard/timers/&lt;id&gt;.log</code></td>
+<td>A watched timer's last run, from the journal.</td>
+</tr>
+<tr>
+<td><code>~/.local/state/switchyard/hooks.log</code></td>
+<td>What <code>hooks.on_finish</code>, <code>hooks.on_missed</code>, <code>hooks.on_probe</code> and <code>hooks.on_health</code> printed, run by run.</td>
+</tr>
+<tr>
+<td><code>~/.local/state/switchyard/peers/&lt;name&gt;/runs.jsonl</code></td>
+<td>A peer's History, copied over its link.</td>
+</tr>
+<tr>
+<td><code>~/.local/state/switchyard/peers/&lt;name&gt;/copy.json</code></td>
+<td>A peer's last summary, tasks and probes, as its link last showed them.</td>
+</tr>
+<tr>
+<td><code>~/.local/state/switchyard/peers/&lt;name&gt;/summary.json</code></td>
+<td>The last summary a peer sent of itself with its lists (jobs, probes, changes), written at most every 10 minutes.</td>
+</tr>
+<tr>
+<td><code>~/.local/state/switchyard/probes.json</code></td>
+<td>Where each probe stands: up or down since when, failures in a row, its last check.</td>
+</tr>
+<tr>
+<td><code>~/.local/state/switchyard/probes.jsonl</code></td>
+<td>Every probe change, one JSON line each (<code>at</code>, <code>probe</code>, <code>label</code>, <code>status</code>, <code>from</code>, <code>reason</code>, <code>down_secs</code>).</td>
+</tr>
+<tr>
+<td><code>~/.local/state/switchyard/probe-hours.json</code></td>
+<td>Each probe's last 24 clock hours: the worst it stood at and how long its checks took.</td>
+</tr>
+<tr>
+<td><code>~/.local/state/switchyard/inspection.json</code></td>
+<td>Inspection cache: per repo, the HEAD it was read at and per-month counts. Only with <code>[inspection]</code>.</td>
+</tr>
+<tr>
+<td><code>$XDG_RUNTIME_DIR/switchyard/yard.sock</code></td>
+<td>Daemon socket (macOS: under <code>$TMPDIR</code>; Windows: <code>yard.port</code>, a localhost port and token).</td>
+</tr>
+<tr>
+<td><code>$XDG_RUNTIME_DIR/switchyard/daemon.lock</code></td>
+<td>Held by the running daemon, so two started at once cannot both serve.</td>
+</tr>
+<tr>
+<td><code>~/.local/state/switchyard/daemon.lock</code></td>
+<td>Held by the running daemon too, so one started with another <code>XDG_RUNTIME_DIR</code> (a sandbox, a nested session) cannot run the same schedules a second time.</td>
+</tr>
+<tr>
+<td><code>$XDG_RUNTIME_DIR/switchyard/runs/</code></td>
+<td>Run specs, exit files, scratch directories, and a phase's environment until its runner takes it. Mode 0700, the files that hold definitions or environments 0600.</td>
+</tr>
+<tr>
+<td><code>$XDG_RUNTIME_DIR/switchyard/runs/active.json</code></td>
+<td>The runs going on, for the next daemon.</td>
+</tr>
+<tr>
+<td><code>$XDG_RUNTIME_DIR/switchyard/runs/queue.json</code></td>
+<td>The main line's queue, for the next daemon.</td>
+</tr>
+<tr>
+<td><code>$XDG_RUNTIME_DIR/switchyard/runs/&lt;run&gt;.stop</code></td>
+<td>Asks the runner of a run on a place to stop its container and bring the outputs back.</td>
+</tr>
+<tr>
+<td><code>&lt;serve work&gt;/runs/&lt;stage&gt;/src</code></td>
+<td>On a place: a run's tree, and its outputs until the sender collects them. Beside it <code>run</code>, <code>held</code> and <code>collected</code> mark how far it got.</td>
+</tr>
+<tr>
+<td><code>&lt;serve work&gt;/runs/&lt;stage&gt;/also/&lt;name&gt;</code></td>
+<td>On a place: a run's copy of each <code>[remote].also</code> folder, kept with its tree.</td>
+</tr>
+<tr>
+<td><code>&lt;serve work&gt;/gone/</code></td>
+<td>On a place: stages on their way out, until the sweep has deleted them.</td>
+</tr>
+<tr>
+<td><code>&lt;serve work&gt;/last/&lt;hash&gt;</code></td>
+<td>On a place: a link to the last stage from one machine and directory, which the next stage hard-links unchanged files against.</td>
+</tr>
+<tr>
+<td><code>&lt;serve work&gt;/cache/&lt;repo&gt;-&lt;hash&gt;/</code></td>
+<td>On a place: a repository's <code>[remote].caches</code>, one folder each, kept until removed by hand.</td>
+</tr>
+<tr>
+<td><code>$XDG_RUNTIME_DIR/switchyard/tray.lock</code></td>
+<td>Held by the running <code>yard-tray</code>, so a second launch opens its board instead.</td>
+</tr>
+</tbody>
+</table></div>
+<p>An isolated Switchyard (a demo, a test, a development build) moves all of it:
+<code>SWITCHYARD_CONFIG_DIR</code>, <code>SWITCHYARD_STATE_DIR</code> and <code>SWITCHYARD_RUNTIME_DIR</code>.
+With the last one set nothing starts, stops or installs the user's own
+services: <code>yard setup</code> refuses, and a missing daemon or board is started
+directly. An isolated daemon hands that on to its tasks, so <code>yard</code> inside one
+talks to it; a normal daemon's tasks are not marked so. Inside a task (<code>YARD_TASK</code>
+set) <code>yard</code> never starts a daemon of its own, which would end with the task's
+unit.</p>
+<p><strong>Headless, as a system service.</strong> A machine with no desktop (a NAS, a
+server) runs the daemon as a system service, as root, with the three
+directories above pointing beside the binary (a pool dataset that survives
+system upgrades) and <code>SWITCHYARD_SCOPE=system</code>: its runs are then units of
+systemd's system manager (<code>systemd-run</code> and <code>systemctl</code> without <code>--user</code>),
+since no user manager runs there. Nothing in it needs a display: no board is
+started, and notifications that cannot be sent are dropped. <code>yard</code> on that
+machine finds the daemon given the same variables.</p>
+<h2 id="config-reference">Config reference</h2>
+<pre><code class="language-toml"># ~/.config/switchyard/config.toml
+
+# Directories that may contain a .yard.toml. A trailing /* means &quot;each child&quot;,
+# except linked git worktrees, whose manifest is a copy of their repo's: name
+# one outright to have it too.
+scan = [&quot;~/code/*&quot;]
+
+# Directories scanned for scripts with @yard header comments.
+scripts = [&quot;~/.local/bin&quot;]
+
+# Extra entries for PATH inside task units, and variables passed through from
+# the daemon's environment (a sensible desktop set is always passed).
+path_prepend = [&quot;~/.local/bin&quot;, &quot;~/.cargo/bin&quot;]
+env_passthrough = [&quot;SSH_AUTH_SOCK&quot;]
+
+log_dir = &quot;~/.local/state/switchyard/logs&quot;
+ok_flash = 6                                   # seconds
+
+# How steps, checks, `run` and hooks run: a program and its &quot;run this string&quot;
+# flag. Default: bash -c; on Windows pwsh, powershell or cmd, as installed.
+shell = [&quot;bash&quot;, &quot;-c&quot;]
+
+terminal = [&quot;kitty&quot;, &quot;--class&quot;, &quot;float-term&quot;, &quot;--hold&quot;, &quot;-e&quot;]
+editor = [&quot;kitty&quot;, &quot;--class&quot;, &quot;float-term&quot;, &quot;-e&quot;, &quot;nvim&quot;, &quot;+{line}&quot;, &quot;{file}&quot;]
+
+[mainline]
+min_free = &quot;16G&quot;      # MemAvailable required before a heavy build starts
+mem = &quot;16G&quot;           # default MemoryMax for heavy builds, and for an exec nothing like it has run before
+idle_cpu = true       # CPUWeight=idle for heavy builds
+nice = 19
+share_cores = 4       # builds share the line while together under this many cores; 0: one at a time
+max_jobs = 3          # most builds on the line at once
+show_idle_places = false  # true: every place keeps its card and track while idle
+
+[board]
+width = 640
+font = &quot;monospace&quot;
+bar_namespace = &quot;waybar&quot;
+max_height = 0.8      # how much of the monitor's height the panel may take
+gap = 8               # pixels between the bar and the panel
+open_on = &quot;overview&quot;  # or &quot;last&quot;: the tab it was left on
+
+[[tab]]                  # a chip on the Tasks tab
+name = &quot;Games&quot;
+tags = [&quot;games&quot;]
+
+[[tab]]
+name = &quot;Deploys&quot;
+tags = [&quot;deploy&quot;]
+
+[shelf]
+stale_days = 30       # unpinned tasks unused this long get a Shelf suggestion
+tools = &quot;pacman&quot;      # list installed programs with descriptions; or &quot;none&quot;
+binds = true          # list Hyprland key binds by description (&quot;Label · search tags&quot;)
+
+[[shelf.tool]]
+name = &quot;didyoumean&quot;
+desc = &quot;spell checker&quot;
+cmd = &quot;dym&quot;           # what to run when it is not the name
+
+# Places: peers with Docker that take execs from repos with a [remote]
+# table, over their attended link. Filled in the order listed; see Places.
+[[place]]
+name = &quot;frost&quot;
+peer = &quot;frost&quot;                    # the [[peer]] it is (default: its name)
+unattended = false                # true: scheduled work may run here (its attended command needs nobody)
+
+# This machine as a place: what it offers its peers' execs; see Places.
+[serve]
+work = &quot;/mnt/pool/yard&quot;           # where runs keep their trees on it
+docker = [&quot;docker&quot;]               # how Docker runs here (default)
+uid = 3000                        # optional: the user containers run as
+cores = 8                         # default: half of Docker's CPUs
+mem = &quot;24G&quot;                       # default: half of Docker's memory
+max_jobs = 3
+gpu = &quot;nvidia&quot;                    # optional: it can take `gpu = true` jobs
+volumes = { roms = &quot;nfs://192.168.1.51/mnt/tank/roms&quot; }   # name -&gt; path or nfs://
+
+[here]
+volumes = { roms = &quot;~/roms&quot; }     # the same names, for jobs that spill here
+
+[bar]
+icon = &quot;●&quot;            # text shown by `yard bar`; the CSS class carries state
+show_count = true     # &quot;● 2&quot; when two failed, build, wait or are overdue
+
+[bar.format]          # text per state instead; {icon} and {count} are replaced
+failed = &quot;{icon} {count}&quot;
+
+# Other machines running Switchyard, read over a link; see Peers.
+[[peer]]
+name = &quot;rime&quot;
+ssh = [&quot;broker&quot;, &quot;exec&quot;, &quot;YARD_LINK_KEY&quot;, &quot;--&quot;, &quot;yard-ssh&quot;]
+host = &quot;yard@192.168.1.51&quot;
+yard = &quot;/mnt/Iceberg/yard-peer/yard&quot;   # default &quot;yard&quot;
+attended = [&quot;broker&quot;, &quot;exec&quot;, &quot;YARD_SSH_KEY&quot;, &quot;--&quot;, &quot;yard-ssh&quot;]  # optional
+hooks = false                          # true: hooks here also run for its runs
+
+[roundhouse]
+# socket = &quot;/run/rh-peer/rh.sock&quot;   # default: $ROUNDHOUSE_RUNTIME_DIR/rh.sock or $XDG_RUNTIME_DIR/roundhouse/rh.sock
+
+# Optional. Serve the read-only summary over HTTP; see Summary.
+[summary]
+listen = &quot;0.0.0.0:7377&quot;
+allow = [&quot;192.168.1.0/24&quot;]  # who may ask besides this machine
+name = &quot;rime&quot;               # default: the host name up to its first dot
+
+# Optional. Without this table there is no Inspection tab and no scanning.
+[inspection]
+roots = [&quot;~/code/*&quot;]  # each child holding a .git is a repo; worktrees fold in
+mine = [&quot;octocat&quot;]    # remote owners that are yours: tagged `mine`, house rules apply
+me = [&quot;Mona Lisa&quot;, &quot;octocat&quot;]   # author names that are you (after .mailmap)
+group_by = &quot;owner&quot;    # &quot;owner&quot;, &quot;host&quot; or &quot;none&quot;
+window = &quot;1y&quot;         # history read for hotspots, fixes and firefighting
+ignore = [&quot;*.lock&quot;, &quot;CHANGELOG.md&quot;, &quot;package.json&quot;, &quot;*.d.ts&quot;]  # left out of hotspots
+quiet_after = &quot;90d&quot;   # no commits this long: the row dims and sinks
+big_output = &quot;5G&quot;     # build output size that counts as a finding
+
+[inspection.tags]     # rename tags derived from remotes
+&quot;twinspear-games&quot; = &quot;twinspear&quot;
+
+[inspection.severity] # &quot;act&quot;, &quot;tidy&quot;, &quot;info&quot; or &quot;off&quot; per rule
+foreign_author = &quot;act&quot;
+</code></pre>
+<p>The tab row is fixed: Overview, Tasks, History, Inspection when
+configured, Shelf. Each <code>[[tab]]</code> is a chip on the Tasks tab, in the order
+written; one with no tags is everything, which the &quot;All&quot; chip always is.</p>
+<p>A command run after every finished run; see Hooks:</p>
+<pre><code class="language-toml">[hooks]
+on_finish = &quot;~/.config/switchyard/bin/on-finish.sh&quot;
+on_missed = &quot;~/.config/switchyard/bin/on-missed.sh&quot;   # a scheduled slot that did not happen
+on_probe = &quot;~/.config/switchyard/bin/on-probe.sh&quot;     # a probe went down or came back; see Probes
+</code></pre>
+<p>Watched timers, one table each (Linux):</p>
+<pre><code class="language-toml">[[timer]]
+unit = &quot;plos-origins-pull-backups&quot;   # the timer, with or without .timer
+label = &quot;plos backups pull&quot;          # tile name; defaults to the unit name
+description = &quot;copy the Linode's backups&quot;  # defaults to the unit's Description
+id = &quot;plos-backups&quot;                  # defaults to the name, '@' and the like as '-'
+tags = [&quot;scheduled&quot;]                 # the default, shared with yard adopt cron
+</code></pre>
+<h2 id="manifest-reference">Manifest reference</h2>
+<pre><code class="language-toml"># &lt;repo&gt;/.yard.toml
+
+[defaults]            # merged into every task in this file
+tags = [&quot;games&quot;]
+heavy = true
+
+[task.lanternfall]
+label = &quot;lanternfall&quot;                 # tile name; defaults to the id
+description = &quot;Boot.tscn&quot;             # tile subtitle
+dir = &quot;.&quot;                             # relative to this file
+tags = [&quot;games&quot;]
+pin = 1                               # fixed position among its tiles, and a letter on the Overview
+heavy = true                          # build takes the main line
+mem = &quot;12G&quot;                           # MemoryMax for the build unit
+idle_cpu = true                       # CPUWeight=idle + nice for the build unit
+env = { GAME_HITCH_DIR = &quot;~/Downloads/hitches&quot; }
+steps = [
+  &quot;dotnet build&quot;,
+  { name = &quot;import&quot;, cmd = &quot;godot --headless --import&quot; },
+]
+run = &quot;godot --path . res://Scenes/Main/Boot.tscn&quot;
+log = &quot;~/Downloads/lanternfall.log&quot;   # default: log_dir/&lt;id&gt;.log
+clean = &quot;rm -rf .godot/mono&quot;          # makes a &quot;Clean build&quot; variant
+check = &quot;curl -fsS localhost:8080/health&quot;  # runs after the steps
+errors = [&quot;csharp&quot;, &quot;godot&quot;]          # error matchers; default: all built in
+error_regex = 'FATAL: (?P&lt;msg&gt;.*)'    # extra matcher
+confirm = &quot;none&quot;                      # &quot;hold&quot; or &quot;type&quot; for dangerous tasks
+notify = &quot;auto&quot;                       # &quot;auto&quot;, &quot;always&quot;, &quot;failure&quot;, &quot;never&quot;
+notify_tail = 0                       # include the last N log lines on success
+shelf = false                         # start on the Shelf
+rerun = &quot;restart&quot;                     # a click while it runs; &quot;ignore&quot; leaves it running
+schedule = &quot;03:00&quot;                    # also run on its own; see Schedules
+catch_up = true                       # run a missed slot once the daemon is back
+timeout = &quot;2h&quot;                        # kill the steps past this and fail; &quot;90s&quot;, &quot;20m&quot;, &quot;1h30m&quot;
+image = &quot;node:22-alpine&quot;              # run the steps in a container of this; see The runner
+target = &quot;deck&quot;                       # what this task delivers the repo to; see Targets
+
+[task.lanternfall.retry]              # retry a step that crashed
+step = 2                              # 1-based; omit for every step
+on = &quot;signal&quot;                         # &quot;signal&quot; (exit &gt;= 128) or &quot;failure&quot;
+attempts = 3
+
+[task.hollowdeep.params.seed]
+default = &quot;random:u30&quot;                # literal, or random:u16 / u30 / u32
+history = 10                          # remembered values in the variants menu
+choices = [&quot;small&quot;, &quot;large&quot;]          # shown beside it; the first is the default when none is given
+capture = 'Floor .* seed (\d+)'       # read the used value back from the log
+
+[[task.hollowdeep.variants]]
+name = &quot;small&quot;
+label = &quot;Small floor&quot;
+params = { size = &quot;small&quot; }           # or run/steps overrides
+confirm = &quot;hold&quot;                      # its own guard instead of the task's
+
+[[task.lanternfall.watch]]            # applies to the run phase output
+match = '^(SCRIPT )?ERROR:'
+title = &quot;runtime error&quot;
+urgency = &quot;critical&quot;
+throttle = 15                         # seconds between notifications
+
+[remote]                              # execs from this repo run on places; see Places
+image = &quot;docker/yard.Dockerfile&quot;      # relative to the repo, which is its context
+volumes = [&quot;roms&quot;]                    # needed; a place without them is skipped
+outputs = [&quot;work&quot;]                    # relative to the exec's directory, synced back
+env = [&quot;SEED&quot;]                        # the caller's variables that go along; no others
+caches = [&quot;target&quot;, &quot;.godot&quot;]         # relative to the repo; kept on each place between runs
+also = [&quot;../game-data/database&quot;]      # folders outside the repo, sent along, read only
+places = [&quot;frost&quot;, &quot;here&quot;]            # in order; default every place; &quot;here&quot; spills
+gpu = false
+</code></pre>
+<p>Commands may use <code>{param}</code> placeholders and these environment variables:
+<code>YARD_TASK</code>, <code>YARD_RUN</code>, <code>YARD_SCRATCH</code> (shared by both phases), <code>YARD_LOG</code>,
+<code>YARD_TRIGGER</code> (<code>schedule</code> for a <code>schedule</code> or <code>--at</code> run, else <code>manual</code>; an
+exec gets its caller's).</p>
+<p><code>[defaults]</code> passes every key on to the file's tasks except <code>pin</code>, <code>schedule</code>
+and <code>target</code>, which belong to one task each: a shared time would start the
+whole file at once. <code>env</code> and <code>params</code> are merged by name, every other key is
+the task's own or else the default.</p>
+<h3 id="a-file-that-does-not-parse">A file that does not parse</h3>
+<p>The daemon looks at the config, the manifests and the scripts every three
+seconds and loads a change once it looks the same a second later, so a save in
+progress is not read halfway. A config or manifest that does not parse (or
+cannot be read, or is a link whose target is away) is a problem on the board,
+and until it does the last version that did counts: its tasks, schedules,
+hooks, timers and tabs go on, also after a restart (<code>last-good.json</code>). Only a
+file that is gone takes its tasks with it. <code>yard reload</code> looks at once.</p>
+<h3 id="guarded-tasks">Guarded tasks</h3>
+<p><code>confirm = &quot;hold&quot;</code> or <code>&quot;type&quot;</code> (on a task, or on one variant) is the daemon's to
+keep: it refuses to run, restart or book a guarded task, or to stop one that is
+building or running, unless the request carries <code>confirm</code> with the task's id.
+Leaving the queue and cancelling a booking take nothing. Clients send it only
+once the guard was passed:</p>
+<ul>
+<li>A board after the hold, or after the id was typed.</li>
+<li>The CLI after asking on a terminal (y/N for <code>hold</code>, typing the id for
+<code>type</code>). Without a terminal it refuses, and <code>--confirm &lt;id&gt;</code> is the way to
+say that whoever owns the task said yes.</li>
+<li>A <code>schedule</code> and a booking that was confirmed run on their own. <code>yard exec</code>
+has no guard.</li>
+</ul>
+<p>A variant's own <code>confirm</code>, lighter or heavier, replaces the task's for what the
+variant sets. A run that overrides one of those parameters, or cleans first,
+goes through the heavier of the two. A stop goes through the guard the run in
+flight did, and so does a run that would replace it. A board or <code>yard</code> from before this is refused with a message that
+says so.</p>
+<h3 id="overlays">Overlays</h3>
+<p>Files in <code>~/.config/switchyard/tasks.d/</code> use the same format. A task there may
+set <code>dir</code> to any path, which is how you add tasks for repos you cannot commit
+to. If the same id is defined twice, an overlay replaces a script's or a repo's
+task and a script a repo's, and the board shows a note. Only overlays
+hold <code>[probe.&lt;id&gt;]</code> tables; see Probes. Of two repos (or two
+scripts) the first by path keeps the id, and a problem names the file whose
+task is left out.</p>
+<h3 id="script-headers">Script headers</h3>
+<p>Any executable in a <code>scripts</code> directory becomes a task when it contains
+<code>@yard.</code> header comments:</p>
+<pre><code class="language-bash">#!/bin/bash
+# @yard.label  rotate wallpaper
+# @yard.tags   desk
+# @yard.alt    pkill -USR2 -f wallpaper.sh
+pkill -USR1 -f wallpaper.sh
+</code></pre>
+<p>Recognized keys: <code>id</code>, <code>label</code>, <code>desc</code>, <code>tags</code>, <code>alt</code> (adds a variant),
+<code>heavy</code>, <code>confirm</code>, <code>pin</code>, <code>shelf</code>, <code>schedule</code>, <code>catch_up</code>, <code>timeout</code>.</p>
+<h2 id="error-matchers">Error matchers</h2>
+<p>Built-in matchers find the first real error after the last run marker:
+<code>csharp</code> (<code>CS0103</code>), <code>rust</code>, <code>go</code>, <code>typescript</code>, <code>gradle</code> (Kotlin, Java,
+&quot;What went wrong&quot;), <code>godot</code> (<code>ERROR:</code>, <code>SCRIPT ERROR:</code>, <code>res://</code> locations),
+<code>python</code> (tracebacks) and <code>generic</code> (<code>error:</code>, <code>fatal:</code>). A matcher can supply
+a file and line, which the board's &quot;open in editor&quot; uses. Godot <code>res://</code> paths
+resolve against the task directory.</p>
+<p>A scheduled run (<code>YARD_TRIGGER</code> <code>schedule</code> or <code>timer</code>) whose failing output
+holds broker's refusal, <code>{&quot;error&quot;:&quot;no_grant&quot;,&quot;names&quot;:[...]}</code>, says so in its
+message: &quot;exited with 77: needed a broker grant for NAS_KEY, and scheduled
+work may not use one&quot;. Scheduled work uses credentials that need no person;
+a run by hand that is refused says only how it exited, since its starter is
+there to grant it.</p>
+<h2 id="ordering">Ordering</h2>
+<ul>
+<li>Pinned tiles keep the position given by <code>pin</code> and never move.</li>
+<li>Unpinned tiles follow in alphabetical order. Nothing in the grid reorders
+because of use.</li>
+<li>A <code>yard exec</code> run's tile comes after every configured task's, so it takes no
+other tile's letter while it is there.</li>
+<li>A tab or chip counts its tasks and marks one holding a failure with a red
+&quot;!&quot; (&quot;5 !&quot;; the tray board's tabs still count them, &quot;5 ✕1&quot;). The
+Overview counts what needs you.</li>
+<li>The Overview's letters go to the pinned tasks, in <code>pin</code> order.</li>
+<li>The recent strip shows the five most recently run tasks that are not pinned
+under the chips picked.</li>
+<li>Search ranks by frecency: each run adds weight that halves every 7 days.</li>
+<li>Unpinned, unscheduled tasks unused for <code>shelf.stale_days</code> are stale: they keep
+their place among the tiles, dimmed and with a quiet &quot;Shelf?&quot; hint, and the
+Shelf lists them too. Moving one there is explicit (variants menu),
+remembered in <code>state.json</code>, and reversible.</li>
+</ul>
+<h2 id="protocol">Protocol</h2>
+<p>The socket speaks newline-delimited JSON. Each request is one line and gets one
+reply line, except <code>subscribe</code> and <code>follow</code>, which keep the connection open
+and stream events.</p>
+<pre><code class="language-json">{&quot;cmd&quot;:&quot;run&quot;,&quot;id&quot;:&quot;hollowdeep&quot;,&quot;params&quot;:{&quot;seed&quot;:&quot;7731904&quot;},&quot;variant&quot;:null}
+{&quot;cmd&quot;:&quot;run_at&quot;,&quot;id&quot;:&quot;hollowdeep&quot;,&quot;at&quot;:1795500000,&quot;params&quot;:{}}
+{&quot;cmd&quot;:&quot;run&quot;,&quot;id&quot;:&quot;storefront-deploy&quot;,&quot;confirm&quot;:&quot;storefront-deploy&quot;}
+{&quot;cmd&quot;:&quot;stop&quot;,&quot;id&quot;:&quot;undertow&quot;}
+{&quot;cmd&quot;:&quot;stop_run&quot;,&quot;run&quot;:1796234567890123000}
+{&quot;cmd&quot;:&quot;follow&quot;,&quot;run&quot;:1796234567890123000}
+{&quot;cmd&quot;:&quot;approve&quot;,&quot;id&quot;:&quot;storefront-nightly&quot;}
+{&quot;cmd&quot;:&quot;mark&quot;,&quot;id&quot;:&quot;kepler-deck&quot;,&quot;commit&quot;:&quot;ad6132a&quot;,&quot;failed&quot;:null}
+{&quot;cmd&quot;:&quot;exec&quot;,&quot;dir&quot;:&quot;/home/me/code/kepler&quot;,&quot;argv&quot;:[&quot;make&quot;,&quot;test&quot;],&quot;env&quot;:{&quot;PATH&quot;:&quot;...&quot;},&quot;mem&quot;:&quot;4G&quot;,&quot;follow&quot;:true}
+{&quot;cmd&quot;:&quot;ack&quot;,&quot;phase&quot;:&quot;all&quot;,&quot;id&quot;:&quot;undertow&quot;}
+{&quot;cmd&quot;:&quot;log&quot;,&quot;id&quot;:&quot;rime.daily-report&quot;,&quot;from&quot;:48113}
+{&quot;cmd&quot;:&quot;summary&quot;,&quot;here&quot;:true}
+{&quot;cmd&quot;:&quot;rh_call&quot;,&quot;req&quot;:{&quot;cmd&quot;:&quot;snapshot&quot;,&quot;full&quot;:true}}
+{&quot;cmd&quot;:&quot;rh_watch&quot;,&quot;on&quot;:true}
+{&quot;cmd&quot;:&quot;peer_rh_call&quot;,&quot;peer&quot;:&quot;rime&quot;,&quot;req&quot;:{&quot;cmd&quot;:&quot;trend&quot;,&quot;span&quot;:3600}}
+{&quot;cmd&quot;:&quot;peer_rh_watch&quot;,&quot;peer&quot;:&quot;rime&quot;}
+{&quot;cmd&quot;:&quot;toggle&quot;,&quot;anchor&quot;:{&quot;monitor&quot;:&quot;DP-2&quot;,&quot;edge&quot;:&quot;bottom&quot;,&quot;x&quot;:2310,&quot;y&quot;:1428,&quot;reserved&quot;:[0,0,0,24]}}
+{&quot;cmd&quot;:&quot;subscribe&quot;,&quot;kind&quot;:&quot;board&quot;}
+</code></pre>
+<p>Every reply and every snapshot carries <code>version</code>, the protocol the daemon
+speaks (<code>yard_core::protocol::VERSION</code>; a daemon from before it counts as 0).
+The CLI says on stderr, <code>yard doctor</code> fails and a board's banner says which of
+the two to restart when it is not the client's own. Fields either side does not
+know are ignored and missing ones take their default, a state it does not know
+reads as idle and a guard as the strictest, so most changes need no new
+version. A board passes over an event it cannot read and stays connected; when
+that was a snapshot its banner says so.</p>
+<p>Events on a subscription are <code>{&quot;event&quot;:&quot;snapshot&quot;,...}</code> (full state),
+<code>{&quot;event&quot;:&quot;show&quot;,&quot;anchor&quot;:...}</code>, <code>{&quot;event&quot;:&quot;hide&quot;}</code> and
+<code>{&quot;event&quot;:&quot;toggle&quot;,&quot;anchor&quot;:...}</code>. A watched peer's live Roundhouse stream
+sends <code>{&quot;event&quot;:&quot;rh_snapshot&quot;,&quot;snap&quot;:{...}}</code>. The bar subscription receives only
+<code>{&quot;event&quot;:&quot;bar&quot;,...}</code> lines, already in waybar's JSON format.</p>
+<p><code>exec</code> answers with the <code>task</code> and the <code>run</code> it started; every request is a
+run of its own. <code>follow</code>, and <code>exec</code> with <code>&quot;follow&quot;:true</code> after its reply,
+keep the connection open and stream that one run:</p>
+<pre><code class="language-json">{&quot;event&quot;:&quot;run&quot;,&quot;run&quot;:1796234567890123000,&quot;task&quot;:&quot;exec.kepler.make-test&quot;,&quot;phase&quot;:&quot;queued&quot;,&quot;message&quot;:&quot;queued on the main line behind lanternfall&quot;,&quot;log&quot;:&quot;...&quot;}
+{&quot;event&quot;:&quot;run&quot;,&quot;run&quot;:1796234567890123000,&quot;task&quot;:&quot;exec.kepler.make-test&quot;,&quot;phase&quot;:&quot;idle&quot;,&quot;log&quot;:&quot;...&quot;,&quot;ended&quot;:{&quot;outcome&quot;:&quot;failed&quot;,&quot;code&quot;:2,&quot;message&quot;:&quot;exit 2 in step 1 of 1&quot;,&quot;log&quot;:&quot;...&quot;}}
+</code></pre>
+<p>A run that has already ended is answered from the history; one nobody knows
+is an error reply.</p>
+<p><code>log</code> reads a task's log (or, with <code>&quot;run&quot;:&lt;id&gt;</code>, that run's copy in
+History) from byte <code>from</code> on, or its last 768 KB from a whole line without
+it, and answers <code>{&quot;ok&quot;:true,&quot;log&quot;:{&quot;from&quot;:n,&quot;end&quot;:n,&quot;text&quot;:&quot;...&quot;}}</code>. The
+next read asks from <code>end</code>; an answer whose <code>from</code> is not what was asked
+means the log started over (a new run) or was cut, and its text is all
+there is now. A task with no log yet answers an empty <code>log</code> and a
+<code>message</code>. It is how a board reads a log that is on another machine, and
+the one log request a read-only link passes on.</p>
+<p><code>exec</code> takes <code>&quot;on&quot;:&quot;&lt;place&gt;&quot;</code> (or <code>&quot;here&quot;</code>) for <code>--on</code> and <code>--here</code>. A run on
+a place says where it went in its <code>queued</code> and <code>building</code> messages (&quot;frost
+down (...), running on tank&quot;). The snapshot lists <code>places</code> (each with <code>name</code>,
+<code>host</code>, <code>state</code>: <code>unknown</code>, <code>checking</code>, <code>up</code> or <code>down</code>, <code>reason</code>, <code>until</code>,
+<code>jobs</code>, <code>max_jobs</code>, <code>cores</code>, <code>cores_used</code>, <code>mem</code>, <code>mem_used</code>, <code>mem_asked</code>,
+<code>job_cores</code>, and <code>job_mem</code>: each job's <code>asked</code>, <code>used</code> and <code>peak</code> bytes), and each task
+and each run on the line carries its <code>place</code> while it has one, so a board can
+draw a lane per place. A runner's <code>finished</code> carries <code>down</code> (why it lost the
+place) and <code>again</code> (true when nothing ran there, so the run is queued again).</p>
+<p>With <code>[inspection]</code> configured:</p>
+<pre><code class="language-json">{&quot;cmd&quot;:&quot;inspection&quot;}
+{&quot;cmd&quot;:&quot;inspect&quot;,&quot;dir&quot;:&quot;/home/me/code/storefront&quot;}
+{&quot;cmd&quot;:&quot;inspect_act&quot;,&quot;dir&quot;:&quot;/home/me/code/storefront&quot;,&quot;action&quot;:&quot;remove_worktrees&quot;}
+</code></pre>
+<p><code>inspection</code> answers with every row, its findings, actions and details, and
+the tags with their counts. <code>inspect</code> takes a directory or a repo name and
+answers with that one row. <code>inspect_act</code> (<code>remove_worktrees</code> or
+<code>delete_branches</code>) answers once the action finishes, with its outcome or the
+reason it was refused. <code>{&quot;cmd&quot;:&quot;inspect_refresh&quot;}</code> reads every repo again.
+The snapshot lists <code>probes</code>, each with <code>id</code>, <code>label</code>, <code>kind</code>, <code>target</code>,
+<code>status</code> (<code>unknown</code>, <code>up</code>, <code>down</code> or <code>held</code>), <code>since</code>, <code>reason</code>, <code>fails</code>
+(failures in a row), <code>fails_down</code> (how many make it down), <code>checked</code>, <code>ms</code>,
+<code>next</code>, <code>after</code> and <code>tags</code>.</p>
+<p>The snapshot carries <code>inspection: {&quot;repos&quot;:n,&quot;act&quot;:n,&quot;tidy&quot;:n,&quot;rev&quot;:n}</code>
+while Inspection is configured; a board refetches when <code>rev</code> moves, as it
+does for History. <code>Open</code> takes a <code>dir</code>, so the terminal and editor keys work
+on any repo. The CLI has <code>yard inspect [repo] [--tag &lt;tag&gt;] [--json] [--refresh]</code> and <code>yard inspect &lt;repo&gt; --remove-worktrees | --delete-branches</code>.</p>
+<h2 id="keyboard">Keyboard</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Where</th>
+<th>Key</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Overview</td>
+<td>letter hint</td>
+<td>run that pinned task (hold it for guarded tasks)</td>
+</tr>
+<tr>
+<td>Overview</td>
+<td>Shift + hint</td>
+<td>open that pinned task's variants</td>
+</tr>
+<tr>
+<td>Grid</td>
+<td>letter hint</td>
+<td>run that tile (hold it for guarded tasks)</td>
+</tr>
+<tr>
+<td>Grid</td>
+<td>Shift + hint</td>
+<td>open that tile's variants</td>
+</tr>
+<tr>
+<td>Grid</td>
+<td><code>[</code>, <code>]</code></td>
+<td>the chip before or after (through All)</td>
+</tr>
+<tr>
+<td>Grid</td>
+<td>arrows, Enter</td>
+<td>move, run the selected tile (hold Enter for guarded tasks)</td>
+</tr>
+<tr>
+<td>Grid</td>
+<td>Space</td>
+<td>variants for the selected tile</td>
+</tr>
+<tr>
+<td>Every tab</td>
+<td><code>/</code></td>
+<td>filter (not in a task's strip)</td>
+</tr>
+<tr>
+<td>Every tab</td>
+<td>Tab, Shift+Tab, 1-5</td>
+<td>switch tabs: 1 Overview, 2 Tasks, then History, Inspection (when configured) and Shelf (Tab from the filter and a menu too; digits in a log too)</td>
+</tr>
+<tr>
+<td>Filter</td>
+<td>Enter</td>
+<td>what Enter does on the tab: run the outlined tile or Shelf row, open the selected episode or repo</td>
+</tr>
+<tr>
+<td>Filter</td>
+<td>Down</td>
+<td>leave the filter for the tab (in the Shelf: move)</td>
+</tr>
+<tr>
+<td>Menu</td>
+<td>arrows or <code>j</code> <code>k</code>, Enter</td>
+<td>move, choose; hold Enter (or the row's own key, or the mouse on it) for a guarded row</td>
+</tr>
+<tr>
+<td>Menu</td>
+<td>its keys, <code>s</code></td>
+<td>choose that row; star the selected parameter value</td>
+</tr>
+<tr>
+<td>Any but the Overview</td>
+<td>ctrl+l</td>
+<td>switch the main line between train and timeline</td>
+</tr>
+<tr>
+<td>Log</td>
+<td><code>y</code></td>
+<td>copy the error with context, else the end of the log</td>
+</tr>
+<tr>
+<td>Log</td>
+<td>ctrl+c</td>
+<td>copy the text selected with the mouse</td>
+</tr>
+<tr>
+<td>Log</td>
+<td><code>e</code></td>
+<td>open the error location in the editor</td>
+</tr>
+<tr>
+<td>Log</td>
+<td><code>r</code></td>
+<td>run again</td>
+</tr>
+<tr>
+<td>Log</td>
+<td><code>f</code></td>
+<td>follow output</td>
+</tr>
+<tr>
+<td>Log</td>
+<td><code>a</code></td>
+<td>acknowledge (clear the red lamp)</td>
+</tr>
+<tr>
+<td>Log</td>
+<td><code>t</code></td>
+<td>the log in a terminal</td>
+</tr>
+<tr>
+<td>Log</td>
+<td>arrows, Page Up, Page Down, Space</td>
+<td>scroll</td>
+</tr>
+<tr>
+<td>History</td>
+<td>arrows or <code>j</code> <code>k</code>, Enter</td>
+<td>move, expand the selected episode</td>
+</tr>
+<tr>
+<td>History</td>
+<td><code>o</code> or Right</td>
+<td>open the selected task's runs</td>
+</tr>
+<tr>
+<td>Strip</td>
+<td>Left, Right</td>
+<td>step through runs</td>
+</tr>
+<tr>
+<td>Strip</td>
+<td><code>r</code>, <code>l</code>, <code>y</code></td>
+<td>replay the run, open its log, copy its error</td>
+</tr>
+<tr>
+<td>Shelf</td>
+<td>arrows, Enter</td>
+<td>move, run the selected task or tool</td>
+</tr>
+<tr>
+<td>Shelf</td>
+<td>Shift+Enter</td>
+<td>the selected tool's man page</td>
+</tr>
+<tr>
+<td>Shelf</td>
+<td>any letter</td>
+<td>filter, starting with it</td>
+</tr>
+<tr>
+<td>Inspection</td>
+<td>arrows or <code>j</code> <code>k</code>, Enter</td>
+<td>move, open the selected row's details</td>
+</tr>
+<tr>
+<td>Inspection</td>
+<td><code>#</code></td>
+<td>filter by tag</td>
+</tr>
+<tr>
+<td>Inspection</td>
+<td><code>w</code>, <code>b</code></td>
+<td>hold to remove merged worktrees or delete merged branches (the open card's)</td>
+</tr>
+<tr>
+<td>Inspection</td>
+<td><code>t</code>, <code>e</code></td>
+<td>terminal or editor in the selected repo</td>
+</tr>
+<tr>
+<td>Inspection</td>
+<td><code>r</code></td>
+<td>read every repo again</td>
+</tr>
+<tr>
+<td>Any</td>
+<td>Esc</td>
+<td>back, then close</td>
+</tr>
+</tbody>
+</table></div>
+<p>Both boards take the table from <code>yard_core::keys</code>, which also says:</p>
+<ul>
+<li>A key acts once per press. Only moving, scrolling and typing repeat. The
+Linux board follows bar-anchor's convention, where a held letter or Space
+never repeats, so there <code>j</code>, <code>k</code> and Space move or scroll once per press.</li>
+<li>With Ctrl, Alt or Super down a letter does nothing but ctrl+l and, in a log,
+ctrl+c; on the Linux board every other chord goes to GTK, and while the
+filter has the keyboard ctrl+l is the filter's too. Shift, not the letter's case, opens variants, so Caps Lock changes
+nothing.</li>
+<li>Enter with nothing selected runs nothing. The selection is a task's, stays
+with it when the grid changes, and is scrolled into view.</li>
+<li>A log that opened by itself (opening the board on a fresh failure, or a
+press on a tile that failed within the last two seconds) acknowledges nothing,
+and ignores its letters for 600 ms, so a finger aimed at the grid does not
+either.</li>
+</ul>
+<p>A mouse press runs its tile when the left button comes up over it without
+having left it; right opens the variants and the middle button does nothing. A
+hold ends when its key or button comes up, the pointer leaves, the tab or page
+changes, a menu opens, or the board hides or loses the keyboard. A guarded run
+asked for where there is nothing to hold (the recent strip, a Shelf row, a
+replay, a typed parameter) opens a menu with one row that can be held.</p>
+<h2 id="security-notes">Security notes</h2>
+<ul>
+<li>The socket is created with mode 0600 inside <code>$XDG_RUNTIME_DIR</code>. On Windows
+the daemon listens on 127.0.0.1 only, and every connection must first send a
+random token from a file in the user's own <code>%LOCALAPPDATA%</code>.</li>
+<li>Manifests run commands. Switchyard only reads manifests from paths you list
+in <code>scan</code>, <code>scripts</code> and <code>tasks.d</code>; a cloned repo's <code>.yard.toml</code> does
+nothing until its directory matches a <code>scan</code> entry. Then its tasks are on the
+board, where someone has to run them, and its schedules wait for <code>yard approve</code> (see Schedules).</li>
+<li>A <code>confirm</code> guard is kept by the daemon (see Guarded tasks). It stands
+between a task and a slip or a script, not between you and your own user: any
+process of yours can send the confirmation.</li>
+<li>Inspection only reads repos. It runs <code>git</code> with <code>-c core.fsmonitor=false</code>
+and without hooks, so a cloned repo's config cannot make a scan run code.
+Custom checks (v2) come only from the global config, never from a repo.</li>
+</ul>
+</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#goals">Goals</a></li><li class="l2"><a href="#non-goals">Non-goals</a></li><li class="l2"><a href="#vocabulary">Vocabulary</a></li><li class="l2"><a href="#architecture">Architecture</a></li><li class="l3"><a href="#the-daemon">The daemon</a></li><li class="l3"><a href="#the-runner">The runner</a></li><li class="l3"><a href="#state-machine">State machine</a></li><li class="l3"><a href="#the-main-line">The main line</a></li><li class="l3"><a href="#schedules">Schedules</a></li><li class="l3"><a href="#watched-timers">Watched timers</a></li><li class="l3"><a href="#hooks">Hooks</a></li><li class="l3"><a href="#probes">Probes</a></li><li class="l3"><a href="#anchoring">Anchoring</a></li><li class="l3"><a href="#board">Board</a></li><li class="l2"><a href="#history">History</a></li><li class="l2"><a href="#exec">Exec</a></li><li class="l3"><a href="#what-an-exec-asks-for">What an exec asks for</a></li><li class="l2"><a href="#places">Places</a></li><li class="l3"><a href="#what-a-place-is">What a place is</a></li><li class="l3"><a href="#what-a-repo-opts-in-with">What a repo opts in with</a></li><li class="l3"><a href="#a-run-on-a-place">A run on a place</a></li><li class="l3"><a href="#the-line-with-places">The line with places</a></li><li class="l3"><a href="#seeing-it">Seeing it</a></li><li class="l3"><a href="#guarding-a-place">Guarding a place</a></li><li class="l2"><a href="#targets">Targets</a></li><li class="l2"><a href="#links">Links</a></li><li class="l3"><a href="#peers">Peers</a></li><li class="l2"><a href="#summary">Summary</a></li><li class="l2"><a href="#inspection">Inspection</a></li><li class="l3"><a href="#repos-and-tags">Repos and tags</a></li><li class="l3"><a href="#findings-and-severity">Findings and severity</a></li><li class="l3"><a href="#details">Details</a></li><li class="l3"><a href="#actions">Actions</a></li><li class="l3"><a href="#cost-and-caching">Cost and caching</a></li><li class="l3"><a href="#families-to-come">Families to come</a></li><li class="l3"><a href="#non-goals-1">Non-goals</a></li><li class="l2"><a href="#files-and-paths">Files and paths</a></li><li class="l2"><a href="#config-reference">Config reference</a></li><li class="l2"><a href="#manifest-reference">Manifest reference</a></li><li class="l3"><a href="#a-file-that-does-not-parse">A file that does not parse</a></li><li class="l3"><a href="#guarded-tasks">Guarded tasks</a></li><li class="l3"><a href="#overlays">Overlays</a></li><li class="l3"><a href="#script-headers">Script headers</a></li><li class="l2"><a href="#error-matchers">Error matchers</a></li><li class="l2"><a href="#ordering">Ordering</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#keyboard">Keyboard</a></li><li class="l2"><a href="#security-notes">Security notes</a></li></ol></aside></main></div>
+<footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
+</body>
+</html>

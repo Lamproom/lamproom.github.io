@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roundhouse: Lamproom docs</title>
+<meta name="description" content="One lamp in your bar. Click it and the whole machine slides out.">
+<link rel="canonical" href="https://lamproom.github.io/roundhouse/">
+<meta property="og:title" content="Roundhouse: Lamproom docs">
+<meta property="og:description" content="One lamp in your bar. Click it and the whole machine slides out.">
+<meta property="og:image" content="https://lamproom.github.io/social.png">
+<link rel="icon" href="../favicon.ico">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="top"><div class="bar">
+  <a class="brand" href="../"><img src="../marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
+  <a href="../commands/">Commands</a><a href="../config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
+</div></div>
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/" class="on" aria-current="page"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
+  <img src="../marks/roundhouse.svg" alt="" width="56" height="56">
+  <div><h1 id="roundhouse">Roundhouse</h1><p>One lamp in your bar. Click it and the whole machine slides out.</p></div>
+  <p class="meta"><span>Version 0.10.1</span><span><code>paru -S lamproom-roundhouse-bin</code></span><span><a href="https://github.com/Lamproom/roundhouse">Source on GitHub</a></span></p>
+</header><article><p align="center">
+  <img src="../roundhouse/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, whose Roundhouse gauge shows three calm frost rings. A click on it springs the Roundhouse drawer out of it and the view rises with it: FROSTYARCH, calm, a sentence saying nothing is waiting and T3code-agents is busiest, then CPU, CPU temperature, GPU, memory, waiting and network each on a gauge with its last minute's low and high, the CPU temperature charted under them with its heads-up line, and CPU by app split into one bar. A click on Memory charts memory instead, and a click on 24h shows the last day as a band. The Network tab shows the way out from here to the router, with the internet and DNS not checked, the public IP hidden behind a button, the links, and each app's download and upload on a log scale. The Storage tab splits all local space by disk and lists each drive's temperature against its limit and its filesystems' fill. A click outside closes the drawer and the view comes back down to the bar.">
+</p>
+<p align="center">
+  <b>One lamp in your bar. Click it and the whole machine slides out of that icon.</b><br>
+  CPU, GPU and memory pressure, every disk and network share, memory by app,<br>
+  who is talking out and what is listening. Styled from your own waybar.
+</p>
+<p>A roundhouse is the building where a railroad brings locomotives in to inspect
+and service them. Roundhouse tells you whether your machine is fit to run.</p>
+<h2 id="why">Why</h2>
+<p>My waybar had a <code>group/details</code> drawer that slid open into network traffic,
+temperature, three disk modules, memory, CPU and a public IP. Every new drive
+added another module, two drives never made it in at all, and none of it
+remembered anything or told me which number mattered. That drawer is what
+Roundhouse replaces.</p>
+<ul>
+<li><strong>One lamp.</strong> The bar shows a single dot. It turns amber or red only when
+something needs you: a filesystem filling up or turned read-only, a
+degraded array, a drive or CPU running hot, memory pressure, a process
+killed for memory, a failed service, a kernel or NVIDIA driver that was
+replaced under you and waits for a reboot. The tooltip says why, and a click shows the rest. A
+two-second spike does not change it, a CPU boosting to its limit is not an
+alarm until it sits there, and a value hovering at a line does not make it
+flicker.</li>
+<li><strong>Temperatures against their limits.</strong> What counts as hot depends on the
+part, so Roundhouse asks each one: the drive's own warning temperature,
+the CPU's TjMax, the point where the GPU slows down. Every reading shows
+next to that limit (<code>58 / 95°C</code>), green while it is well under.</li>
+<li><strong>It opens from the icon you clicked.</strong> The drawer springs out of the bar on
+any edge, on whichever monitor you clicked.</li>
+<li><strong>It looks like the other drawers.</strong> Roundhouse shares its colors, type
+and widgets with the other bar drawers (Switchyard, Tannoy, Timetable and
+the rest), so they read as one family.</li>
+<li><strong>No config to start.</strong> Disks, shares, GPUs and sensors are found on their
+own. An empty config file is a working setup.</li>
+</ul>
+<h2 id="whats-in-the-drawer">What's in the drawer</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>What it answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Machine</strong></td>
+<td>Why is it slow right now? A sentence first (&quot;Calm. Nothing is waiting on CPU, memory or disk. Busiest is Godot, 2.4 of 16 cores, and it yields to you.&quot;), then the vital signs, each on a gauge that runs up to the part's own limit, tinted where the lamp would turn yellow and red, with the last minute's low and high as a band: CPU, CPU temperature, GPU, memory, how much work is waiting (pressure stall, PSI), and the network against the link's speed. Click one to chart it with its high and low labelled, over the last minute, hour or day (the daemon keeps a day of each, saved across restarts). CPU by app is one bar of every core split by app, counted from each app's cgroup and hatched where the work yields (idle weight or nice, like a <code>lowprio</code> build). One click down: each core's load, each app's cap, wait and busiest commands, memory by app (40 Chrome processes read as one line, Switchyard jobs as their repo and step), audio (PipeWire's quantum, latency, DSP load and dropouts, each sound card playing or recording, MIDI devices) and fans. When the CPU runs hot, the lamp's reason names the app doing most of the work.</td>
+</tr>
+<tr>
+<td><strong>Network</strong></td>
+<td>Is it the cable, the LAN or the internet? Other machines running Roundhouse (<code>[remote]</code>) light this lamp under their own name. The way out drawn as a path, here, router, internet, DNS, with how fast each answered and the lamp naming the first hop that fails (the internet and DNS checks are opt-in). VPNs: WireGuard and other tunnels with their addresses, whether each is the way out or only reaches its own networks, and their traffic, and Tailscale's state and peers when it runs. Each interface with its negotiated speed, how full it is, Wi-Fi signal, bad frames and link drops per minute; one that renegotiates below its best speed (a bad cable) is a heads-up. Apps: download left and upload right of each app's name on one log scale, counted from its TCP connections, idle apps on one line, a &quot;Not counted&quot; line when UDP (QUIC) carries traffic it cannot attribute, and every app's peers one click down.</td>
+</tr>
+<tr>
+<td><strong>Ports</strong></td>
+<td>What is listening, and who can reach it? Grouped by exposure: open on every interface first (a dev server open to the café Wi-Fi stands out), then one address, then this machine only. Each with its process and the directory it runs in (which repo started that <code>:5173</code>); one app's ports fold into one line.</td>
+</tr>
+<tr>
+<td><strong>Storage</strong></td>
+<td>Where did my space go? All local space as one bar split by disk, then each physical disk with its model and its temperature on a gauge up to the drive's own limit, and the filesystems on it, each filling toward the lamp's 85% and 95% lines. btrfs subvolumes and bind mounts fold into one line. Network shares are sized on a helper thread with a deadline, so a NAS that went away never stalls anything, and automount points that nobody has opened are listed without being woken.</td>
+</tr>
+<tr>
+<td><strong>Updates</strong></td>
+<td>What would an update do, and does this machine need a reboot? (Arch and other pacman systems.) A sentence first (&quot;73 updates, and 48 are only rebuilds. This one ends in a reboot, so let plos-origins build finish first.&quot;), then the kernel and driver, new versions with the big jumps on top, rebuilds in a fold, Arch news since your last update, config files to merge, and how old the check is. It installs nothing, and it does not look up security fixes yet.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>rh doctor --audio</code> says whether the machine is fit to record: the CPU
+governor and EPP, whether PipeWire's data thread runs realtime, your realtime
+limit, kernel preemption and threaded IRQs, and USB autosuspend on each
+audio interface, each with its fix.</p>
+<p><code>rh history</code> says what the lamp said while you were away (<code>--since 7d</code>,
+<code>--json</code>); the daemon keeps every change on disk.</p>
+<p><code>rh ack</code> is for what you already know: <code>rh ack /data</code> (or the Ack button next
+to a reason in the drawer) stops that reason lighting the lamp until it clears
+or gets worse, and <code>--for 7d</code> until then. <code>rh unack</code> takes it back.</p>
+<p><code>rh updates check</code> is what fills the Updates tab. It asks the repositories
+(<code>checkupdates</code>, from pacman-contrib), the AUR (through paru or yay) and Arch
+news, and saves the answer; the daemon itself never does. Run it once a day
+from a timer, cron or <a href="../switchyard/">Switchyard</a>.
+It exits 1 with an <code>error:</code> line when it could not ask. Packages you install
+in the meantime leave the list on their own, and the reboot check needs no
+timer. <code>rh updates</code> prints the tab.</p>
+<p><code>rh session on</code> starts a recording session, which lasts until <code>rh session off</code> or a click on the session line in the drawer. While it is on, PipeWire
+dropouts and loud fans light the lamp as a heads-up (outside a session a
+stray xrun from a Bluetooth headset is not worth a light), and the session
+itself leaves the lamp's color alone.</p>
+<p><code>rh status</code> prints the same thing in a terminal, and <code>rh status --json</code> gives
+it to scripts and agents.</p>
+<h2 id="install">Install</h2>
+<p><strong>On Arch</strong>, add <a href="https://github.com/Lamproom/pkgbuilds#install">Lamproom/pkgbuilds</a> to your paru config once, then:</p>
+<pre><code class="language-sh">paru -Sy --pkgbuilds &amp;&amp; paru -S lamproom-roundhouse-bin
+rh doctor
+</code></pre>
+<p>Roundhouse is at 0.9. It runs on Linux with Wayland; on macOS and Windows it
+compiles, but reads nothing yet. Under Hyprland the
+drawer opens at the icon you clicked; under sway and niri it opens on the
+monitor you clicked, at the end of the bar that holds the module (left,
+center or right in waybar's config).</p>
+<p><strong>Release tarball:</strong> each <a href="https://github.com/Lamproom/roundhouse/releases">release</a>
+has <code>rh</code>, <code>rh-board</code> and <code>roundhouse.service</code> for x86_64 Linux (aarch64 builds from source).
+Put the binaries in <code>~/.local/bin</code>; the drawer needs <code>gtk4</code> and
+<code>gtk4-layer-shell</code>.</p>
+<p><strong>From source:</strong></p>
+<pre><code class="language-sh"># Arch: the drawer's libraries, and Rust
+sudo pacman -S --needed gtk4 gtk4-layer-shell rust
+
+git clone https://github.com/Lamproom/roundhouse
+cd roundhouse
+cargo build --release
+install -Dm755 target/release/rh target/release/rh-board -t ~/.local/bin/
+~/.local/bin/rh doctor
+</code></pre>
+<p>To upgrade, install the new binaries the same way. The daemon, the drawer
+and the bar module notice that their binary was replaced and switch to the
+new one within a few seconds; <code>rh restart</code> does it at once, and the drawer
+comes back on the next click. (Coming from 0.3, stop the old daemon once
+with <code>pkill -x rh</code> and restart waybar.)</p>
+<p>NVIDIA GPUs are read through NVML, which ships with the driver. Without it the
+GPU reading shows AMD cards or hides.</p>
+<h2 id="put-it-in-your-bar">Put it in your bar</h2>
+<p>In waybar's <code>config.jsonc</code>, define the module and list it where you want it:</p>
+<pre><code class="language-jsonc">&quot;modules-right&quot;: [&quot;custom/roundhouse&quot;, &quot;clock&quot;],
+
+&quot;custom/roundhouse&quot;: {
+  &quot;exec&quot;: &quot;~/.local/bin/rh bar&quot;,
+  &quot;return-type&quot;: &quot;json&quot;,
+  &quot;on-click&quot;: &quot;~/.local/bin/rh toggle&quot;,
+  &quot;on-click-right&quot;: &quot;~/.local/bin/rh toggle --tab storage&quot;
+}
+</code></pre>
+<p>Use full paths: a waybar started by systemd usually does not have
+<code>~/.local/bin</code> on its <code>PATH</code>. From the Arch package, <code>rh</code> is in <code>/usr/bin</code>, so
+write plain <code>rh bar</code> and <code>rh toggle</code>. <code>rh doctor</code> checks that the module is
+listed and that its command exists. <code>rh bar</code> starts the daemon the first time it
+runs, and the daemon starts the drawer the first time you click. To have
+systemd keep the daemon running instead, enable the user unit
+(<code>systemctl --user enable --now roundhouse</code>). The package installs it; from
+the release tarball, put <code>roundhouse.service</code> in <code>~/.config/systemd/user/</code>;
+from source, copy <code>packaging/systemd/roundhouse.service</code> there and replace
+<code>@BINDIR@</code> with the directory <code>rh</code> is in. systemd restarts it after a crash,
+an upgrade or <code>rh restart</code>; if the bar starts a daemon first, the unit's own
+start finds it running and stops without an error. The unit starts with
+<code>graphical-session.target</code>, which uwsm and most desktops reach; a plain
+Hyprland or sway login does not, and there the bar starting the daemon is the
+simpler way.</p>
+<p>The module's class follows the lamp (<code>calm</code>, <code>heads-up</code>, <code>act</code>, <code>offline</code>), so
+the bar can color it:</p>
+<pre><code class="language-css">#custom-roundhouse.calm { color: #a3be8c; }
+#custom-roundhouse.heads-up { color: #ebcb8b; }
+#custom-roundhouse.act { color: #bf616a; }
+#custom-roundhouse.offline { color: #616e88; }
+</code></pre>
+<p>In the drawer, <kbd>1</kbd>-<kbd>5</kbd> or <kbd>Tab</kbd> switch tabs, and
+<kbd>Esc</kbd> or a click outside closes it (on Hyprland the click still lands
+where you aimed it).</p>
+<h2 id="config">Config</h2>
+<p>Everything is optional. <code>~/.config/roundhouse/config.toml</code>:</p>
+<pre><code class="language-toml">[bar]
+icon = &quot;\U000F0765&quot;   # the dot (Nerd Font md-circle); any glyph works
+icon_heads_up = &quot;\U000F0028&quot;  # per-state glyphs, so the lamp reads without
+icon_act = &quot;\U000F0029&quot;       # color; set them to icon for one plain dot
+icon_offline = &quot;\U000F0766&quot;
+# icon_session = &quot;\U000F036C&quot; # while a recording session is on
+pin = &quot;none&quot;          # a number beside the dot: cpu.temp, cpu, memory, gpu.temp, gpu or none
+namespace = &quot;waybar&quot;  # the bar's layer-shell namespace
+
+[theme]
+# font = &quot;JetBrains Mono&quot;   # the drawer's font family
+
+[drawer]
+width = 460
+max_height = 0.8     # most height, as a share of the monitor; past it the drawer scrolls
+gap = 8              # pixels between the bar and the drawer
+tabs = [&quot;machine&quot;, &quot;storage&quot;, &quot;network&quot;, &quot;ports&quot;, &quot;updates&quot;]
+
+[storage]
+hide = [&quot;/boot&quot;]      # mount points to leave out
+
+[lamp]
+disk_warn = 85        # percent full
+disk_act = 95
+disk_ample_gb = 200   # with this much free, percent alone is not a heads-up
+# Temperatures follow each part's own limit: heads-up 10°C under it, act at
+# it. Set a key only to override that.
+# cpu_temp_act = 90   # °C
+fan_loud_rpm = 1600   # while recording, a fan this fast is a heads-up
+fan_loud_pct = 60     # the same for a GPU fan, in percent
+units = true          # failed systemd units are a heads-up
+reboot = true         # so is a kernel or NVIDIA driver replaced while it runs
+attack = 10           # seconds a temperature stays high before the lamp rises
+sustain = 30          # seconds at its limit before act (CPUs boost to it)
+release = 30          # seconds clear before the lamp falls
+
+[network]
+public_ip = false     # true asks two STUN servers once a minute while the drawer is open;
+                      # the drawer keeps it hidden until you click &quot;Show public IP&quot;
+stun = [&quot;stun.cloudflare.com:3478&quot;, &quot;stun.l.google.com:19302&quot;]
+units = &quot;bytes&quot;       # or &quot;bits&quot;: rates in Mb/s, like link speeds
+internet_check = false  # true pings probe_host and looks up probe_name
+probe_host = &quot;1.1.1.1&quot;
+probe_name = &quot;example.com&quot;
+
+[remote]
+# switchyard = true           # watch linked Switchyard peers from yard.sock
+# switchyard_socket = &quot;&quot;      # override the yard.sock path
+# listen = &quot;100.101.102.103&quot;  # serve this lamp on one address (a tailnet IP); never 0.0.0.0
+# token = &quot;long-random-string&quot;
+# [[remote.hosts]]            # watch other machines' lamps
+# name = &quot;rime&quot;
+# addr = &quot;100.64.0.5&quot;
+# token = &quot;their-token&quot;
+# sleeps = true               # often off: not answering lights nothing
+
+[session]
+auto = false          # a recording app starts a recording session
+cards = [&quot;Yeti X&quot;]    # only these cards start one (empty: any, webcams too)
+</code></pre>
+<p>A typo costs only the key it is in: the rest of the file applies, and the
+bar's tooltip, the top of the drawer and <code>rh doctor</code> say what is wrong.</p>
+<p>The drawer's look is shared with the other bar drawers.
+<code>~/.config/bar-anchor/style.css</code> restyles all of them, and
+<code>~/.config/roundhouse/style.css</code> restyles Roundhouse's alone, over it;
+redefining one of the <code>@define-color ba_*</code> tokens (<code>ba_accent</code>, <code>ba_go</code>,
+<code>ba_caution</code>, <code>ba_stop</code> and the rest) recolors everything that uses it.
+Roundhouse's own widgets are in <a href="https://github.com/Lamproom/roundhouse/blob/main/crates/rh-board/src/style.css">style.css</a>.
+An edit to either file shows at once, even with the drawer open.</p>
+<h2 id="when-something-does-not-work">When something does not work</h2>
+<p>Run <code>rh doctor</code> first: it checks the config, the daemon, the waybar module,
+the drawer and its libraries, and the sensors.</p>
+<ul>
+<li><strong>The module does not show.</strong> It must be listed in <code>modules-left</code>,
+<code>modules-center</code> or <code>modules-right</code>, and its <code>exec</code> must exist. A box
+instead of a dot means the bar's font has no Nerd Font glyphs: set
+<code>bar.icon</code> to <code>&quot;\u25CF&quot;</code>.</li>
+<li><strong>Clicking does nothing.</strong> Run <code>rh toggle</code> in a terminal; it says why the
+drawer did not start. The daemon logs to
+<code>~/.local/state/roundhouse/daemon.log</code> and the drawer to <code>board.log</code> beside
+it.</li>
+<li><strong>It works from a terminal but not from the systemd unit.</strong> The unit's
+environment has no display: <code>systemctl --user import-environment WAYLAND_DISPLAY</code>, then <code>rh restart</code>.</li>
+<li><strong>The lamp is grey (<code>offline</code>).</strong> No daemon is running; <code>rh restart</code> starts
+one, and <code>daemon.log</code> says why the last one ended.</li>
+</ul>
+<h2 id="cost">Cost</h2>
+<p>The daemon reads <code>/proc</code>, <code>/sys</code> and NVML directly and never starts a
+subprocess. With the drawer closed it samples every 5 seconds and only what
+the lamp needs; storage refreshes every 30 seconds. With the drawer open it
+samples every second and adds CPU, memory and network by app.</p>
+<h2 id="whats-next">What's next</h2>
+<ol>
+<li><strong>More on updates:</strong> start one from the drawer and have the lamp say when
+it stopped to ask you something, then say which updates fix a security
+hole that is being used.</li>
+<li><strong>Timeline:</strong> what happened while I was away? OOM kills, thermal spikes,
+shares dropping and updates, folded into episodes. Dragging across its
+graph zooms in and filters the episodes to that stretch.</li>
+<li><strong>Dev:</strong> repos with unpushed work; containers.</li>
+<li><strong>Script widgets:</strong> any waybar custom-module script as a widget, unchanged.</li>
+<li><strong>macOS and Windows</strong> through a tray app.</li>
+</ol>
+<h2 id="development">Development</h2>
+<pre><code class="language-sh">cargo test --workspace
+# A dev daemon that leaves an installed one alone:
+export ROUNDHOUSE_RUNTIME_DIR=/tmp/rh-dev/run ROUNDHOUSE_STATE_DIR=/tmp/rh-dev/state
+cargo run -p rh -- daemon &amp;
+cargo build -p rh-board &amp;&amp; cargo run -p rh -- toggle
+</code></pre>
+<p>See <a href="https://github.com/Lamproom/roundhouse/blob/main/AGENTS.md">AGENTS.md</a> for the crate layout and <a href="../roundhouse/design/">docs/design.md</a>
+for how it works.</p>
+<h2 id="license">License</h2>
+<p>MIT</p>
+<h2 id="command-reference">Command reference</h2>
+<p class="note">Every command, as <code>rh --help</code> prints it in 0.10.1.</p>
+
+<pre class="help"><span class="e">rh: Roundhouse, a system drawer that opens from your bar
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  rh toggle [--tab NAME] [--host NAME] [--center]
+                                      open or close the drawer from the clicked icon
+</span><span class="e">  rh show [--tab NAME] [--host NAME] [--center]
+                                      open the drawer
+</span><span class="e">  rh hide                             close the drawer
+</span><span class="e">  rh bar                              the waybar module (prints JSON lines)
+</span><span class="e">  rh session [on|off|toggle]          a recording session: audio dropouts and loud
+                                      fans light the lamp (no argument: show it)
+</span><span class="e">  rh ack [WHAT|all] [--for 7d]        stop a reason lighting the lamp until it
+                                      clears or gets worse (no argument: list)
+</span><span class="e">  rh unack WHAT|all                   light the lamp for it again
+</span><span class="e">  rh status [--host NAME] [--json] [--show-ip]
+                                      print what the drawer shows (the public
+                                      IP stays hidden without --show-ip)
+</span><span class="e">  rh fleet [--json]                   list this machine and connected fleet peers
+</span><span class="e">  rh updates [check]                  what waits to be installed, and whether a
+                                      reboot is due; check asks the repositories,
+                                      the AUR and Arch news (run it from a timer)
+</span><span class="e">  rh history [--since 24h] [--json]   what the lamp said, and when
+</span><span class="e">  rh doctor [--audio]                 check the setup (--audio: is it fit to record?)
+</span><span class="e">  rh daemon                           run the daemon in the foreground
+</span><span class="e">  rh restart                          restart the daemon and the drawer (after an
+                                      upgrade they do it on their own)
+</span><span class="e">  rh --version
+</span><span class="e">
+</span><span class="e">Tabs: machine, storage, network, ports, updates.
+</span><span class="e">Config: ~/.config/roundhouse/config.toml
+</span></pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#why">Why</a></li><li class="l2"><a href="#whats-in-the-drawer">What's in the drawer</a></li><li class="l2"><a href="#install">Install</a></li><li class="l2"><a href="#put-it-in-your-bar">Put it in your bar</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#when-something-does-not-work">When something does not work</a></li><li class="l2"><a href="#cost">Cost</a></li><li class="l2"><a href="#whats-next">What's next</a></li><li class="l2"><a href="#development">Development</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li></ol></aside></main></div>
+<footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
+</body>
+</html>

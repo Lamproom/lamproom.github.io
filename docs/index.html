@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lamproom docs</title>
+<meta name="description" content="Setup, every command and every config key for the Lamproom bar lamps.">
+<link rel="canonical" href="https://lamproom.github.io/">
+<meta property="og:title" content="Lamproom docs">
+<meta property="og:description" content="Setup, every command and every config key for the Lamproom bar lamps.">
+<meta property="og:image" content="https://lamproom.github.io/social.png">
+<link rel="icon" href="favicon.ico">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="top"><div class="bar">
+  <a class="brand" href=""><img src="marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
+  <a href="commands/">Commands</a><a href="config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
+</div></div>
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home on" href="">Overview</a><a class="home" href="commands/">Every command</a><a class="home" href="config/">Every config file</a><p>The bar</p><a href="gantry/"><img src="marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="depot/"><img src="marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="roundhouse/"><img src="marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="switchyard/"><img src="marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="waybill/"><img src="marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="credential-broker/"><img src="marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="tablet/"><img src="marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="logbook/"><img src="marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="layover/"><img src="marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="daypress/"><img src="marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="tender/"><img src="marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="timetable/"><img src="marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="tannoy/"><img src="marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="telegraph/"><img src="marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="coupler/"><img src="marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="points/"><img src="marks/points.svg" alt="" width="22" height="22">Points</a><a href="lineside/"><img src="marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="concourse/"><img src="marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc wide"><section class="intro">
+  <div><h1>Lamproom docs</h1>
+  <p>Every app in the suite puts one lamp in your bar, and a drawer slides out of that icon when you click it. Here is each one's setup, every command and every config key, on one page per app.</p>
+  <form class="find" role="search" onsubmit="return false"><label for="q">Find an app</label><input id="q" type="search" placeholder="clipboard, vpn, battery, secrets…" autocomplete="off"></form></div>
+  <img class="hero" src="gantry/assets/docs/assets/hero.svg" alt="Gantry, the Lamproom bar, with its lamps and workspaces on a dark Hyprland desktop">
+</section>
+<section><h2 id="apps">The apps</h2><div class="board" id="board"><a class="row" href="gantry/" data-q="gantry one native gtk4 bar built for every lamproom lamp. wayland bar host gantry">
+  <span class="code">LR-19</span><img src="marks/gantry.svg" alt="" width="36" height="36">
+  <span class="nm">Gantry<small>Wayland bar host</small></span>
+  <span class="ln">One native GTK4 bar built for every Lamproom lamp.</span>
+  <span class="cmd"><code>gantry</code></span><span class="ver">0.5.1</span></a><a class="row" href="depot/" data-q="depot one cli for the whole suite: parallel doctor, status, live themes and setup. suite cli · doctor · themes lamproom">
+  <span class="code">LR-20</span><img src="marks/depot.svg" alt="" width="36" height="36">
+  <span class="nm">Depot<small>Suite CLI · doctor · themes</small></span>
+  <span class="ln">One CLI for the whole suite: parallel doctor, status, live themes and setup.</span>
+  <span class="cmd"><code>lamproom</code></span><span class="ver">0.3.0</span></a><a class="row" href="roundhouse/" data-q="roundhouse one lamp in your bar. click it and the whole machine slides out. machine health lamp rh">
+  <span class="code">LR-01</span><img src="marks/roundhouse.svg" alt="" width="36" height="36">
+  <span class="nm">Roundhouse<small>Machine health lamp</small></span>
+  <span class="ln">One lamp in your bar. Click it and the whole machine slides out.</span>
+  <span class="cmd"><code>rh</code></span><span class="ver">0.10.1</span></a><a class="row" href="switchyard/" data-q="switchyard a dispatch board for the scripts you keep writing. build &amp; deploy dispatch yard">
+  <span class="code">LR-02</span><img src="marks/switchyard.svg" alt="" width="36" height="36">
+  <span class="nm">Switchyard<small>Build &amp; deploy dispatch</small></span>
+  <span class="ln">A dispatch board for the scripts you keep writing.</span>
+  <span class="cmd"><code>yard</code></span><span class="ver">0.11.2</span></a><a class="row" href="waybill/" data-q="waybill a taskwarrior board for a desk where agents do the building. agent task board waybill">
+  <span class="code">LR-03</span><img src="marks/waybill.svg" alt="" width="36" height="36">
+  <span class="nm">Waybill<small>Agent task board</small></span>
+  <span class="ln">A Taskwarrior board for a desk where agents do the building.</span>
+  <span class="cmd"><code>waybill</code></span><span class="ver">0.5.0</span></a><a class="row" href="credential-broker/" data-q="signal box agents run commands with your secrets and never see them. credential broker &amp; grants broker">
+  <span class="code">LR-04</span><img src="marks/credential-broker.svg" alt="" width="36" height="36">
+  <span class="nm">Signal Box<small>Credential broker &amp; grants</small></span>
+  <span class="ln">Agents run commands with your secrets and never see them.</span>
+  <span class="cmd"><code>broker</code></span><span class="ver">2.13.1</span></a><a class="row" href="tablet/" data-q="tablet a vpn lamp that only says connected when the tunnel works. honest vpn lamp tablet">
+  <span class="code">LR-05</span><img src="marks/tablet.svg" alt="" width="36" height="36">
+  <span class="nm">Tablet<small>Honest VPN lamp</small></span>
+  <span class="ln">A VPN lamp that only says connected when the tunnel works.</span>
+  <span class="cmd"><code>tablet</code></span><span class="ver">0.3.2</span></a><a class="row" href="logbook/" data-q="logbook one on air lamp in your bar, always truthful about your mic. on-air mic &amp; transcripts logbook">
+  <span class="code">LR-06</span><img src="marks/logbook.svg" alt="" width="36" height="36">
+  <span class="nm">Logbook<small>On-air mic &amp; transcripts</small></span>
+  <span class="ln">One On Air lamp in your bar, always truthful about your mic.</span>
+  <span class="cmd"><code>logbook</code></span><span class="ver">0.6.2</span></a><a class="row" href="layover/" data-q="layover a screensaver for wayland that looks after your monitor. wayland gpu screensaver layover">
+  <span class="code">LR-07</span><img src="marks/layover.svg" alt="" width="36" height="36">
+  <span class="nm">Layover<small>Wayland GPU screensaver</small></span>
+  <span class="ln">A screensaver for Wayland that looks after your monitor.</span>
+  <span class="cmd"><code>layover</code></span><span class="ver">0.3.2</span></a><a class="row" href="daypress/" data-q="daypress daily vector botanical wallpapers and a waybar drawer. daily botanical plates daypress">
+  <span class="code">LR-08</span><img src="marks/daypress.svg" alt="" width="36" height="36">
+  <span class="nm">Daypress<small>Daily botanical plates</small></span>
+  <span class="ln">Daily vector botanical wallpapers and a Waybar drawer.</span>
+  <span class="cmd"><code>daypress</code></span><span class="ver">0.6.1</span></a><a class="row" href="tender/" data-q="tender fuel gauge for paid image, music and 3d generation budgets. generation fuel gauge tender">
+  <span class="code">LR-09</span><img src="marks/tender.svg" alt="" width="36" height="36">
+  <span class="nm">Tender<small>Generation fuel gauge</small></span>
+  <span class="ln">Fuel gauge for paid image, music and 3D generation budgets.</span>
+  <span class="cmd"><code>tender</code></span><span class="ver">0.6.1</span></a><a class="row" href="timetable/" data-q="timetable your calendar in the clock: what is next and one-click join. meetings &amp; focus clock timetable">
+  <span class="code">LR-10</span><img src="marks/timetable.svg" alt="" width="36" height="36">
+  <span class="nm">Timetable<small>Meetings &amp; focus clock</small></span>
+  <span class="ln">Your calendar in the clock: what is next and one-click join.</span>
+  <span class="cmd"><code>timetable</code></span><span class="ver">0.6.2</span></a><a class="row" href="tannoy/" data-q="tannoy now playing from any mpris player, with cover art and skips. mpris media player tannoy">
+  <span class="code">LR-11</span><img src="marks/tannoy.svg" alt="" width="36" height="36">
+  <span class="nm">Tannoy<small>MPRIS media player</small></span>
+  <span class="ln">Now playing from any MPRIS player, with cover art and skips.</span>
+  <span class="cmd"><code>tannoy</code></span><span class="ver">0.6.2</span></a><a class="row" href="telegraph/" data-q="telegraph one lamp for every notification. click it and the last 30 days slide out. notification lamp &amp; drawer telegraph">
+  <span class="code">LR-14</span><img src="marks/telegraph.svg" alt="" width="36" height="36">
+  <span class="nm">Telegraph<small>Notification lamp &amp; drawer</small></span>
+  <span class="ln">One lamp for every notification. Click it and the last 30 days slide out.</span>
+  <span class="cmd"><code>telegraph</code></span><span class="ver">0.5.2</span></a><a class="row" href="coupler/" data-q="coupler the battery that runs out first, bluetooth devices and key lights, in one drawer. devices, batteries &amp; lights coupler">
+  <span class="code">LR-15</span><img src="marks/coupler.svg" alt="" width="36" height="36">
+  <span class="nm">Coupler<small>Devices, batteries &amp; lights</small></span>
+  <span class="ln">The battery that runs out first, Bluetooth devices and key lights, in one drawer.</span>
+  <span class="cmd"><code>coupler</code></span><span class="ver">0.3.1</span></a><a class="row" href="points/" data-q="points one lamp for where sound goes. rules route it; the lamp warns when it&#x27;s wrong. audio routing lamp points">
+  <span class="code">LR-16</span><img src="marks/points.svg" alt="" width="36" height="36">
+  <span class="nm">Points<small>Audio routing lamp</small></span>
+  <span class="ln">One lamp for where sound goes. Rules route it; the lamp warns when it&#x27;s wrong.</span>
+  <span class="cmd"><code>points</code></span><span class="ver">0.3.1</span></a><a class="row" href="lineside/" data-q="lineside every still kept, searchable and ready for the agent that asked for it. screenshots &amp; picker lineside">
+  <span class="code">LR-17</span><img src="marks/lineside.svg" alt="" width="36" height="36">
+  <span class="nm">Lineside<small>Screenshots &amp; picker</small></span>
+  <span class="ln">Every still kept, searchable and ready for the agent that asked for it.</span>
+  <span class="cmd"><code>lineside</code></span><span class="ver">0.4.1</span></a><a class="row" href="concourse/" data-q="concourse one box for everything on the desk. super+d, a few letters, enter. launcher &amp; clipboard lamp concourse">
+  <span class="code">LR-18</span><img src="marks/concourse.svg" alt="" width="36" height="36">
+  <span class="nm">Concourse<small>Launcher &amp; clipboard lamp</small></span>
+  <span class="ln">One box for everything on the desk. Super+D, a few letters, Enter.</span>
+  <span class="cmd"><code>concourse</code></span><span class="ver">0.4.1</span></a></div><p class="none" id="none" hidden>Nothing matches. Try <a href="commands/">every command</a>.</p></section>
+<section class="two">
+  <div><h2 id="install">Install on Arch</h2>
+  <p>Add the pkgbuilds repo to the config paru reads (<code>~/.config/paru/paru.conf</code>, or <code>/etc/paru.conf</code>):</p>
+  <pre>[lamproom]
+Url = https://github.com/Lamproom/pkgbuilds</pre>
+  <p>Then take the whole suite or one app. <code>paru -Syu</code> keeps them current.</p>
+  <pre>paru -Sy --pkgbuilds          # once: shows you the PKGBUILDs
+paru -S lamproom              # every app
+paru -S lamproom-tannoy-bin   # or one</pre>
+  <p>On macOS, Windows and <code>aarch64</code> Linux, each app's page has its own steps.</p></div>
+  <div><h2 id="first-run">After installing</h2>
+  <p><code>lamproom setup --apply</code> turns on each app's user service, and <code>lamproom doctor</code> checks them all at once. <a href="gantry/">Gantry</a> is the bar built for these lamps; every app also ships a waybar module if you keep waybar.</p>
+  <p>Under them sit <a href="https://github.com/Lamproom/bar-anchor">bar-anchor</a>, the library that opens each drawer from the icon you clicked, <a href="https://github.com/Lamproom/herokit">Herokit</a>, which draws the demos on these pages, and <a href="https://github.com/Lamproom/brand">brand</a>, the marks and colours.</p></div>
+</section>
+<script>
+{const q=document.getElementById('q'),rows=[...document.querySelectorAll('#board .row')],none=document.getElementById('none');
+q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();let n=0;for(const r of rows){const ok=!v||r.dataset.q.includes(v);r.hidden=!ok;n+=ok}none.hidden=n>0});}
+</script></div></main></div>
+<footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
+</body>
+</html>

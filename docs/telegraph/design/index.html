@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telegraph design: Telegraph: Lamproom docs</title>
+<meta name="description" content="Telegraph: Telegraph design">
+<link rel="canonical" href="https://lamproom.github.io/telegraph/design/">
+<meta property="og:title" content="Telegraph design: Telegraph: Lamproom docs">
+<meta property="og:description" content="Telegraph: Telegraph design">
+<meta property="og:image" content="https://lamproom.github.io/social.png">
+<link rel="icon" href="../../favicon.ico">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="top"><div class="bar">
+  <a class="brand" href="../../"><img src="../../marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
+  <a href="../../commands/">Commands</a><a href="../../config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
+</div></div>
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../../">Overview</a><a class="home" href="../../commands/">Every command</a><a class="home" href="../../config/">Every config file</a><p>The bar</p><a href="../../gantry/"><img src="../../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../../depot/"><img src="../../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../../roundhouse/"><img src="../../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../../switchyard/"><img src="../../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../../waybill/"><img src="../../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../../credential-broker/"><img src="../../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../../tablet/"><img src="../../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../../logbook/"><img src="../../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../../layover/"><img src="../../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../../daypress/"><img src="../../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../../tender/"><img src="../../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../../timetable/"><img src="../../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../../tannoy/"><img src="../../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../../telegraph/" class="on" aria-current="page"><img src="../../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../../coupler/"><img src="../../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../../points/"><img src="../../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../../lineside/"><img src="../../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../../concourse/"><img src="../../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><p class="crumb"><a href="../"><img src="../../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a> <span aria-hidden="true">/</span> <a href="https://github.com/Lamproom/telegraph/blob/main/docs/design.md">docs/design.md</a></p><article><h1 id="telegraph-design">Telegraph design</h1>
+<p>The spec. The README is the tour; this is what the code promises. Change it
+in the same commit as the behavior.</p>
+<h2 id="pieces">Pieces</h2>
+<ul>
+<li><code>telegraph daemon</code> owns <code>org.freedesktop.Notifications</code> on the session
+bus, the history and the one list of popups. It also serves a Unix socket,
+<code>$XDG_RUNTIME_DIR/telegraph/telegraph.sock</code>, to everything else.</li>
+<li><code>telegraph-board</code> is one GTK4 layer-shell process holding two kinds of
+window: the popups (top right, namespace <code>telegraph-popups</code>, no keyboard)
+and the drawer (namespace <code>telegraph</code>, anchored at the bar icon you
+clicked by <code>bar_anchor::drawer</code>). The daemon starts it and starts it again
+when it has popups to show and no board is listening.</li>
+<li><code>telegraph bar</code> is the waybar module: it subscribes to the socket and
+prints the daemon's lines. It starts the daemon if none is running.</li>
+<li>The CLI talks to the socket, except <code>telegraph ls</code>, which reads the
+history read-only and works with no daemon.</li>
+</ul>
+<p><code>telegraph-core</code> has the model, the desk (the state machine), the store,
+the bar line, config, markup cleaning, picture decoding and the socket
+protocol. It has no D-Bus and no GTK, so every rule below has a test there.</p>
+<h2 id="d-bus">D-Bus</h2>
+<p><code>org.freedesktop.Notifications</code> at <code>/org/freedesktop/Notifications</code>,
+spec 1.2:</p>
+<ul>
+<li><code>GetServerInformation</code>: <code>Telegraph</code>, <code>Lamproom</code>, the crate version, <code>1.2</code>.</li>
+<li><code>GetCapabilities</code>: <code>actions</code>, <code>body</code>, <code>body-hyperlinks</code>, <code>body-markup</code>,
+<code>icon-static</code>, <code>persistence</code>.</li>
+<li><code>Notify</code>, <code>CloseNotification</code>, and the signals <code>NotificationClosed</code> and
+<code>ActionInvoked</code>.</li>
+</ul>
+<p>Hints read: <code>urgency</code>, <code>category</code>, <code>desktop-entry</code>, <code>image-data</code> (and the
+old <code>image_data</code>, <code>icon_data</code>), <code>image-path</code> (and <code>image_path</code>), <code>resident</code>,
+<code>transient</code>, <code>value</code>. Every hint, read or not, is kept raw in the history as
+JSON (byte arrays as their length) for rules to use later.</p>
+<p><code>io.github.nathanielinman.Telegraph</code> on the same path has one property,
+<code>DoNotDisturb</code> (boolean, read and write), with <code>PropertiesChanged</code> when it
+flips. Tannoy and other readers follow it there.</p>
+<p>The daemon asks for the name with <code>DO_NOT_QUEUE</code> and never sets
+<code>ALLOW_REPLACEMENT</code>. If someone else owns it, the daemon says who might
+(swaync, dunst or mako) and exits; <code>--replace</code> adds <code>REPLACE_EXISTING</code>, which
+works against daemons that allow it. When the bus takes the name away
+(<code>NameLost</code>) the daemon exits cleanly. A second Telegraph daemon finds the
+lock (<code>daemon.lock</code>, flock) held and exits 75, which the systemd unit treats
+as success.</p>
+<h2 id="lifecycle">Lifecycle</h2>
+<p>A notification is <strong>open</strong> from its <code>Notify</code> until one of these ends it:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Ends it</th>
+<th>State in history</th>
+<th><code>NotificationClosed</code> reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>You dismiss it (x, middle click, <code>x</code> key, Clear routine, Clear waiting, <code>telegraph clear</code>)</td>
+<td><code>dismissed</code></td>
+<td>2</td>
+</tr>
+<tr>
+<td>You take an action, and it is not resident</td>
+<td><code>acted</code></td>
+<td>2, after <code>ActionInvoked</code></td>
+</tr>
+<tr>
+<td>Its app calls <code>CloseNotification</code></td>
+<td><code>closed</code></td>
+<td>3</td>
+</tr>
+<tr>
+<td>A transient one's popup leaves the screen</td>
+<td>never stored</td>
+<td>1</td>
+</tr>
+</tbody>
+</table></div>
+<p>Open notifications are the unread ones. A popup is only a view of an open
+notification, and these rules hold:</p>
+<ol>
+<li>The desk's popup list is the only truth. The board draws exactly the
+popups in the last snapshot, in order, newest on top, and drops any
+window not in it. A board that loses the socket clears its popups.</li>
+<li>A popup leaves the screen when its time runs out, when the cap
+(<code>popups.max</code>) pushes it off the bottom, when do not disturb comes on,
+or when its notification ends. Leaving the screen does not end the
+notification, except a transient one.</li>
+<li>A replace (<code>replaces_id</code> of an open notification) keeps the id and the
+first arrival time, updates everything else and pops it up again with a
+fresh clock.</li>
+<li>The clock: <code>expire_timeout</code> above 0 is used as given; 0 means stay until
+answered when <code>popups.sticky</code> is on; -1 takes the urgency's timeout from
+the config, where 0 also means stay. The pointer on a popup stops its
+clock, and leaving gives it at least 2 seconds.</li>
+<li>An action on a resident notification sends <code>ActionInvoked</code>, takes its
+popup away and leaves it open.</li>
+<li>If no board is connected (it crashed), the daemon lets every held clock
+run again, so nothing waits on a pointer that is gone.</li>
+<li>Do not disturb: new notifications go straight to the drawer, except
+critical ones while <code>dnd.critical</code> is on. Turning it on takes every popup
+that may not pop off the screen. Turning it off shows nothing new: what
+arrived meanwhile is in the drawer.</li>
+</ol>
+<p>A test in <code>desk.rs</code> runs 200 random sequences of 120 calls (notify,
+replace, close, dismiss, dismiss many, invoke, hover, the clock, do not
+disturb, clear routine, clear waiting, clear all), each round with its own
+cap and timing, and checks after every call that every popup belongs to an
+open notification. At the end of a round the pointer leaves, a day passes,
+and only popups that wait for an answer may still be up.</p>
+<p>In the drawer, <strong>Unread</strong> pins waiting and critical notifications (<code>red</code>
+before <code>amber</code>) above routine (<code>frost</code>) ones, keeping waiting and routine
+items from the same app in separate groups so a group's <code>Dismiss N</code> chip
+only dismisses routine items. Clearing is two-tier: whenever routine
+notifications exist in the current scope, Clear (and <code>c</code> twice) dismisses
+only routine ones and leaves waiting and critical alerts untouched. Once
+only waiting or critical notifications remain (or on the <strong>Waiting</strong> tab),
+Clear switches to <strong>Clear waiting</strong> and requires confirmation (two clicks
+or <code>c</code> twice). On <strong>History</strong>, Clear is hidden. When an app chip or search
+query is active, Clear scopes to the matching visible notifications.
+<code>telegraph clear</code> dismisses routine notifications by default; pass <code>--all</code>
+to dismiss waiting and critical ones as well.</p>
+<p>On restart the daemon loads the unread notifications from the history and
+keeps numbering after the highest stored id. They come back with
+<code>live = false</code>: their app no longer hears about them, so their buttons are
+gone and dismissing them sends no signal. Do not disturb is kept in
+<code>state.json</code> beside the history.</p>
+<h2 id="the-lamp">The lamp</h2>
+<p>The bar shows one level, the highest any unread notification asks for:</p>
+<ul>
+<li><code>red</code>: a critical notification. Nothing else turns it red.</li>
+<li><code>amber</code>: one is <strong>waiting</strong>: it is live, it asked to stay until answered
+(<code>expire_timeout</code> 0 or resident) and has a button.</li>
+<li><code>frost</code>: anything else unread.</li>
+<li><code>quiet</code>: nothing unread.</li>
+</ul>
+<p>The line is <code>{&quot;text&quot;, &quot;alt&quot;, &quot;class&quot;, &quot;tooltip&quot;}</code>. The text is a bell glyph
+(crossed out under do not disturb, ringing when anything is unread) and, when
+<code>[bar] show_count = true</code> (the default), the unread count. <code>class</code> is <code>[level]</code>, plus <code>&quot;dnd&quot;</code>. <code>alt</code> is the level, or
+<code>dnd-&lt;level&gt;</code>. The tooltip has counts and app names only: tooltips end up in
+screenshots, and the drawer is where text belongs. The daemon sends a line
+only when it changed.</p>
+<h2 id="socket-protocol">Socket protocol</h2>
+<p>Newline-delimited JSON, one request a line, one reply a line:
+<code>{&quot;cmd&quot;:&quot;toggle&quot;,&quot;anchor&quot;:{...}}</code> answered by <code>{&quot;ok&quot;:true}</code> or
+<code>{&quot;ok&quot;:false,&quot;error&quot;:&quot;...&quot;}</code>. Commands: <code>ping</code>, <code>snapshot</code>, <code>subscribe</code>
+(<code>kind</code> <code>board</code> or <code>bar</code>), <code>toggle</code> and <code>show</code> (with the bar anchor and the
+caller's Wayland session), <code>hide</code>, <code>dismiss {id}</code>, <code>invoke {id, action}</code>,
+<code>hover {id, on}</code>, <code>dismiss_many {ids}</code>, <code>clear_routine</code>, <code>clear_waiting</code>,
+<code>clear_all</code>, <code>dnd {on}</code> (null flips), <code>quit</code>.</p>
+<p>A <code>bar</code> subscriber gets waybar lines. A <code>board</code> subscriber gets events:
+<code>{&quot;event&quot;:&quot;snapshot&quot;,&quot;snapshot&quot;:{...}}</code> on every change, <code>show</code>, <code>toggle</code>,
+<code>hide</code> and <code>quit</code>. A snapshot has <code>dnd</code>, <code>level</code>, <code>unread</code>, <code>needs_you</code>
+(critical count), <code>waiting</code> (critical and waiting count), <code>popups</code> (top
+first) and the newest 200 open notifications sorted with waiting and
+critical ones first (<code>red</code> before <code>amber</code>, then newest). The drawer reads
+anything older and the History tab from the database itself, read-only, off
+the main thread.</p>
+<p>A <code>ping</code> reply carries <code>stale: true</code> when the daemon's binary was replaced
+by an upgrade; the CLI then restarts it.</p>
+<h2 id="store">Store</h2>
+<p>SQLite in WAL mode at <code>~/.local/state/telegraph/history.db</code>, versioned by
+<code>PRAGMA user_version</code> with migrations applied in order. One table, <code>notes</code>:
+id, app, summary, body (cleaned markup), text (summary and body as plain
+text, for search), icon, image (a file path), actions (JSON pairs),
+urgency, category, desktop_entry, timeout, resident, transient, progress,
+at, updated (Unix ms), state, hints (raw JSON). Indexes on updated, app and
+state. A row is written when a notification arrives, on every replace and
+when it ends; transient ones are never written.</p>
+<p>Rows older than <code>history.keep_days</code> (30) by <code>updated</code> are deleted every 6 hours,
+along with pictures in <code>~/.cache/telegraph/images</code> nobody has sent for
+that long.
+<code>image-data</code> pixels are written there as PNG named by content hash, so an
+app's avatar sent a hundred times is one file. Pictures over 4096 pixels on
+a side, or whose fields disagree with their data, are dropped.</p>
+<h2 id="untrusted-input">Untrusted input</h2>
+<p>Everything in a <code>Notify</code> comes from any process on the bus. Bodies keep
+<code>&lt;b&gt;</code>, <code>&lt;i&gt;</code>, <code>&lt;u&gt;</code> and <code>&lt;a href&gt;</code> with http, https and mailto links, and
+lose every other tag; entities are normalized so the GTK label never fails
+to parse. Icons and image paths are only read, never run. Summaries and
+bodies never reach the bar or a tooltip.</p>
+<h2 id="enter-in-the-drawer">Enter in the drawer</h2>
+<p>Enter (also from the search) opens
+<code>t3code://new?prompt=&lt;text&gt;</code> for the selected notification, or the first one:
+a T3 Code draft with no project. The text is the summary and the body without
+markup, in a code block whose fence is longer than any run of backticks in
+it, cut to the 8,000 UTF-16 units T3 Code takes from a link. Nothing runs
+until you send the draft, so a notification cannot start an agent. It needs
+only the text, so it works on History and on notifications from before a
+restart, and it ends nothing: the notification stays as it was.</p>
+<p>The board opens the link with <code>gio open</code> in a systemd scope of its own, so a
+T3 Code it starts outlives a <code>telegraph restart</code>. The scope has a fixed
+description, since the default one would put the message in the journal.</p>
+<p>When nothing handles <code>t3code</code> links, Enter takes the default action. <code>o</code> and
+a click on the notification always do.</p>
+<h2 id="config">Config</h2>
+<p><code>~/.config/telegraph/config.toml</code>; <code>packaging/examples/config.toml</code> lists
+every key with its default. A bad file keeps the defaults and shows the
+error at the top of the drawer. The board reloads it on change; the daemon
+reads it at start (<code>telegraph restart</code>).</p>
+<ul>
+<li><code>[popups]</code>: <code>timeout_low</code> 5, <code>timeout_normal</code> 10, <code>timeout_critical</code> 20
+(seconds, 0 stays), <code>sticky</code> true, <code>max</code> 5, <code>width</code> 400, <code>margin_top</code> 10,
+<code>margin_right</code> 10, <code>icon_size</code> 48.</li>
+<li><code>[dnd]</code>: <code>critical</code> true.</li>
+<li><code>[history]</code>: <code>keep_days</code> 30.</li>
+<li><code>[bar]</code>: <code>namespace</code> &quot;waybar&quot;, <code>show_count</code> true.</li>
+<li><code>[drawer]</code>: <code>width</code> 440, <code>max_height</code> 0.8, <code>gap</code> 8.</li>
+<li><code>[theme]</code>: <code>font</code>.</li>
+</ul>
+<p>Styles: bar-anchor's shared look, then <code>~/.config/bar-anchor/style.css</code>,
+then <code>~/.config/telegraph/style.css</code>.</p>
+<h2 id="later">Later</h2>
+<p>0.2 and 0.3 add per-app rules (mute, hold, raise, by app, category and
+text), bundles that fold a burst from one app into one popup, a lane for
+agents and long-running jobs keyed on the <code>category</code> hint, snooze, automatic
+quiet during screen shares and full-screen windows, and a weekly noise
+report. The pieces they need are already here: raw hints and the category
+in every row, one place (<code>Desk::notify</code>) that decides whether a
+notification pops up, and a schema that migrates.</p>
+</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#pieces">Pieces</a></li><li class="l2"><a href="#d-bus">D-Bus</a></li><li class="l2"><a href="#lifecycle">Lifecycle</a></li><li class="l2"><a href="#the-lamp">The lamp</a></li><li class="l2"><a href="#socket-protocol">Socket protocol</a></li><li class="l2"><a href="#store">Store</a></li><li class="l2"><a href="#untrusted-input">Untrusted input</a></li><li class="l2"><a href="#enter-in-the-drawer">Enter in the drawer</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#later">Later</a></li></ol></aside></main></div>
+<footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
+</body>
+</html>

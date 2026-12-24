@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signal Box: Lamproom docs</title>
+<meta name="description" content="Agents run commands with your secrets and never see them.">
+<link rel="canonical" href="https://lamproom.github.io/credential-broker/">
+<meta property="og:title" content="Signal Box: Lamproom docs">
+<meta property="og:description" content="Agents run commands with your secrets and never see them.">
+<meta property="og:image" content="https://lamproom.github.io/social.png">
+<link rel="icon" href="../favicon.ico">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="top"><div class="bar">
+  <a class="brand" href="../"><img src="../marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
+  <a href="../commands/">Commands</a><a href="../config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
+</div></div>
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/" class="on" aria-current="page"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
+  <img src="../marks/credential-broker.svg" alt="" width="56" height="56">
+  <div><h1 id="credential-broker">Signal Box</h1><p>Agents run commands with your secrets and never see them.</p></div>
+  <p class="meta"><span>Version 2.13.1</span><span><code>paru -S lamproom-credential-broker-bin</code></span><span><a href="https://github.com/Lamproom/credential-broker">Source on GitHub</a></span></p>
+</header><article><p align="center">
+  <img src="../credential-broker/assets/artwork/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, whose Signal Box draining ring is frost with a 6 beside it. In a terminal Claude runs broker exec --request for CLOUDFLARE_API_TOKEN to deploy storefront. The ring pulses amber inside and broker's request window springs up: the secret, the hour asked for, the chain that asked, the directory, the command, the agent's reason, and Touch your YubiKey to approve, with its countdown running. A touch grants it for 1h and the window closes; the deploy runs with the token shown as [REDACTED:CLOUDFLARE_API_TOKEN], and the lamp reads 7. A click on the lamp opens the Signal Box panel on Live: 7 secrets in 3 grants, each with a ring of the time left, who asked from where and why, and Revoke and +1h buttons. A click on Register shows the last 24 hours, the deploy's grant and run on top; back on Live, Revoke on the deploy's grant drops it, a toast says Revoked CLOUDFLARE_API_TOKEN, and the lamp reads 6 again. A click outside closes the panel.">
+</p>
+<p>A local secret store for a machine where AI agents do most of the typing. Agents run commands <strong>with</strong> your secrets and never see them. When one needs a secret, this pops up on your desktop, and on your phone if you're on the couch:</p>
+<p align="center">
+  <img src="../credential-broker/assets/artwork/request-window.png" alt="broker's request window: an agent asks for GITHUB_TOKEN and DB_PASS for an hour to run ./deploy.sh, with the process chain that asked, its directory, and its stated reason, waiting for a YubiKey touch" width="420">
+  <img src="../credential-broker/assets/artwork/phone-request.png" alt="The same request in broker's Android app: the secrets, the duration, the process chain, the directory and command, the agent's unverified reason, and buttons to approve with a security key or deny" width="265">
+</p>
+<p>You touch your YubiKey (or Touch ID on a Mac), the command runs, and the grant is forgotten an hour later. On the phone you tap a YubiKey on its back, no PIN, straight from a notification (<a href="#approving-from-your-phone">Approving from your phone</a>). That's the whole human side. The agent's side is two commands:</p>
+<pre><code class="language-sh">broker ls --json        # what secrets exist (names and descriptions, never values)
+broker exec --request --reason &quot;Deploying the grant-zone fix to the dev environment.&quot; \
+  GITHUB_TOKEN DB_PASS -- ./deploy.sh --env dev
+</code></pre>
+<p>Prefer a terminal? <code>broker grant GITHUB_TOKEN DB_PASS --for 1h</code> does the same thing without the window.</p>
+<p>There's no server, no daemon, and no account. Secrets are plain <a href="https://age-encryption.org">age</a> files on disk, grants live in memory with a timeout (the kernel keyring on Linux, plus a small in-memory agent for sandboxes; that agent alone on macOS and Windows), and every read through broker lands in an audit log with the process tree that asked for it.</p>
+<p>You don't need a terminal to see what's going on either. <a href="#signal-box">Signal Box</a> is an optional lamp for waybar: one glance says whether anything is granted and how long it has left, it turns amber while an agent is waiting on you, and a click opens a panel with every live grant, the requests you missed, what agents ran with each secret, and a key that revokes all of it.</p>
+<p>v1 was a client/server broker for teams, with users, scopes, and PGP challenges. v2 is a from-scratch rewrite for one person and the agents working on their machine. The full spec is in <a href="https://github.com/Lamproom/credential-broker/blob/main/DESIGN.md">DESIGN.md</a>.</p>
+<h2 id="why-not-zshenv">Why not ~/.zshenv</h2>
+<p>My tokens used to live in <code>~/.zshenv</code>, one <code>export</code> per line. That file gets sourced into every shell, which means every agent session starts with every token I own sitting in its environment. One <code>env</code>, one <code>printenv</code> in a debug step, one stack trace that dumps the environment, and a token is in a transcript that gets uploaded somewhere. Nobody has to be malicious for that to happen.</p>
+<p>broker flips it around. Nothing is ambient: a secret only exists in the environment of the one command that needs it, for as long as that command runs, and private values get scrubbed from its output before the agent reads it.</p>
+<h2 id="how-it-works">How it works</h2>
+<pre><code class="language-mermaid">flowchart LR
+    human[&quot;Human&lt;br/&gt;(YubiKey)&quot;] --&gt;|&quot;set, import, grant, revoke&quot;| broker[&quot;broker&quot;]
+    agent[&quot;Agent&quot;] &lt;--&gt;|&quot;ls, exec&lt;br/&gt;redacted output&quot;| broker
+    broker &lt;--&gt;|&quot;env vars in&lt;br/&gt;output out&quot;| child[&quot;Child process&lt;br/&gt;gh, curl, psql...&quot;]
+    broker &lt;--&gt;|&quot;age encrypt / decrypt&quot;| vault[(&quot;Vault&lt;br/&gt;age files on disk&quot;)]
+    broker &lt;--&gt;|&quot;grants with a TTL&quot;| keyring[(&quot;Grant store&lt;br/&gt;kernel keyring or grant agent&quot;)]
+    broker --&gt;|&quot;append&quot;| log[(&quot;Audit log&quot;)]
+</code></pre>
+<p>Secret names are environment variable names (<code>GITHUB_TOKEN</code>, <code>DB_PASS</code>), and <code>exec</code> exports them under that name. Each secret can carry a one-line description so an agent can figure out which one it needs.</p>
+<h3 id="tiers">Tiers</h3>
+<p>Every secret is in one of two tiers.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th><code>private</code> (default)</th>
+<th><code>public</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>exec</code></td>
+<td>needs a live grant</td>
+<td>always works</td>
+</tr>
+<tr>
+<td><code>get</code></td>
+<td>fresh touch every time</td>
+<td>prints at once</td>
+</tr>
+<tr>
+<td>redacted from <code>exec</code> output</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>public</code> is for things that aren't really secret but are handy to keep in one place: usernames, hostnames, low-risk tokens. Everything else is <code>private</code>.</p>
+<p>Writing a private secret only needs the tier's public key, so <code>set</code> and <code>import</code> never ask for a touch. Only reading does.</p>
+<h3 id="grants">Grants</h3>
+<p>A grant is you saying &quot;agents can use these for the next two hours.&quot; One touch unwraps the private tier key in memory, broker decrypts just the named secrets, and each one goes into the kernel user keyring with a timeout. The key itself is never cached. When the timeout hits, the kernel drops the secret; there's no daemon to forget to stop.</p>
+<p>macOS and Windows have no kernel keyring, so there the first grant starts <code>broker grantd</code>, a small agent that holds grants in memory only, drops each one on a timer, answers only your user over a private unix socket, and exits once it has held nothing for 30 seconds. broker never writes a granted value to disk (a machine that swaps may), and logging out or rebooting forgets everything. On Linux every grant goes to that agent too, so agents in a sandbox can see it (see <a href="#platforms">Platforms</a>).</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    actor H as Human
+    participant B as broker
+    participant Y as YubiKey
+    participant V as Vault
+    participant K as Kernel keyring
+    H-&gt;&gt;B: broker grant GITHUB_TOKEN DB_PASS --for 2h
+    B-&gt;&gt;V: read private.key.age
+    B-&gt;&gt;Y: unwrap the private tier key
+    Y--&gt;&gt;H: blinks
+    H-&gt;&gt;Y: touch
+    Y--&gt;&gt;B: private tier key (memory only)
+    B-&gt;&gt;V: decrypt GITHUB_TOKEN and DB_PASS
+    B-&gt;&gt;K: add both, timeout 2h
+    Note over K: the kernel deletes them at expiry
+</code></pre>
+<p>The default duration is <code>1h</code> (<code>default_grant</code> in <code>~/.config/broker/config.json</code>) and the max is <code>24h</code> unless you pass <code>--force</code>. <code>broker revoke</code> drops grants early.</p>
+<p>A grant is a copy of the value, so changing the secret later (<code>broker set</code>, <code>import --overwrite</code>, <code>restore</code>, or the <code>age</code> CLI) leaves the grant holding the old one. Each grant remembers a hash of the encrypted file it came from, and <code>exec</code> checks it: once the secret has changed, <code>exec</code> refuses the grant instead of handing out the old value, <code>ls</code> shows it as <code>changed</code>, and the <code>no_grant</code> line lists it under <code>changed</code>. <code>exec --request</code> asks again, and the window marks the secret as changed and says why it's asking. There's nothing to revoke by hand.</p>
+<h3 id="exec-and-redaction">exec and redaction</h3>
+<p><code>exec</code> pulls public secrets from disk and private ones from the keyring, starts the command with them in its environment, and passes stdin, signals, and the exit status straight through. Values never go in argv and never touch disk.</p>
+<p>When the command's stdout or stderr isn't a terminal (the agent case), broker streams it through a redactor that swaps every private value for <code>[REDACTED:NAME]</code>, including values split across reads. When it is a terminal (you), output passes through untouched so interactive tools keep working.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    participant A as Agent
+    participant B as broker
+    participant K as Kernel keyring
+    participant C as Child process
+    A-&gt;&gt;B: broker exec DB_USER DB_PASS -- psql ...
+    B-&gt;&gt;K: read DB_PASS
+    K--&gt;&gt;B: value
+    B-&gt;&gt;C: start with DB_USER and DB_PASS in its env
+    C--&gt;&gt;B: stdout and stderr
+    B-&gt;&gt;B: replace private values with [REDACTED:DB_PASS]
+    B--&gt;&gt;A: redacted output and the child's exit status
+</code></pre>
+<pre><code class="language-console">$ broker exec DB_USER DB_PASS -- sh -c 'echo &quot;user=$DB_USER pass=$DB_PASS&quot;' | cat
+user=nate pass=[REDACTED:DB_PASS]
+</code></pre>
+<h3 id="copies-outside-the-vault">Copies outside the vault</h3>
+<p>Some jobs run where broker can't reach, like a NAS that runs a nightly sync with nobody at a desk to approve a grant. The secret has to be copied there, and once it is, broker no longer controls it. What broker can do is remember where the copies are, so a rotated secret doesn't leave a stale one behind. Make the copy through <code>exec</code> and say where it goes:</p>
+<pre><code class="language-console">$ broker exec --copy-to rime:/mnt/Iceberg/yard-peer/secrets.env --reason &quot;seed rime's nightly sync&quot; \
+    CLOUDFLARE_D1_TOKEN -- sh -c 'printf &quot;CLOUDFLARE_D1_TOKEN=%s\n&quot; &quot;$CLOUDFLARE_D1_TOKEN&quot; | ssh rime &quot;cat &gt; /mnt/Iceberg/yard-peer/secrets.env&quot;'
+</code></pre>
+<p>Broker doesn't copy anything itself; the command does. <code>--copy-to</code> (repeatable, any text) only records the destination in that exec's audit log line. <code>broker ls</code> lists each secret's copies with the day of the latest one, and <code>set</code>, <code>import --overwrite</code> and <code>restore</code> name them when the value changes:</p>
+<pre><code class="language-console">$ broker set CLOUDFLARE_D1_TOKEN
+stored CLOUDFLARE_D1_TOKEN in the private tier
+CLOUDFLARE_D1_TOKEN was also copied to rime:/mnt/Iceberg/yard-peer/secrets.env on 2026-12-16; update it there (broker forget-copy once it is gone)
+</code></pre>
+<p>Running the same <code>exec --copy-to</code> again updates the copy and its date. Once a copy is deleted, <code>broker forget-copy DEST [NAME...]</code> stops listing it. Copies count from the exec that handed the secrets out, whether or not the command worked, since broker can't tell if the copy landed.</p>
+<h3 id="when-theres-no-grant">When there's no grant</h3>
+<p>Agents never do auth. If a private secret isn't granted, plain <code>exec</code> refuses before running anything, exits 77, and prints one JSON line telling the agent exactly what to ask you for.</p>
+<pre><code class="language-console">$ broker exec GITHUB_TOKEN DB_PASS -- ./deploy.sh
+{&quot;error&quot;:&quot;no_grant&quot;,&quot;names&quot;:[&quot;GITHUB_TOKEN&quot;,&quot;DB_PASS&quot;],&quot;ask_human&quot;:&quot;broker grant GITHUB_TOKEN DB_PASS --for 1h&quot;}
+</code></pre>
+<p>That works when you have a terminal next to the agent's. In something like T3 you never see the agent's terminal, so <code>exec --request</code> (or <code>broker request</code> on its own) asks you in the <strong>request window</strong> instead, the one at the <a href="#credential-broker">top of this page</a>.</p>
+<p>The secrets and their descriptions come from your vault, and the process chain and directory from <code>/proc</code>. Past six secrets the list folds into one line of names, and <strong>Show all</strong> lists them in a box that scrolls on its own, so what approving takes and Deny stay on screen. Secrets that changed or are being extended keep their own rows, and a request for every private secret says so in red. The command is what that <code>exec</code> was given to run, and the yellow box is the agent's <code>--reason</code>, labeled as its word. Processes pick their own names, so a hostile one can call itself anything (see the <a href="#threat-model">threat model</a>). Invisible and bidirectional characters show as escapes like <code>\u{202e}</code>, so none of it can hide or reorder text. Before approving you can pick another duration from a fixed list, longer than the agent asked for or shorter: 5m, 15m, 1h, 2h, 6h, 12h and 24h, or your own list as <code>grant_choices</code> in <code>~/.config/broker/config.json</code> (<code>[&quot;30m&quot;, &quot;4h&quot;, &quot;8h&quot;]</code>). The agent's ask is picked unless you change it. An agent can also ask to extend a grant you already gave with <code>broker request NAME --for 8h</code>: if the grant ends sooner than that, the window tags the secret with the time it has left and approving replaces the grant. Without <code>--for</code>, or when the grant already lasts about that long, a live grant needs no window. What approving takes depends on the <a href="#unlock-strength">unlock zone</a>: touch the key on a hardware vault, type the passphrase into the window on a passphrase vault, or click Approve on a plain one. Deny, Escape, or closing the window all say no, and the agent gets <code>denied</code> and is told not to ask again. A window that crashes or can't start isn't a no: the phone can still answer, and without one the agent gets <code>no_grant</code> with what the window printed. Nobody answering within 2 minutes gets it <code>request_timeout</code>.</p>
+<pre><code class="language-mermaid">sequenceDiagram
+    actor H as Human
+    participant A as Agent
+    participant B as broker request
+    participant P as broker approve
+    participant Y as YubiKey
+    A-&gt;&gt;B: broker exec --request --reason &quot;...&quot; GITHUB_TOKEN -- ./deploy.sh
+    B-&gt;&gt;P: systemd-run --user (not the agent's child)
+    P-&gt;&gt;H: request window: names, who asked, command, reason
+    P-&gt;&gt;Y: unwrap the private tier key
+    Y--&gt;&gt;H: blinks
+    H-&gt;&gt;Y: touch
+    P-&gt;&gt;P: grant, timeout 1h
+    P--&gt;&gt;B: granted
+    B--&gt;&gt;A: deploy output (redacted) and its exit status
+</code></pre>
+<p>The approver holds the unwrapped private tier key, so nothing else may read its memory. On Linux a process can read the memory of its own descendants (<code>kernel.yama.ptrace_scope=1</code>), so <code>request</code> starts the approver through <code>systemd-run --user</code>, as a child of your service manager, and the approver marks itself non-dumpable the way ssh-agent does. On macOS the hardened runtime does that job (see <a href="#install">Install</a>), and the approver also refuses debugger attachment. On Windows the approver and grant agent lock their own process DACL, so other processes of yours can't open them to read memory; an administrator still can. That also keeps the window up if the agent's shell command times out: approve anyway and the agent's next <code>exec</code> finds the grant. One window shows at a time; a second request waits behind it, and usually finds its names granted by the time it gets a turn.</p>
+<p>If there's no desktop session or broker-dialog isn't installed, and no phone is enrolled (next section), <code>--request</code> falls back to the plain <code>no_grant</code> line above.</p>
+<h3 id="approving-from-your-phone">Approving from your phone</h3>
+<p>If you drive agents from your phone (T3 on the couch, say), the request window is on a screen you can't see. Enroll the phone and every request also shows up there, with a notification, and you approve it with a YubiKey plugged into the phone.</p>
+<pre><code class="language-sh">broker phone enroll --name pixel --origin https://broker.example.com:8443 \
+  --cert ~/.local/share/lego/certificates/broker.example.com.crt \
+  --key ~/.local/share/lego/certificates/broker.example.com.key
+</code></pre>
+<p><code>--origin</code> has to be a name your phone resolves to this machine on your network, with a real certificate for it: WebAuthn won't run on a bare IP or a self-signed cert. A LAN DNS record plus a Let's Encrypt cert through a DNS-01 challenge does it, and the name never has to resolve publicly. broker remembers the origin and cert paths, so later enrollments only need <code>--name</code>.</p>
+<p><code>enroll</code> prints a link and a QR code. Open it on the phone with the YubiKey plugged in, tap <strong>Use security key</strong>, touch the key when it blinks, and allow notifications. Then move the key back to the PC, press Enter in the terminal, and touch it there, which adds the phone's key to the vault. The phone page waits for that and says whether it worked, and a test notification follows.</p>
+<p>From then on, <code>--request</code> shows the request in the window and on the phone. broker serves the phone page from this machine only while a request or an enrollment is open. By default it listens on every interface; pass <code>--listen 192.168.1.20:8443</code> (your LAN address) to <code>enroll</code> to keep it to one. The page shows the same things the window does, and approving asks the key for one touch. Each answer names the request it's for, so a touch that comes after a request timed out never approves the next one. Whichever answers first wins, the window or the phone, and with no desktop session the phone alone is enough. On Linux, do-not-disturb keeps the window away too: while swaync or dunst has notifications paused (or mako is in a mode named <code>do-not-disturb</code>), only the phone is asked, and Signal Box still lists the request. The check runs when a request opens, so turning do-not-disturb off brings the window back from the next request on. The notification on your lock screen only says how many secrets an agent wants; the names and the command are on the page.</p>
+<p>How it works: the phone's key never signs anything. At enrollment the page makes a WebAuthn credential on the key and asks for its PRF output (FIDO2 <code>hmac-secret</code>) on a random salt. That output derives an ordinary age X25519 key, and the vault's private tier key gets wrapped to it, next to your other unlocks. Approving asks the key for the same output again, which takes a touch. The page sends it back over TLS, and broker checks it against that phone's recipient before it gets anywhere near the vault. It's the hardware zone: without the key in hand there's nothing to send. The answer is the same every time, though, so anyone who ever captures it can open the vault with it, along with any copy of the vault from before <code>broker phone rm</code>. If you think that happened, make a fresh vault and rotate the secrets. It's built for Chrome on Android. Safari handed back the wrong PRF output for USB keys as of early 2026 (<a href="https://bugs.webkit.org/show_bug.cgi?id=311099">WebKit bug 311099</a>).</p>
+<pre><code class="language-sh">broker phone ls          # enrolled phones, and whether notifications are on
+broker phone rm pixel    # rewraps the vault without that phone's key (one touch)
+</code></pre>
+<h4 id="the-android-app">The Android app</h4>
+<p>Android's WebAuthn insists on the key's FIDO2 PIN even when the page says it doesn't need one, so approving from Chrome means typing a PIN every time. broker's Android app skips that. It talks to the key itself over USB or NFC (CTAP2 <code>hmac-secret</code>, no user verification), so a touch approves, same as on the PC: the request screen waits on the key as soon as it opens, with no button to press first. Its notifications are native: the unlocked phone shows the secret names and the agent's reason, the lock screen shows a count unless you let Android show sensitive notifications there, Approve and Deny sit right on the notification, and it goes away once you answer on the desktop.</p>
+<p align="center">
+  <img src="../credential-broker/assets/artwork/phone-notification.png" alt="broker's notification on an unlocked Pixel: an agent wants GITHUB_TOKEN and DB_PASS for an hour, with its reason, the process chain that asked, a countdown, and Approve and Deny buttons" width="420">
+</p>
+<p>It needs Android 8 or newer and a YubiKey 5 the phone can reach, tapped on the back over NFC or plugged into USB-C. It's tested on a Pixel with a YubiKey 5C NFC.</p>
+<p>Notifications come through Firebase Cloud Messaging. FCM is free and needs no billing account, only a Firebase project on your Google account:</p>
+<ol>
+<li>In the <a href="https://console.firebase.google.com/">Firebase console</a>, create a project. Analytics can stay off.</li>
+<li>Add an Android app with the package name <code>com.nathanielinman.broker</code> and download its <code>google-services.json</code>.</li>
+<li>In Project settings, Service accounts, generate a new private key.</li>
+<li>On the PC, run <code>broker phone fcm KEY.json google-services.json</code>.</li>
+</ol>
+<p>broker copies the key next to its config (0600), so you can delete the download. The APK has no Firebase project built in: the app gets the project's public settings when it enrolls.</p>
+<p>Download <code>broker_*_android.apk</code> from <a href="https://github.com/Lamproom/credential-broker/releases/latest">Releases</a> on the phone and open it. Android asks once to allow installs from your browser. Every release is signed with the same key, so the next APK installs over this one and keeps the enrollment. The app and broker on the PC need to be from 2.7.0 or later together: that's when answers started naming their request. Then run <code>broker phone enroll --name phone</code> and scan the QR code from the app instead of opening the link in Chrome. The app makes its own credential on the key, which takes two touches, then you press Enter and touch the vault's key on the PC like the page flow. A credential made through Chrome gives a different answer without the PIN, so a phone enrolled through the page needs <code>broker phone rm</code> and a fresh enrollment.</p>
+<p>You can also build it yourself with <code>./gradlew assembleRelease</code> in <code>android/</code>. That APK is signed with your key (see <code>app/build.gradle.kts</code>), so switching between it and the release one means uninstalling and enrolling again.</p>
+<p>FCM doesn't encrypt to the phone the way Web Push does, so its messages only say that a request is waiting and how many secrets it wants. The app fetches the names, the command and the reason from the PC over your network.</p>
+<p>Every failure an agent can hit has a stable <code>error</code> code. The full table is in the <a href="https://github.com/Lamproom/credential-broker/blob/main/skills/broker/SKILL.md">agent skill</a>.</p>
+<h2 id="install">Install</h2>
+<p>Linux, macOS, or Windows (see <a href="#platforms">Platforms</a>). The stock <code>age</code> CLI is optional but worth having for <a href="#recovering-without-broker">recovery</a>.</p>
+<p>Download the archive for your platform (<code>linux_amd64</code>, <code>windows_amd64</code>, or Android APK) from <a href="https://github.com/Lamproom/credential-broker/releases/latest">Releases</a> and put <code>broker</code> and <code>broker-dialog</code> together on your <code>PATH</code> (<code>~/.local/bin</code> works). The Linux archive also has <code>broker-board</code>, the <a href="#signal-box">Signal Box</a> panel; it goes beside them too, and needs GTK 4, WebKitGTK 6 and gtk4-layer-shell (Debian 13, Ubuntu 25.04, or newer). <code>SHA256SUMS</code> has the checksums. The Linux builds need GTK 3 and WebKitGTK 4.1 installed. macOS and <code>aarch64</code> Linux build from source with Go:</p>
+<pre><code class="language-sh">git clone https://github.com/Lamproom/credential-broker
+cd credential-broker
+go build -o ~/.local/bin/broker .
+(cd broker-dialog &amp;&amp; go build -o ~/.local/bin/broker-dialog .)
+(cd broker-board &amp;&amp; go build -o ~/.local/bin/broker-board .)   # optional: Signal Box, Linux only
+</code></pre>
+<p><code>broker-dialog</code> is the request window. It's a separate program so broker itself stays pure Go with nothing to link, and it goes next to <code>broker</code>. On Windows the commands differ a little; see below.</p>
+<h3 id="linux">Linux</h3>
+<p>The window needs GTK 3 and WebKitGTK 4.1, and a YubiKey needs <a href="https://github.com/str4d/age-plugin-yubikey">age-plugin-yubikey</a>, <code>pcscd</code>, and <code>ykman</code> to set it up:</p>
+<pre><code class="language-sh">sudo pacman -S age gtk3 webkit2gtk-4.1 pcsclite ccid age-plugin-yubikey yubikey-manager
+sudo systemctl enable --now pcscd.socket
+sudo pacman -S gtk4-layer-shell webkitgtk-6.0   # only for Signal Box
+# Debian/Ubuntu: libgtk-3-dev libwebkit2gtk-4.1-dev pcscd yubikey-manager, then cargo install age-plugin-yubikey
+# (and libgtk4-layer-shell-dev libwebkitgtk-6.0-dev for Signal Box, Debian 13 or Ubuntu 25.04 and newer)
+</code></pre>
+<p>On Arch, <code>lamproom-credential-broker-bin</code> packages the release build (all three binaries, with the YubiKey tools and Signal Box's <code>gtk4-layer-shell</code> and <code>webkitgtk-6.0</code> as optional dependencies). Add <a href="https://github.com/Lamproom/pkgbuilds#install">Lamproom/pkgbuilds</a> to your paru config once, then:</p>
+<pre><code class="language-sh">paru -Sy --pkgbuilds &amp;&amp; paru -S lamproom-credential-broker-bin
+</code></pre>
+<p>The window has a fixed size, which Hyprland and most tiling compositors already float. Its Wayland app id is <code>broker</code> if you want a rule anyway (<code>windowrulev2 = float, class:^(broker)$</code>).</p>
+<h3 id="macos">macOS</h3>
+<p>The window uses the system's WebKit, so there's nothing to install for it. For Touch ID, get <a href="https://github.com/remko/age-plugin-se">age-plugin-se</a>, which keeps the key in the Mac's Secure Enclave. A YubiKey works too, with no <code>pcscd</code> needed:</p>
+<pre><code class="language-sh">brew install age age-plugin-se          # and age-plugin-yubikey ykman for a YubiKey
+codesign --force --sign - --options runtime ~/.local/bin/broker ~/.local/bin/broker-dialog
+</code></pre>
+<p>The <code>codesign</code> line matters. It turns on the hardened runtime, under which no other process of yours can attach to broker or read its memory, and that's what protects the approver and the grant agent while they hold secrets. Sign again after every build.</p>
+<h3 id="windows">Windows</h3>
+<p>The window uses WebView2, which ships with Windows 11 and current Windows 10, so there's nothing to install for it. Build <code>broker-dialog</code> as a GUI program so it never opens a console, and put both next to each other on your <code>PATH</code>:</p>
+<pre><code class="language-powershell">winget install GoLang.Go FiloSottile.age
+mkdir $env:USERPROFILE\.local\bin -Force
+go build -o $env:USERPROFILE\.local\bin\broker.exe .
+cd broker-dialog; go build -ldflags &quot;-H=windowsgui&quot; -o $env:USERPROFILE\.local\bin\broker-dialog.exe .
+</code></pre>
+<p>For a YubiKey, put the Windows build of <a href="https://github.com/str4d/age-plugin-yubikey/releases">age-plugin-yubikey</a> on your <code>PATH</code>; Windows has its smart card service built in. There's no Touch ID equivalent among age plugins on Windows, so the zones there are YubiKey, passphrase, and plain.</p>
+<h3 id="agent-skill">Agent skill</h3>
+<p>The repo ships a skill at <a href="https://github.com/Lamproom/credential-broker/blob/main/skills/broker/SKILL.md">skills/broker/SKILL.md</a> that triggers on any task needing a token or credential. It tells the agent to find secrets with <code>broker ls --json</code>, run commands with <code>broker exec</code>, stop on exit 77 and hand you the <code>ask_human</code> command verbatim, and treat <code>[REDACTED:NAME]</code> as expected. Symlink it so it tracks the repo:</p>
+<pre><code class="language-sh">mkdir -p ~/.claude/skills
+ln -s &quot;$PWD/skills/broker&quot; ~/.claude/skills/broker   # from the repo root
+</code></pre>
+<h2 id="unlock-strength">Unlock strength</h2>
+<p>The private tier key is wrapped to one or more <strong>unlock identities</strong>, and those decide how safe the vault really is. broker sorts them into three zones and prints the vault's zone at <code>init</code> and <code>restore</code>. Any one unlock opens the private tier, so a vault is only as strong as its weakest unlock.</p>
+<pre><code class="language-mermaid">quadrantChart
+    title Unlock zones
+    x-axis Easy --&gt; Annoying
+    y-axis Unprotected --&gt; Protected
+    quadrant-1 Safe but slow
+    quadrant-2 Use this
+    quadrant-3 Tests only
+    quadrant-4 Worst of both
+    Hardware: [0.2, 0.9]
+    Passphrase: [0.75, 0.6]
+    Plain: [0.12, 0.08]
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>hardware</th>
+<th>passphrase</th>
+<th>plain</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>unlock identity</td>
+<td>YubiKey 5 over PIV (<code>age-plugin-yubikey</code>), Touch ID (<code>age-plugin-se</code>), or a security key on an <a href="#approving-from-your-phone">enrolled phone</a></td>
+<td>identity file encrypted with <code>age -p</code></td>
+<td><code>AGE-SECRET-KEY</code> file</td>
+</tr>
+<tr>
+<td>each grant costs</td>
+<td>a touch or a fingerprint</td>
+<td>typing the passphrase</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>on disk</td>
+<td>a stub that's useless without the key</td>
+<td>scrypt-encrypted key</td>
+<td>a key anything running as you can read</td>
+</tr>
+<tr>
+<td>agent fakes a terminal and runs <code>grant</code></td>
+<td>blocked, nobody touched</td>
+<td>blocked, it doesn't know the passphrase</td>
+<td>works</td>
+</tr>
+<tr>
+<td>the human secret leaks</td>
+<td>a PIN alone opens nothing</td>
+<td>anyone can unlock, forever</td>
+<td>n/a</td>
+</tr>
+</tbody>
+</table></div>
+<p>Hardware is the only zone where the key can't leave the device, so it's the only one where a leaked PIN isn't enough. A passphrase is the stop-gap for a machine without a YubiKey. It holds up at rest if it's long (let <code>age -p</code> generate one), but once it leaks it's done. Plain is for tests.</p>
+<p>Two things look like they belong in between and don't. A U2F-only key (older Titan keys: <code>fido2-token -I</code> shows <code>nocbor</code>) can't derive a key, so it could only be a check inside broker, and anything that reads the vault files directly walks right around a check. A touch on top of a passphrase sounds stronger but isn't, because the passphrase alone still decrypts the file. broker offers neither.</p>
+<h2 id="setup">Setup</h2>
+<p>Pick a zone, make the identity file, and point <code>init</code> at it.</p>
+<p><strong>Hardware.</strong> A new YubiKey comes with the factory PIN (<code>123456</code>), PUK, and management key, so change all three first. The management key has to be TDES: keys on firmware 5.7 and newer ship with AES, which age-plugin-yubikey 0.5 can't use yet (<a href="https://github.com/str4d/age-plugin-yubikey/issues/92">#92</a>), and the plugin's interactive setup dies with an error after the PIN step.</p>
+<pre><code class="language-sh">ykman piv access change-pin
+ykman piv access change-puk
+ykman piv access change-management-key -a TDES --generate --protect
+mkdir -p ~/.config/broker
+age-plugin-yubikey --generate --name broker --touch-policy always --pin-policy never \
+  &gt; ~/.config/broker/yubikey-identity.txt
+broker init --identity ~/.config/broker/yubikey-identity.txt
+</code></pre>
+<p><code>--protect</code> keeps the new management key on the YubiKey behind your PIN, so you never have to handle it. Touch policy <code>always</code> is the point of the whole zone: every unlock needs a finger on the key, and nothing running on the machine can fake that (<code>cached</code> gives 15 seconds of grace).</p>
+<p>The PIN policy is a real choice. <code>once</code> means once per smart card session, and every request window is a new session, so you type the PIN <em>and</em> touch the key on every approval. The PIN only helps if someone gets the YubiKey and your vault files together, like a stolen laptop with the key still plugged in. Against software on the machine the touch already does the job, and a fake window can ask for a PIN as easily as the real one. I run <code>never</code> on a desktop. Both policies are fixed when the key is made, so changing your mind later means a new identity and <a href="#switching-unlocks">switching unlocks</a>.</p>
+<p>That file is a stub that points at the hardware, not a key. Got a spare YubiKey? Repeat <code>--identity</code> for each one and either can unlock the vault.</p>
+<p>On a Mac, Touch ID is the same zone with no extra hardware. <code>any-biometry</code> means a fingerprint and nothing else, so it needs one enrolled in Touch ID first; without one, keygen fails with &quot;Authentication failure&quot;. The plugin's default, <code>any-biometry-or-passcode</code>, also accepts your login password.</p>
+<pre><code class="language-sh">mkdir -p ~/.config/broker
+age-plugin-se keygen --access-control any-biometry -o ~/.config/broker/touchid-identity.txt
+broker init --identity ~/.config/broker/touchid-identity.txt
+</code></pre>
+<p>The key never leaves that Mac's Secure Enclave, so a vault wrapped only to it can't move to another machine. Keep a <a href="#backup-and-restore">backup</a>, or add a YubiKey as a second <code>--identity</code>.</p>
+<p><strong>Passphrase.</strong> Press Enter at age's prompt and it generates a 10 word passphrase for you. Write it down.</p>
+<pre><code class="language-sh">mkdir -p ~/.config/broker
+age-keygen | age -p -o ~/.config/broker/passphrase-identity.age
+broker init --identity ~/.config/broker/passphrase-identity.age
+</code></pre>
+<p><code>init</code> asks for the passphrase once to read the identity, then <code>grant</code>, a private <code>get</code>, and <code>backup</code> ask every time. Keep the file: the passphrase opens nothing without it. You can add it next to a YubiKey as a spare (broker tries the hardware first and only asks for the passphrase when that fails), but remember that drops the whole vault to the passphrase zone.</p>
+<p><strong>Plain.</strong> A plain <code>age-keygen</code> key with <code>--insecure-plain-identity</code>. This is what the tests use.</p>
+<p>Then store things. <code>set</code> reads the value from a hidden prompt (or stdin with <code>--stdin</code>), and new secrets are private:</p>
+<pre><code class="language-sh">broker set GITHUB_TOKEN --desc &quot;GitHub API, repo scope&quot;
+broker set DB_USER --public --desc &quot;Postgres user for the dev db&quot;
+broker ls
+</code></pre>
+<p>The prompt takes one line of up to 4095 bytes (1023 on macOS), which is all a terminal passes on, and refuses anything longer. Keys and other multi-line values go in on stdin: <code>broker set DEPLOY_KEY --stdin &lt; key.pem</code>.</p>
+<pre><code>NAME          TIER     GRANT  DESCRIPTION
+DB_USER       public   -      Postgres user for the dev db
+GITHUB_TOKEN  private  -      GitHub API, repo scope
+</code></pre>
+<h2 id="moving-off-zshenv">Moving off ~/.zshenv</h2>
+<p><code>import</code> reads <code>export NAME=value</code> and <code>NAME=value</code> lines, stores them, and tells you which lines are now safe to delete. It never prints values and never edits the file. Anything the shell would have to work out (<code>$VAR</code>, <code>$(cmd)</code>, <code>~</code>) is skipped and reported, and so is anything still referenced by a line that stays behind. Start with a dry run:</p>
+<pre><code class="language-console">$ broker import ~/.zshenv --dry-run
+would import (3):
+  GITHUB_TOKEN    private  line 3
+  OPENAI_API_KEY  private  line 4
+  DB_HOST         private  line 5
+skipped (2):
+  line 2  PATH    variable reference
+  line 6  DB_URL  variable reference
+kept, still used in /home/nate/.zshenv (1):
+  line 5  DB_HOST  used on line 6
+after import, safe to delete from /home/nate/.zshenv: lines 3-4
+</code></pre>
+<p>Then for real, then delete the listed lines yourself and open a new shell:</p>
+<pre><code class="language-sh">broker import ~/.zshenv
+cp ~/.zshenv ~/.zshenv.bak &amp;&amp; sed -i '3,4d' ~/.zshenv
+</code></pre>
+<p>Everything imports as private unless you pass <code>--public</code>. To move a low-risk value to the public tier afterwards, set it again with <code>broker set DB_HOST --public</code> (it asks for the value). <code>--overwrite</code> replaces names already in the vault.</p>
+<h2 id="backup-and-restore">Backup and restore</h2>
+<p>The vault is wrapped to your YubiKey, so losing the key loses the vault. <code>backup</code> writes the whole thing (with the private tier key unwrapped, one touch) into a single file encrypted with a passphrase alone:</p>
+<pre><code class="language-sh">broker backup -o ~/broker.backup --generate-passphrase
+</code></pre>
+<p><code>--generate-passphrase</code> prints 7 diceware words (about 90 bits) on stderr; write them down somewhere offline. Without it you type your own. The file is safe to keep anywhere (git, a NAS, R2), but its only protection is that passphrase and offline guessing has no rate limit.</p>
+<p><code>restore</code> rebuilds the vault and wraps it to your YubiKey again, either the identities stored in the backup (same YubiKey, new machine) or new ones with <code>--identity</code>. It refuses to replace an existing vault without <code>--force</code>, and it never leaves you with half a vault.</p>
+<pre><code class="language-sh">broker restore ~/broker.backup
+broker restore ~/broker.backup --identity ~/.config/broker/new-yubikey.txt --force
+</code></pre>
+<pre><code class="language-mermaid">flowchart LR
+    vault[(&quot;Vault&lt;br/&gt;wrapped to YubiKey&quot;)] --&gt;|&quot;broker backup (touch)&quot;| file[&quot;broker.backup&lt;br/&gt;age, passphrase only&quot;]
+    file --&gt;|&quot;broker restore + passphrase&quot;| newvault[(&quot;Vault on any machine&lt;br/&gt;wrapped to your YubiKey&quot;)]
+    file --&gt;|&quot;age -d and tar, no broker&quot;| plain[&quot;Plain files&lt;br/&gt;private.key + secrets&quot;]
+</code></pre>
+<h3 id="switching-unlocks">Switching unlocks</h3>
+<p>The same two commands move a vault you already have to new unlocks: passphrase to YubiKey, an old YubiKey to a new one, or one PIN policy to another. Make the new identity first (see <a href="#setup">Setup</a>), then:</p>
+<pre><code class="language-sh">broker backup -o ~/broker.backup --generate-passphrase    # unlocks with what you have today
+broker restore ~/broker.backup --identity ~/.config/broker/yubikey-identity.txt --force
+</code></pre>
+<p>Those two prompts want different secrets. <code>backup</code> asks for whatever unlocks the vault now (the old passphrase, or a touch). <code>restore</code> asks for the 7 words <code>backup</code> just printed, in lowercase (it shrugs off stray or doubled spaces between them; stock <code>age</code> won't). <code>age -d ~/broker.backup &gt; /dev/null &amp;&amp; echo ok</code> checks the words without going near the vault. Every backup prints new words, so only the latest set opens the file.</p>
+<p>The secrets and tier keys stay the same; only the wrapping on the private tier key changes. <code>restore</code> drops live grants, so agents will ask again once.</p>
+<p>Then clean up the old unlock. An old passphrase identity opens nothing in the new vault but still opens any copy of the old one, so delete it along with those copies. A replaced YubiKey identity is still sitting in its slot: <code>age-plugin-yubikey --list</code> numbers slots 1 to 20, which are the YubiKey's retired slots <code>82</code> to <code>95</code> in hex, so age's slot 1 goes with</p>
+<pre><code class="language-sh">ykman piv keys delete 82
+ykman piv certificates delete 82
+</code></pre>
+<h3 id="recovering-without-broker">Recovering without broker</h3>
+<p>A backup is an age file holding a tar laid out like the vault directory, so the stock tools get everything back even if this project disappears:</p>
+<pre><code class="language-sh">mkdir restored
+age -d ~/broker.backup | tar -x -C restored      # asks for the passphrase
+age -d -i restored/data/private.key restored/data/secrets/private/GITHUB_TOKEN.age
+age -d -i restored/data/public.key  restored/data/secrets/public/DB_USER.age
+cat restored/data/secrets/private/GITHUB_TOKEN.json   # description and dates
+rm -rf restored                                   # it's all plaintext keys, clean up
+</code></pre>
+<h2 id="the-audit-log">The audit log</h2>
+<p>Every command except <code>ls</code> and <code>log</code> appends a line to <code>~/.local/state/broker/log.jsonl</code>, failures included, with the process chain that ran it. A denied <code>no_grant</code> is usually the most interesting line in there: it tells you which agent wanted what.</p>
+<pre><code class="language-console">$ broker log --since 24h --name DB_PASS
+TIME                 ACTION  RESULT    TIER     NAMES                 DETAIL       FROM
+2026-10-21 21:48:45  set     ok        private  DB_PASS               -            zsh &lt; alacritty &lt; systemd
+2026-10-21 21:48:45  exec    no_grant  private  GITHUB_TOKEN,DB_PASS  ./deploy.sh  bash &lt; claude &lt; zsh &lt; alacritty &lt; systemd
+2026-10-21 21:48:45  grant   ok        private  GITHUB_TOKEN,DB_PASS  for 2h       zsh &lt; alacritty &lt; systemd
+2026-10-21 21:48:45  exec    ok        private  GITHUB_TOKEN,DB_PASS  ./deploy.sh  bash &lt; claude &lt; zsh &lt; alacritty &lt; systemd
+2026-10-21 21:51:02  exit    ok        private  GITHUB_TOKEN,DB_PASS  ./deploy.sh after 2m17s  bash &lt; claude &lt; zsh &lt; alacritty &lt; systemd
+</code></pre>
+<p>Each <code>exec</code> that got its secrets is followed by an <code>exit</code> when the command finishes, with its exit status (<code>exit 3</code> when it failed) and how long it ran. An <code>exec</code> with no <code>exit</code> is marked <code>(running)</code> while its broker is alive; otherwise broker was killed under it. Grants run out with nothing running to log it, so the table adds an <code>expire</code> row for each one from its grant's time and duration (unless a revoke or a new grant got there first). <code>--json</code> has only what was written.</p>
+<p><code>--json</code> prints the raw lines. Values are never logged.</p>
+<h2 id="signal-box">Signal Box</h2>
+<p align="center">
+  <img src="../credential-broker/assets/artwork/signal-box.png" width="760" alt="Two Signal Box panels. Live: seven secrets in three grants, each with a ring showing its time left (JIRA_API_TOKEN 12 minutes, CLOUDFLARE_API_TOKEN 41 minutes, a homelab bundle of five secrets 6 hours), who asked, where, their reason, a sparkline of runs, and Revoke and +1h buttons. Asks: claude waiting on SENTRY_AUTH_TOKEN with a countdown and its unverified reason, and a missed CLOUDFLARE_API_TOKEN request with Grant now and Dismiss.">
+</p>
+<p>broker tells you everything, but only if you ask it in a terminal. After my first 18 days of real use the log said agents had asked 338 times and 97 of those asks timed out because nobody was looking, mostly at lunch and dinner. After a miss, the approval that finally came took a median of 2h 35m. Over the same stretch I revoked a grant three times, not because nothing needed revoking but because I never knew what was out. So I built <strong>Signal Box</strong>: a lamp in waybar and a panel that springs out of it.</p>
+<p>The lamp is one glyph. Gray means nothing is granted. A pie that drains means something is live, and the pie is the soonest grant's time left; the number beside it is how many secrets are live. A key means an agent is asking right now, or that an ask went unanswered and is waiting for you. The tooltip says the same thing in words. The module's CSS class is the lamp's state, so you can color it in waybar's own stylesheet:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Class</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>quiet</code></td>
+<td>Nothing is granted.</td>
+</tr>
+<tr>
+<td><code>live</code></td>
+<td>Something is granted.</td>
+</tr>
+<tr>
+<td><code>ending</code></td>
+<td>A grant an agent used in the last ten minutes ends within five.</td>
+</tr>
+<tr>
+<td><code>night</code></td>
+<td>Something is still granted after <code>lock.night_after</code>.</td>
+</tr>
+<tr>
+<td><code>open</code></td>
+<td>An <code>alarm</code> bundle is live: the vault is wide open (below).</td>
+</tr>
+<tr>
+<td><code>asking</code></td>
+<td>A request window is open.</td>
+</tr>
+<tr>
+<td><code>missed</code></td>
+<td>A request timed out and you haven't granted or dismissed it.</td>
+</tr>
+<tr>
+<td><code>locked</code></td>
+<td>The screen lock revoked everything (with <code>lock.on_screen_lock = &quot;revoke&quot;</code>).</td>
+</tr>
+</tbody>
+</table></div>
+<p>Click it and the panel opens out of the icon, on whichever edge and monitor your bar is on. On Hyprland it asks the compositor where the click was. Elsewhere it opens centered. A click anywhere outside it closes it: on Hyprland 0.55 or newer that click, on any monitor, still lands where you aimed it, and your next key goes there. On other compositors it's spent on closing the panel. It has four tabs:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Tab</th>
+<th>What it answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Live</strong></td>
+<td>What can agents use this minute? One row per grant, not per secret, with a ring for its time left, who asked, from where and why, and how often it has been used since. <code>r</code> revokes the selected grant, <code>R</code> revokes everything, <code>e</code> extends it by an hour.</td>
+</tr>
+<tr>
+<td><strong>Asks</strong></td>
+<td>What am I missing? The open request, as the request window shows it, and every request that timed out in the last day. <strong>Grant now</strong> asks for the same secrets for the same time, so the agent's next <code>exec</code> finds the grant instead of asking again.</td>
+</tr>
+<tr>
+<td><strong>Register</strong></td>
+<td>What did they do with it? The last 24 hours on a strip, and the log folded into episodes: one line for an agent's runs with the same secrets in the same directory, with the count, the failures and why. <code>/</code> filters.</td>
+</tr>
+<tr>
+<td><strong>Vault</strong></td>
+<td>What's rotting? Every secret with its use over 30 days, and flags: unused for weeks, no description (agents pick secrets by description), a public secret named like a password, a value older than <code>vault.rotate_after</code>, and secrets you approve so often they want a bundle.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Taking access away is free: revoke needs no touch, and the panel does it on the spot. Anything that grants (Grant now, +1h, a bundle) goes through <code>broker request</code>, so the panel closes and the request window or your phone asks for the touch exactly as it would for an agent. The panel never holds a secret's value or the private tier key. It reads what broker already exposes without one: names, tiers and grant expiry, the audit log, and a small file each open request writes to <code>$XDG_RUNTIME_DIR/broker/asks/</code>.</p>
+<p>It needs <code>broker-board</code> beside <code>broker</code>, with GTK 4, WebKitGTK 6 and <code>gtk4-layer-shell</code>. Add the module to waybar:</p>
+<pre><code class="language-jsonc">&quot;custom/broker&quot;: {
+  &quot;exec&quot;: &quot;/usr/bin/broker bar&quot;,
+  &quot;return-type&quot;: &quot;json&quot;,
+  &quot;on-click&quot;: &quot;/usr/bin/broker board&quot;,
+  &quot;on-click-right&quot;: &quot;/usr/bin/broker board --tab asks&quot;,
+  &quot;on-click-middle&quot;: &quot;/usr/bin/broker revoke --all&quot;
+}
+</code></pre>
+<p>Use full paths (<code>~/.local/bin/broker</code> for a build from source): a waybar started by systemd usually doesn't have <code>~/.local/bin</code> on its <code>PATH</code>. The default glyphs are Nerd Font icons; set <code>bar.glyphs = &quot;unicode&quot;</code> if your bar font doesn't have them. <code>broker board --json</code> prints everything the panel shows, for scripts.</p>
+<p>The panel wears the look every <a href="https://github.com/Lamproom/bar-anchor">bar-anchor</a> drawer shares (its colors, shapes and opening), and takes their font from <code>window.drawer</code> in <code>~/.config/bar-anchor/style.css</code>, so it matches Switchyard, Roundhouse and the rest rather than the bar. <code>~/.config/broker/board.css</code> goes on top of that. Everything else lives in <code>~/.config/broker/board.toml</code>, and an empty or missing file is a working setup:</p>
+<pre><code class="language-toml">[bar]
+glyphs = &quot;nerd&quot;              # nerd | unicode
+count = true                 # the number of live secrets after the glyph
+
+[board]
+namespace = &quot;waybar&quot;         # the bar's layer-shell namespace, which tells the edge
+linger = &quot;10m&quot;               # how long the hidden panel stays loaded
+
+[asks]
+keep_missed = &quot;24h&quot;
+
+[lock]
+on_screen_lock = &quot;keep&quot;      # keep | revoke: drop every grant when hyprlock starts
+lockers = [&quot;hyprlock&quot;, &quot;swaylock&quot;, &quot;gtklock&quot;, &quot;waylock&quot;, &quot;i3lock&quot;, &quot;slock&quot;]  # the lockers watched for
+night_after = &quot;01:00&quot;        # the lamp goes amber if anything is live after this
+night_until = &quot;06:00&quot;
+
+[expiry]
+warn_before = &quot;5m&quot;
+only_if_in_use = true        # only for grants an agent used in the last ten minutes
+
+[vault]
+stale_after = &quot;14d&quot;
+rotate_after = &quot;180d&quot;
+
+[[bundle]]                   # secrets granted together with one touch
+name = &quot;homelab&quot;
+secrets = [&quot;SONARR_API_KEY&quot;, &quot;RADARR_API_KEY&quot;, &quot;PROWLARR_API_KEY&quot;, &quot;SABNZBD_API_KEY&quot;, &quot;TRUENAS_API_KEY&quot;]
+for = &quot;9h&quot;
+key = &quot;h&quot;                    # press h on the Live tab
+
+[[bundle]]
+name = &quot;cloudflare&quot;
+secrets = [&quot;CLOUDFLARE_*&quot;]
+for = &quot;2h&quot;
+
+[[bundle]]                   # break glass: every private secret, one touch
+name = &quot;open&quot;
+secrets = [&quot;*&quot;]
+for = &quot;1h&quot;
+key = &quot;o&quot;
+alarm = true                 # the lamp goes red while it's live
+</code></pre>
+<p>An older <code>board.toml</code> may still have a <code>[theme]</code> table (<code>from</code>, <code>waybar_css</code>): it still loads, and is ignored.</p>
+<p>A bundle counts only private secrets, since public ones never need a grant.</p>
+<p><strong>Wide open.</strong> When agents have to move fast across everything (an incident, say), an <code>alarm</code> bundle of <code>*</code> grants the whole vault with one touch, and no agent has to ask again until it ends. While more than half of an alarm bundle is live, the lamp shows an open lock with class <code>open</code>, the panel's chip turns red, and the tooltip says when the window closes. Nothing about it is a mode: it's a grant like any other, so it ends on its own, and <code>R</code> in the panel or <code>broker revoke --all</code> (middle-click on the lamp, with the waybar module above) closes it at once without a touch. Secrets added while it's open aren't in it. Give it a short <code>for</code>: while it's live, anything running as you can read every private secret.</p>
+<p>Opening any drawer in the bar closes whichever one was open, Signal Box included: every app keeps to <a href="https://github.com/Lamproom/bar-anchor">bar-anchor</a>'s one-drawer rule, which Signal Box speaks from Go.</p>
+<p>Signal Box runs on Linux with Wayland for now. A macOS menu bar extra and a Windows tray flyout are planned; <code>broker board --json</code> works everywhere today.</p>
+<h2 id="threat-model">Threat model</h2>
+<p>broker is built against <strong>accidental leaks</strong>: tokens ending up in transcripts, logs, committed files, CI output, or a shell environment every process inherits. Against that it does well. Secrets aren't ambient, agents only ever hold the output of a command, private values are redacted from that output, grants expire on their own, and the log shows who asked.</p>
+<p>It does not protect against:</p>
+<ul>
+<li><strong>A hostile agent holding a live grant.</strong> Any process running as your user can read a granted secret from the keyring, or run <code>exec</code> and send the value somewhere instead of printing it. Grants are short for a reason.</li>
+<li><strong>Files the child writes.</strong> Redaction covers the child's stdout and stderr only. If the command writes the token to a file, it's in the file.</li>
+<li><strong>Transformed values.</strong> The redactor matches exact bytes. A value that comes out base64'd, URL-encoded, or wrapped across two lines isn't caught. Values shorter than 6 bytes aren't redacted at all.</li>
+<li><strong>A plain vault.</strong> broker refuses human commands without a terminal, but <code>script</code> fakes one in a single line, so on a plain vault an agent can grant itself anything. The touch or the passphrase is what proves a human was there.</li>
+<li><strong>A leaked passphrase.</strong> In the passphrase zone it's all it takes, from any machine that has the identity file.</li>
+<li><strong>A fake request window.</strong> A hostile agent can draw its own look-alike window. On a passphrase vault that phishes the passphrase. On a hardware vault there's nothing to type, but if the agent starts its own unlock at the same moment, your touch completes that unlock instead of the one you think you're approving. Whoever gets that touch gets the private tier key, which opens every private secret from then on, not just the ones asked for.</li>
+<li><strong>Someone holding the phone page's TLS key.</strong> The page's certificate key is a file your user can read. Something running as you that grabs it, and the page's port while broker isn't listening, can serve its own page, and the touch you give it hands over the phone's unlock key. That's the fake window again, on another screen. Other devices on your network can't do this: they don't have the key, and every API call needs the token only your phone holds.</li>
+<li><strong>A forged requester.</strong> Something running as you can give its processes any name, run another agent's command line, or point broker at a log directory of its own. The window and the log tell you what cooperating agents did. They aren't proof against a hostile one.</li>
+<li><strong>Agents with a terminal.</strong> Output to a terminal isn't redacted, so an agent harness that gives its commands a pseudo-terminal sees raw values.</li>
+<li><strong>Public secrets.</strong> They're not redacted, by design. Don't put anything in <code>public</code> you'd mind seeing in a transcript.</li>
+<li><strong>Root, or anything that already owns your user.</strong> It can read process memory, the keyring, and your terminal.</li>
+<li><strong>An unsigned broker on macOS.</strong> Without the hardened runtime, a debugger running as you can read the approver's or grant agent's memory. Run the <code>codesign</code> line from <a href="#install">Install</a>.</li>
+<li><strong>A weak backup passphrase.</strong> Use the generated one.</li>
+<li><strong>A lying Signal Box.</strong> The lamp and the panel show what broker writes down: grants, the log, and the open request files. Something running as you can write those too, or answer on the panel's socket, and make the lamp say whatever it likes. It can't grant anything that way, since every grant still takes your touch, but treat the lamp as a view, not as proof.</li>
+</ul>
+<h2 id="platforms">Platforms</h2>
+<p>v2 runs on Linux, macOS, and Windows 10 (1803 or later, for AF_UNIX sockets) and 11. The phone app runs on Android 8 or newer; the phone page needs Chrome on Android (see <a href="#approving-from-your-phone">Approving from your phone</a>).</p>
+<p>On Linux, grants are kernel keyring entries. The user keyring is per uid, so a grant made in your terminal is visible to agents in other sessions. It's also per <strong>user namespace</strong>, though: anything running under bubblewrap or flatpak (and agent sandboxes built on them) gets its own empty user keyring.</p>
+<p>That's why every Linux grant also goes to <code>broker grantd</code>, the same in-memory agent macOS and Windows use, and why <code>exec</code> in a sandbox falls back to it when the keyring there has nothing. Outside a sandbox broker only reads the keyring, so nothing a sandbox puts in the agent reaches a command on the host. Share the directory read-only: connecting to the socket still works. A sandbox sees your grants as long as it shares broker's runtime directory (<code>$XDG_RUNTIME_DIR/broker</code>) and lets programs connect to a unix socket:</p>
+<pre><code class="language-console">$ broker grant GITHUB_TOKEN --for 1h
+$ bwrap --dev-bind / / broker exec GITHUB_TOKEN -- gh auth status    # works
+$ bwrap --dev-bind / / --tmpfs /run/user/1000/broker broker exec GITHUB_TOKEN -- true
+{&quot;error&quot;:&quot;no_grant&quot;,&quot;names&quot;:[&quot;GITHUB_TOKEN&quot;],&quot;ask_human&quot;:&quot;broker grant GITHUB_TOKEN --for 1h&quot;}
+</code></pre>
+<p>If your sandbox hides that directory or blocks unix sockets, either share it in the sandbox's config or let <code>broker exec</code> run unsandboxed. The second one gives up the sandbox for that command: <code>broker exec</code> runs whatever it's handed, so allow it command by command, not as a blanket rule. The skill tells agents to recognize this and ask.</p>
+<p>On macOS and Windows, grants live only in the grant agent described under <a href="#grants">Grants</a>, and a request window only opens from the desktop login session: an agent running over SSH (or as a Windows service) gets the plain <code>no_grant</code> and a terminal command instead. Windows can't show the requesting process's directory, so its window leaves that line out. <code>exec</code> on Windows has no signals to forward; Ctrl+C reaches the command directly, as it reaches everything on the console.</p>
+<h2 id="commands">Commands</h2>
+<p>Grouped as in <code>broker --help</code>. Every command takes <code>--help</code> for the details.</p>
+<h3 id="human-commands">Human commands</h3>
+<pre><code class="language-sh">broker backup -o FILE                     # Write a passphrase-encrypted copy of the vault
+              [--generate-passphrase] [--include-log]
+broker bar [--once]                       # Signal Box's lamp for waybar, one JSON line per change
+broker board [--tab TAB] [--center]       # Open or close the Signal Box panel at the bar icon
+             [--json]
+broker forget-copy DEST [NAME...]         # Stop listing a copy that exec --copy-to recorded
+broker get NAME                           # Print a secret (private needs a fresh touch)
+broker grant NAME... | --all              # Let exec use private secrets for a while (one touch)
+             [--for DUR] [--force]
+broker import FILE [--public]             # Move NAME=value lines from a shell env file into the vault
+             [--overwrite] [--dry-run]
+broker init --identity FILE...            # Create the vault, wrapped to one or more unlock identities
+            [--insecure-plain-identity]
+broker log [--since DUR] [--name NAME]    # Show the audit log
+           [--json]
+broker phone enroll [--name NAME]         # Approve requests from a phone, with a key plugged into it
+             [--origin URL --cert FILE --key FILE] [--listen ADDR]
+broker phone fcm KEY GOOGLE_SERVICES     # Set up the Android app's notifications (Firebase)
+broker phone ls                           # List enrolled phones
+broker phone rm NAME                      # Remove a phone's unlock (one touch)
+broker restore FILE [--identity FILE...]  # Rebuild the vault from a backup
+               [--insecure-plain-identity] [--force]
+broker revoke NAME... | --all             # Drop grants before they expire
+broker rm NAME                            # Delete a secret
+broker set NAME [--public|--private]      # Store a secret from a hidden prompt or stdin
+           [--desc TEXT] [--stdin]
+</code></pre>
+<h3 id="agent-commands-never-prompt-in-the-terminal">Agent commands (never prompt in the terminal)</h3>
+<pre><code class="language-sh">broker exec NAME... -- CMD [ARGS...]      # Run CMD with secrets in its environment, redacting its output
+            [--request [--reason TEXT]]   #   asking for missing grants in the request window first
+            [--copy-to DEST]...           #   recording that CMD copies them to DEST
+broker ls [--json]                        # List secrets, tiers, descriptions, grants, and copies (never values)
+broker request NAME... [--for DUR]        # Ask for grants in the request window and wait for an answer
+               [--reason TEXT] [--timeout DUR]
+</code></pre>
+<p>If an agent runs something that needs a prompt or a touch (<code>set</code> without <code>--stdin</code>, <code>grant</code>, a private <code>get</code>, <code>backup</code>, <code>restore</code>), it fails at once with <code>needs_human</code> and the exact command to hand you, instead of waiting on a prompt nobody will answer.</p>
+<p>Files live under the XDG directories: <code>~/.config/broker</code> (with <code>board.toml</code> and <code>board.css</code> for Signal Box), <code>~/.local/share/broker</code>, and <code>~/.local/state/broker</code>. Set <code>BROKER_HOME</code> to put all three under one directory instead. How it all fits together (key wrapping, the keyring layout, the redactor, the backup format) is in <a href="https://github.com/Lamproom/credential-broker/blob/main/DESIGN.md">DESIGN.md</a>.</p>
+<h2 id="license">License</h2>
+<p><a href="https://github.com/Lamproom/credential-broker/blob/main/LICENSE">MIT</a></p>
+<h2 id="command-reference">Command reference</h2>
+<p class="note">Every command, as <code>broker --help</code> prints it in 2.13.1.</p>
+<h3 id="help-broker---help"><code>broker --help</code></h3>
+<pre class="help"><span class="e">broker keeps secrets in age-encrypted files. Humans authorize with a
+</span><span class="e">hardware touch; agents run commands with secrets without seeing them.
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker [flags]
+</span><span class="e">  broker [command]
+</span><span class="e">
+</span><span class="e">Human commands:
+</span><span class="e">  backup      Write a passphrase-encrypted copy of the vault
+</span><span class="e">  bar         Print Signal Box&#x27;s lamp for waybar, one JSON line per change
+</span><span class="e">  board       Open or close the Signal Box panel from the bar icon
+</span><span class="e">  doctor      Check vault, binaries, keyring, pcscd, and bar integration
+</span><span class="e">  forget-copy Stop listing a copy that exec --copy-to recorded
+</span><span class="e">  get         Print a secret (private needs a fresh touch)
+</span><span class="e">  grant       Let exec use private secrets for a while (one touch)
+</span><span class="e">  import      Move NAME=value lines from a shell env file into the vault
+</span><span class="e">  init        Create the vault, wrapped to one or more unlock identities
+</span><span class="e">  log         Show the audit log
+</span><span class="e">  phone       Approve requests on a phone, with a security key plugged into it
+</span><span class="e">  restore     Rebuild the vault from a backup
+</span><span class="e">  revoke      Drop grants before they expire
+</span><span class="e">  rm          Delete a secret
+</span><span class="e">  set         Store a secret from a hidden prompt or stdin
+</span><span class="e">
+</span><span class="e">Agent commands (never prompt in the terminal):
+</span><span class="e">  exec        Run CMD with secrets in its environment, redacting its output
+</span><span class="e">  ls          List secrets, tiers, descriptions, grants, and copies (never values)
+</span><span class="e">  request     Ask the human for a grant in a window on their desktop
+</span><span class="e">
+</span><span class="e">Additional Commands:
+</span><span class="e">  help        Help about any command
+</span><span class="e">
+</span><span class="e">Flags:
+</span><span class="e">  -h, --help      help for broker
+</span><span class="e">  -v, --version   version for broker
+</span><span class="e">
+</span><span class="e">Use &quot;broker [command] --help&quot; for more information about a command.
+</span></pre>
+<h3 id="help-broker-backup---help"><code>broker backup --help</code></h3>
+<pre class="help"><span class="e">backup writes the whole vault, with the private tier identity unwrapped
+</span><span class="e">(one touch), to FILE encrypted with a passphrase alone. The passphrase is
+</span><span class="e">all it takes to restore it, and all that protects it.
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker backup -o FILE [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+      --generate-passphrase   generate a 7 word diceware passphrase
+</span><span class="e">  -h, --help                  help for backup
+      --include-log           include the audit log
+</span><span class="e">  -o, --output string         backup file to write
+</span></pre>
+<h3 id="help-broker-bar---help"><code>broker bar --help</code></h3>
+<pre class="help"><span class="e">bar is waybar&#x27;s custom module for Signal Box: it prints the lamp as
+</span><span class="e">JSON whenever it changes (glyph, live count, class, tooltip) and runs
+</span><span class="e">until waybar stops it. It never sees a secret&#x27;s value. With
+</span><span class="e">lock.on_screen_lock = &quot;revoke&quot; in board.toml it also drops every grant
+</span><span class="e">when the screen locks.
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker bar [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+</span><span class="e">  -h, --help   help for bar
+      --once   print one line and exit
+</span></pre>
+<h3 id="help-broker-board---help"><code>broker board --help</code></h3>
+<pre class="help"><span class="e">board toggles Signal Box, the panel behind the lamp in your bar: what is
+</span><span class="e">live, the requests open or missed, the day&#x27;s activity, and the vault&#x27;s
+</span><span class="e">loose ends. On Hyprland it springs out of the icon you clicked; elsewhere
+</span><span class="e">it opens centered. --json prints what it shows instead, for scripts.
+</span><span class="e">Settings are in board.toml beside config.json.
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker board [--tab TAB] [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+      --center       open in the middle of the screen instead of at the icon
+</span><span class="e">  -h, --help         help for board
+      --json         print what the panel shows as JSON and exit
+      --tab string   open on this tab: live, asks, register, vault
+</span></pre>
+<h3 id="help-broker-doctor---help"><code>broker doctor --help</code></h3>
+<pre class="help"><span class="e">Check vault, binaries, keyring, pcscd, and bar integration
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker doctor [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+</span><span class="e">  -h, --help   help for doctor
+      --json   machine-readable output
+</span></pre>
+<h3 id="help-broker-exec---help"><code>broker exec --help</code></h3>
+<pre class="help"><span class="e">exec runs CMD with each NAME added to its environment. Public secrets
+</span><span class="e">come from disk; private ones need a live grant. When stdout or stderr is
+</span><span class="e">not a terminal, private values in it are replaced with [REDACTED:NAME].
+</span><span class="e">stdin, signals, and the exit status pass through.
+</span><span class="e">
+</span><span class="e">With --request, missing grants are asked for in a window on the human&#x27;s
+</span><span class="e">desktop (see broker request), showing CMD, and CMD runs once granted.
+</span><span class="e">
+</span><span class="e">--copy-to DEST records, in this exec&#x27;s audit log line, that CMD copies
+</span><span class="e">the secrets to DEST (free text, such as host:/path). Broker does not copy
+</span><span class="e">anything; broker ls lists the copies, and set names them when the value
+</span><span class="e">changes.
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker exec NAME... -- CMD [ARGS...] [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+      --copy-to stringArray   record that CMD copies the secrets to DEST, e.g. host:/path (repeatable)
+</span><span class="e">  -h, --help                  help for exec
+      --reason string         why you need them: logged, and shown to the human with --request
+      --request               ask the human for missing grants in a desktop window, then run
+</span></pre>
+<h3 id="help-broker-forget-copy---help"><code>broker forget-copy --help</code></h3>
+<pre class="help"><span class="e">forget-copy drops DEST from the copies broker ls lists, for each NAME or,
+</span><span class="e">without names, for every secret copied there. Use it once the copy is
+</span><span class="e">deleted. The audit log keeps the exec that made it.
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker forget-copy DEST [NAME...] [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+</span><span class="e">  -h, --help   help for forget-copy
+</span></pre>
+<h3 id="help-broker-get---help"><code>broker get --help</code></h3>
+<pre class="help"><span class="e">get prints a secret&#x27;s value and a newline. Public secrets print at once.
+</span><span class="e">Private secrets always need a fresh touch; a grant does not count, since
+</span><span class="e">grants are for exec only.
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker get NAME [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+</span><span class="e">  -h, --help   help for get
+</span></pre>
+<h3 id="help-broker-grant---help"><code>broker grant --help</code></h3>
+<pre class="help"><span class="e">Let exec use private secrets for a while (one touch)
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker grant NAME... | --all [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+      --all            grant every private secret
+      --for duration   grant duration (default from config, max 24h)
+      --force          allow a duration over 24h
+</span><span class="e">  -h, --help           help for grant
+</span></pre>
+<h3 id="help-broker-import---help"><code>broker import --help</code></h3>
+<pre class="help"><span class="e">import reads export NAME=value and NAME=value lines from a shell env file
+</span><span class="e">such as ~/.zshenv, stores each value, and prints the lines that can now
+</span><span class="e">be deleted. It never prints values and never edits FILE. Values the shell
+</span><span class="e">would have to work out ($VAR, $(cmd), ~) are skipped and reported, as are
+</span><span class="e">names already in the vault (unless --overwrite) and invalid names.
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker import FILE [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+      --dry-run     report what would be imported without storing anything
+</span><span class="e">  -h, --help        help for import
+      --overwrite   replace secrets already in the vault
+      --public      store imported secrets in the public tier
+</span></pre>
+<h3 id="help-broker-init---help"><code>broker init --help</code></h3>
+<pre class="help"><span class="e">Create the vault, wrapped to one or more unlock identities
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker init --identity FILE... [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+</span><span class="e">  -h, --help                      help for init
+      --identity stringArray      age identity file that unlocks the private tier (repeatable)
+      --insecure-plain-identity   allow plain AGE-SECRET-KEY identities (tests only: they protect nothing)
+</span></pre>
+<h3 id="help-broker-log---help"><code>broker log --help</code></h3>
+<pre class="help"><span class="e">Show the audit log
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker log [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+</span><span class="e">  -h, --help             help for log
+      --json             print raw JSON lines
+      --name string      only entries for this secret
+      --since duration   only entries newer than this (e.g. 24h)
+</span></pre>
+<h3 id="help-broker-ls---help"><code>broker ls --help</code></h3>
+<pre class="help"><span class="e">List secrets, tiers, descriptions, grants, and copies (never values)
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker ls [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+</span><span class="e">  -h, --help   help for ls
+      --json   machine-readable output
+</span></pre>
+<h3 id="help-broker-phone---help"><code>broker phone --help</code></h3>
+<pre class="help"><span class="e">A phone enrolled here shows requests on broker&#x27;s phone page (an HTTPS
+</span><span class="e">page this machine serves on the local network while a request is open)
+</span><span class="e">or in broker&#x27;s Android app, and gets a notification for each. Approving
+</span><span class="e">takes a touch of a security key plugged into the phone, whose PRF output
+</span><span class="e">(hmac-secret) unlocks the vault. The app needs no PIN for the key, and
+</span><span class="e">its notifications come through Firebase (broker phone fcm).
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker phone [flags]
+</span><span class="e">  broker phone [command]
+</span><span class="e">
+</span><span class="e">Available Commands:
+</span><span class="e">  enroll      Enroll a phone and the security key plugged into it
+</span><span class="e">  fcm         Set up the Firebase project the Android app&#x27;s notifications come through
+</span><span class="e">  ls          List enrolled phones
+</span><span class="e">  rm          Remove a phone: the vault no longer opens with its key (one touch)
+</span><span class="e">
+</span><span class="e">Flags:
+</span><span class="e">  -h, --help   help for phone
+</span><span class="e">
+</span><span class="e">Use &quot;broker phone [command] --help&quot; for more information about a command.
+</span></pre>
+<h3 id="help-broker-request---help"><code>broker request --help</code></h3>
+<pre class="help"><span class="e">request opens a window on the human&#x27;s desktop asking them to grant the
+</span><span class="e">private NAMEs, and waits (up to --timeout) for them to approve with a
+</span><span class="e">touch, their passphrase, or a click, depending on the vault. --reason is
+</span><span class="e">shown to them as your words. Names already granted need nothing, unless
+</span><span class="e">--for asks for longer than their grant has left: then the window offers
+</span><span class="e">to extend it.
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker request NAME... [--for DUR] [--reason TEXT] [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+      --for duration       grant duration to ask for (default from config, max 24h)
+</span><span class="e">  -h, --help               help for request
+      --reason string      why you need them, shown to the human
+      --timeout duration   how long to wait for the human (default 2m0s)
+</span></pre>
+<h3 id="help-broker-restore---help"><code>broker restore --help</code></h3>
+<pre class="help"><span class="e">restore rebuilds the vault from a backup and wraps the private tier to the
+</span><span class="e">--identity files, or to the unlock identities in the backup (the same
+</span><span class="e">YubiKey). The local audit log is kept; the backup&#x27;s log, if any, becomes
+</span><span class="e">the log only where there is none, and is saved beside it otherwise.
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker restore FILE [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+      --force                     replace an existing vault
+</span><span class="e">  -h, --help                      help for restore
+      --identity stringArray      wrap the private tier to this identity instead of the backup&#x27;s (repeatable)
+      --insecure-plain-identity   allow plain AGE-SECRET-KEY identities (tests only: they protect nothing)
+</span></pre>
+<h3 id="help-broker-revoke---help"><code>broker revoke --help</code></h3>
+<pre class="help"><span class="e">Drop grants before they expire
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker revoke NAME... | --all [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+      --all    revoke every grant
+</span><span class="e">  -h, --help   help for revoke
+</span></pre>
+<h3 id="help-broker-rm---help"><code>broker rm --help</code></h3>
+<pre class="help"><span class="e">Delete a secret
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker rm NAME [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+</span><span class="e">  -h, --help   help for rm
+</span></pre>
+<h3 id="help-broker-set---help"><code>broker set --help</code></h3>
+<pre class="help"><span class="e">Store a secret from a hidden prompt or stdin
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker set NAME [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+      --desc string   one-line description of what the secret is for
+</span><span class="e">  -h, --help          help for set
+      --private       move an existing public secret to the private tier
+      --public        store in the public tier (no touch, not redacted)
+      --stdin         read the value from stdin instead of a prompt
+</span></pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#why-not-zshenv">Why not ~/.zshenv</a></li><li class="l2"><a href="#how-it-works">How it works</a></li><li class="l3"><a href="#tiers">Tiers</a></li><li class="l3"><a href="#grants">Grants</a></li><li class="l3"><a href="#exec-and-redaction">exec and redaction</a></li><li class="l3"><a href="#copies-outside-the-vault">Copies outside the vault</a></li><li class="l3"><a href="#when-theres-no-grant">When there's no grant</a></li><li class="l3"><a href="#approving-from-your-phone">Approving from your phone</a></li><li class="l2"><a href="#install">Install</a></li><li class="l3"><a href="#linux">Linux</a></li><li class="l3"><a href="#macos">macOS</a></li><li class="l3"><a href="#windows">Windows</a></li><li class="l3"><a href="#agent-skill">Agent skill</a></li><li class="l2"><a href="#unlock-strength">Unlock strength</a></li><li class="l2"><a href="#setup">Setup</a></li><li class="l2"><a href="#moving-off-zshenv">Moving off ~/.zshenv</a></li><li class="l2"><a href="#backup-and-restore">Backup and restore</a></li><li class="l3"><a href="#switching-unlocks">Switching unlocks</a></li><li class="l3"><a href="#recovering-without-broker">Recovering without broker</a></li><li class="l2"><a href="#the-audit-log">The audit log</a></li><li class="l2"><a href="#signal-box">Signal Box</a></li><li class="l2"><a href="#threat-model">Threat model</a></li><li class="l2"><a href="#platforms">Platforms</a></li><li class="l2"><a href="#commands">Commands</a></li><li class="l3"><a href="#human-commands">Human commands</a></li><li class="l3"><a href="#agent-commands-never-prompt-in-the-terminal">Agent commands (never prompt in the terminal)</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li><li class="l3"><a href="#help-broker---help">broker --help</a></li><li class="l3"><a href="#help-broker-backup---help">broker backup --help</a></li><li class="l3"><a href="#help-broker-bar---help">broker bar --help</a></li><li class="l3"><a href="#help-broker-board---help">broker board --help</a></li><li class="l3"><a href="#help-broker-doctor---help">broker doctor --help</a></li><li class="l3"><a href="#help-broker-exec---help">broker exec --help</a></li><li class="l3"><a href="#help-broker-forget-copy---help">broker forget-copy --help</a></li><li class="l3"><a href="#help-broker-get---help">broker get --help</a></li><li class="l3"><a href="#help-broker-grant---help">broker grant --help</a></li><li class="l3"><a href="#help-broker-import---help">broker import --help</a></li><li class="l3"><a href="#help-broker-init---help">broker init --help</a></li><li class="l3"><a href="#help-broker-log---help">broker log --help</a></li><li class="l3"><a href="#help-broker-ls---help">broker ls --help</a></li><li class="l3"><a href="#help-broker-phone---help">broker phone --help</a></li><li class="l3"><a href="#help-broker-request---help">broker request --help</a></li><li class="l3"><a href="#help-broker-restore---help">broker restore --help</a></li><li class="l3"><a href="#help-broker-revoke---help">broker revoke --help</a></li><li class="l3"><a href="#help-broker-rm---help">broker rm --help</a></li><li class="l3"><a href="#help-broker-set---help">broker set --help</a></li></ol></aside></main></div>
+<footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
+</body>
+</html>

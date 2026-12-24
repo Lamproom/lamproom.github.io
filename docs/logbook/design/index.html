@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logbook design: Logbook: Lamproom docs</title>
+<meta name="description" content="Logbook: Logbook design">
+<link rel="canonical" href="https://lamproom.github.io/logbook/design/">
+<meta property="og:title" content="Logbook design: Logbook: Lamproom docs">
+<meta property="og:description" content="Logbook: Logbook design">
+<meta property="og:image" content="https://lamproom.github.io/social.png">
+<link rel="icon" href="../../favicon.ico">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="top"><div class="bar">
+  <a class="brand" href="../../"><img src="../../marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
+  <a href="../../commands/">Commands</a><a href="../../config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
+</div></div>
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../../">Overview</a><a class="home" href="../../commands/">Every command</a><a class="home" href="../../config/">Every config file</a><p>The bar</p><a href="../../gantry/"><img src="../../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../../depot/"><img src="../../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../../roundhouse/"><img src="../../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../../switchyard/"><img src="../../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../../waybill/"><img src="../../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../../credential-broker/"><img src="../../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../../tablet/"><img src="../../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../../logbook/" class="on" aria-current="page"><img src="../../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../../layover/"><img src="../../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../../daypress/"><img src="../../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../../tender/"><img src="../../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../../timetable/"><img src="../../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../../tannoy/"><img src="../../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../../telegraph/"><img src="../../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../../coupler/"><img src="../../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../../points/"><img src="../../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../../lineside/"><img src="../../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../../concourse/"><img src="../../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><p class="crumb"><a href="../"><img src="../../marks/logbook.svg" alt="" width="22" height="22">Logbook</a> <span aria-hidden="true">/</span> <a href="https://github.com/Lamproom/logbook/blob/main/docs/design.md">docs/design.md</a></p><article><h1 id="logbook-design">Logbook design</h1>
+<p>Logbook is one lamp in waybar for everything that listens to the mic: meeting
+recordings, screen captures, voxtype dictation, and any other app with a
+capture stream open. Behind the lamp sits a drawer with the live recording,
+the recordings on disk and their transcripts, and voxtype's history of your
+dictation.</p>
+<p>It replaces three scripts and three bar icons from my dot-files:
+<code>meeting-record.sh</code>, <code>screen-record.sh</code> and <code>voxtype-status.sh</code>.</p>
+<h2 id="goals">Goals</h2>
+<ol>
+<li><strong>The lamp tells the truth.</strong> It is dark only when nothing has a mic open.
+A recording that the bar says is stopped is stopped.</li>
+<li><strong>Stop really stops.</strong> The daemon owns every recorder it starts and ends
+the whole process group on stop, on its own exit and on its own crash.</li>
+<li><strong>No stale state.</strong> Live state sits in <code>$XDG_RUNTIME_DIR</code>, which a reboot
+clears. A daemon that finds live state from a crashed daemon cleans it up.</li>
+<li><strong>Transcripts arrive on their own.</strong> A stopped meeting queues its
+transcript, which waits its turn behind heavy builds in Switchyard.</li>
+<li><strong>No polling.</strong> PipeWire, voxtype's state file, the config file and the
+recorders report their own changes. The clock ticks once a second only
+while something records, and Switchyard is asked only while it holds a
+transcript. (Windows and macOS look at the config file's time every 2
+seconds.) The drawer is sent a snapshot only when something in it changed.</li>
+<li><strong>What was said stays private.</strong> The daemon and the transcribe worker run
+with umask 077, so meetings, captures, transcripts and logs are readable
+by the user alone. Nothing of a recording goes in <code>/tmp</code>.</li>
+</ol>
+<h2 id="non-goals">Non-goals</h2>
+<ul>
+<li>Editing audio or video. Logbook records, normalizes a capture's loudness,
+and hands files to whatever opens them.</li>
+<li>Its own speech model. The transcriber is a command (<code>voxtype transcribe</code> by
+default) that prints text for one WAV file.</li>
+<li>X11 or compositors without wlr-layer-shell. The drawer then opens as a
+plain window; nothing else is tested there.</li>
+</ul>
+<h2 id="architecture">Architecture</h2>
+<pre><code>logbook daemon ──owns──&gt; pw-record (one per 15 minute chunk)
+      │         ──owns──&gt; wf-recorder, ffmpeg (loudness pass)
+      │         ──owns──&gt; lowprio logbook transcribe &lt;dir&gt;   (no Switchyard)
+      │         ──run───&gt; Switchyard task logbook-transcribe  (with Switchyard)
+      │ &lt;─registry── PipeWire (capture streams and their links)
+      │ &lt;─inotify─── $XDG_RUNTIME_DIR/voxtype/state, pidfd on voxtype's pid
+      │ &lt;─inotify─── $XDG_DATA_HOME/voxtype/history (day files only)
+      │ &lt;─inotify─── ~/.config/logbook/config.toml (and what it links to)
+      │ ──run───&gt; voxtype history list --json   (short helper, off the lock)
+      │
+      ├── socket ──&gt; logbook bar        (waybar custom module, JSON lines)
+      ├── socket ──&gt; logbook-board      (GTK4 layer-shell drawer)
+      └── socket &lt;── logbook CLI, logbook transcribe (progress reports)
+</code></pre>
+<p>Crates:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Crate</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/Lamproom/bar-anchor"><code>bar-anchor</code></a></td>
+<td>Anchoring and panel placement, shared by the waybar apps and pinned by tag in the root <code>Cargo.toml</code>.</td>
+</tr>
+<tr>
+<td><code>logbook-core</code></td>
+<td>Paths, config, model, socket protocol, recordings on disk, the transcript plan, the 16 kHz resampler, and the WAV, MP4, PipeWire-graph, voxtype and Switchyard parsers. No processes, no PipeWire, no GTK.</td>
+</tr>
+<tr>
+<td><code>logbook</code></td>
+<td>The daemon, the CLI, the waybar module and the transcribe worker.</td>
+</tr>
+<tr>
+<td><code>logbook-board</code></td>
+<td>The drawer.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="process-ownership">Process ownership</h2>
+<p>Every child the daemon starts goes through <code>proc::spawn</code>:</p>
+<ul>
+<li><strong>Its own process group</strong> (<code>setpgid(0, 0)</code>), so stop signals <code>-pgid</code> and
+reaches everything the child started. The old meeting script signalled a
+group that did not exist and left its chunk loop recording.</li>
+<li><strong>A parent-death signal</strong> (<code>PR_SET_PDEATHSIG</code>): SIGINT for recorders, so a
+WAV or MP4 gets closed, SIGTERM for the rest. The kernel sends it when the
+thread that forked the child exits, so every child is forked on one owner
+thread that lives as long as the daemon.</li>
+<li><strong>A clean signal state.</strong> The daemon blocks SIGTERM, SIGINT and SIGHUP in
+every thread so one thread can <code>sigwait</code> for them. A blocked mask survives
+exec, so each child unblocks them and resets their handlers before exec.
+Without that, pw-record ignores the SIGINT that asks it to finish its file.</li>
+</ul>
+<p>Stopping a child sends the stop signal to the group, waits (3 seconds for
+pw-record, 10 for wf-recorder, which writes the MP4 index on exit), then
+SIGKILLs whatever is left in the group.</p>
+<p>macOS has process groups but no parent-death signal, so there a child of a
+daemon that died is ended by the next daemon from <code>live.json</code>. Windows has
+neither: each child goes in a job object with
+<code>JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE</code>, so stop ends the job and so does the
+daemon exiting however it exits (the kernel closes its handles). A windowless
+child has no signal to catch, so a stop there ends the job at once. A direct
+transcript's job runs at below normal priority, the Windows stand-in for
+<code>lowprio</code> and <code>nice</code>.</p>
+<p>A recording is over when its recorder has exited. Until then a stopping
+meeting stays in the state with <code>stopping: true</code>, the lamp stays red and
+<code>live.json</code> keeps the group. Only then, in one step, is its transcript queued
+and saved and the meeting dropped from <code>live.json</code>, so one of the two has it
+whenever the daemon dies. A chunk's old recorder stays in the list of ours
+and in <code>live.json</code> until it has closed its file.</p>
+<p>On SIGTERM, SIGINT or SIGHUP (on Windows a console close, logoff or
+shutdown event) the daemon stops its recorders (and waits up to 12 seconds
+for any another thread is starting or stopping), queues the meeting it was
+recording, ends loudness passes and removes their half-written copies, gives
+back do not disturb, saves the transcript queue, removes <code>live.json</code> and the
+socket, and exits. It does so whether or not anybody can read its log. A
+daemon killed with SIGKILL leaves <code>live.json</code> behind; its
+recorders still die from the parent-death signal. The next daemon reads
+<code>live.json</code>, ends any group that is still alive, turns do not disturb off if
+the dead daemon had turned it on, and queues the meeting it was recording,
+before it removes the file.</p>
+<p>Recorders are started off the state lock: opening a device can take seconds
+on Windows and macOS. One that has not opened after 10 seconds is left to
+itself and closed if it opens after all.</p>
+<p>Installing over a running program makes Linux call it
+<code>/path/logbook (deleted)</code>; the daemon and the bar start what is at the path.
+A drawer whose program was replaced quits when its daemon goes, so the next
+open starts the new one. Every way the drawer leaves (that, SIGTERM or
+SIGINT) gives Hyprland's mouse binds back first (<code>Drawer::quit</code>).</p>
+<h2 id="recordings">Recordings</h2>
+<h3 id="meetings">Meetings</h3>
+<p><code>pw-record --rate 16000 --channels 1 --format s16 [--target &lt;source&gt;]</code> into
+<code>&lt;meeting.dir&gt;/&lt;YYYY-MM-DD_HH-MM-SS&gt;/chunk-NNN-HHMMSS.wav</code>, a new chunk every
+<code>meeting.chunk</code> seconds (900). The next chunk starts before the previous one
+is stopped, so no audio falls between them. This is the layout
+<code>meeting-record.sh</code> used, so its folders list and transcribe too.</p>
+<p>A pw-record that exits on its own gets replaced by the next chunk. One that
+dies within 3 seconds of starting is tried again after 1, 2 and 4 seconds,
+with a problem in the drawer, so PipeWire restarting does not end a meeting.
+A fourth failure in a row does, with a &quot;Meeting recording failed&quot;
+notification. A recorder that runs while its chunk has not grown for 5
+seconds is a problem and a notification too. A meeting without half a second
+of audio is not queued and not called saved.</p>
+<p>The input is the one set when the meeting started; a config saved meanwhile
+does not move it to another mic. Two meetings never share a folder: when the
+second's name is taken, the next one is used.</p>
+<p>Windows and macOS have no pw-record, so the daemon records there itself,
+through cpal (WASAPI, Core Audio), behind the same <code>Recorder</code> trait. One
+thread per chunk owns the input stream of <code>meeting.source</code> (a device name;
+empty is the default input), opened only by a meeting start or the next
+chunk of one and closed when the chunk stops. The device's own rate and
+channels are averaged down to 16 kHz mono 16-bit (<code>logbook_core::pcm</code>), so
+the chunks match Linux's. The header's sizes are written when the chunk
+closes; a daemon that dies mid-chunk leaves them at zero, which the WAV
+reader takes as &quot;to the end of the file&quot;. An overrun or a default input that
+moved loses a moment and goes on. A device that goes away ends the
+chunk, and the ticker starts the next one as it does for a dead pw-record.</p>
+<p><strong>Marks.</strong> <code>logbook mark</code> stores seconds of the meeting's audio so far in
+the folder's <code>marks.json</code> (<code>[{&quot;at&quot;: 1872.4}]</code>), so a suspend, a clock step or
+a gap between recorders does not move it. The transcript gets <code>## Mark 2 · 00:31:12</code>
+at that moment.</p>
+<h3 id="screen">Screen</h3>
+<p>The CLI asks for a region (the drawer closes first):
+<a href="../../lineside/">Lineside</a>'s <code>lineside pick</code> when it
+is on <code>PATH</code> (two clicks on a frozen screen, Space for a window, Tab for a
+monitor; exit 1 with nothing said is a cancel), else <code>slurp</code>. Both print
+<code>X,Y WxH</code>. Then the daemon
+runs <code>wf-recorder -y -g &lt;region&gt; --audio=&lt;source&gt; -f &lt;screen.dir&gt;/recording-YYYYmmdd-HHMMSS.mp4</code>. <code>screen.audio = &quot;monitor&quot;</code> uses
+<code>&lt;pactl get-default-sink&gt;.monitor</code>. Once wf-recorder has exited the lamp
+turns amber while <code>ffmpeg -af loudnorm -c:v copy</code> writes a normalized copy,
+which replaces the capture when it worked. ffmpeg gets a minute plus the
+capture's length; the capture stays as recorded when it fails. The snapshot
+lists captures in the pass as <code>saving</code>, and the next capture can record
+meanwhile.</p>
+<h3 id="do-not-disturb">Do not disturb</h3>
+<p>While a meeting (<code>meeting.dnd</code>) or screen capture (<code>screen.dnd</code>) records,
+Logbook turns swaync's do not disturb on with <code>swaync-client -dn</code>, if it was
+off, and off again with <code>-df</code> when the last such recording ends. A swaync
+that does not answer is asked again every 10 seconds, 6 times. Do not
+disturb that was already on is left alone. Without swaync nothing happens.</p>
+<h3 id="the-library">The library</h3>
+<p>The recordings list is a scan of <code>meeting.dir</code> (folders named by start time
+that hold chunks) and <code>screen.dir</code> (<code>recording-YYYYmmdd-HHMMSS.mp4</code>), newest
+first, at most <code>drawer.recent</code>; other files there do not count. Lengths come from the WAV headers (or the file size, while
+pw-record has not written the size yet) and the MP4 <code>moov/mvhd</code> box. A
+meeting's transcript is <code>transcript.md</code>, or the old scripts'
+<code>transcript.txt</code>. The daemon scans at start, after a recording or transcript
+ends, and when the drawer opens.</p>
+<h2 id="transcripts">Transcripts</h2>
+<p>A stopped meeting is queued when <code>meeting.transcribe</code> is on. The queue lives
+in <code>~/.local/state/logbook/queue.json</code> and survives a reboot. One transcript
+runs at a time. A job whose folder is not there at start (a drive not mounted
+yet) is kept as failed, to retry; a queue file that cannot be read is set
+aside as <code>queue.json.bad</code>. The meeting being recorded cannot be queued.</p>
+<p>A job fails only on something that says it failed (<code>queue.rs</code>):</p>
+<ul>
+<li>Switchyard answering &quot;already building&quot; (the last transcript's task ends a
+moment after its worker reports, or a worker from before a restart still
+runs) puts the job back, to ask again in 3 seconds. One that does not
+answer is asked again in 30.</li>
+<li>Ten looks in a row without an answer fail the job, and so does a task seen
+idle after it was seen busy, or idle four times, with no transcript written
+since the job was queued.</li>
+<li>A worker's <code>finished ok</code> ends its job whatever the job was thought to be
+doing, and a waiting or failed job whose transcript was written after it
+was queued is dropped on the next scan.</li>
+</ul>
+<p>Job folders are compared as places, not strings: a symlinked <code>meeting.dir</code>
+(or Windows' <code>\\?\</code> prefix) is the same meeting.</p>
+<p><code>transcribe.runner</code>:</p>
+<ul>
+<li><code>auto</code>: Switchyard when its socket answers and it has the task
+<code>transcribe.task</code>, else direct.</li>
+<li><code>switchyard</code>: <code>{&quot;cmd&quot;:&quot;run&quot;,&quot;id&quot;:&quot;logbook-transcribe&quot;,&quot;params&quot;:{&quot;dir&quot;:...}}</code>.
+The task is heavy, so it waits for the main line behind builds and runs
+with Switchyard's memory cap. <code>logbook setup</code> writes the task to
+<code>~/.config/switchyard/tasks.d/logbook.toml</code>. Its step has the folder in
+single quotes (PowerShell's on Windows), and the daemon escapes a quote in
+the folder's name to match.</li>
+<li><code>direct</code>: <code>&lt;transcribe.wrap&gt; logbook transcribe &lt;dir&gt;</code> (<code>lowprio</code> by
+default, <code>nice -n 19</code> when the wrapper is missing) as an owned child, with
+its output in <code>~/.local/state/logbook/transcribe.log</code>.</li>
+</ul>
+<p><code>logbook transcribe &lt;dir&gt;</code> is the worker either way:</p>
+<ol start="0">
+<li>Locks the meeting (<code>flock</code> on its folder), so a run from a terminal and
+the queue's never write one transcript together. The one that waited takes
+the other's transcript when there is one.</li>
+<li>Lists the chunks and their lengths, reads <code>marks.json</code>.</li>
+<li>Plans pieces: each chunk is cut at the marks inside it. A mark within 1.5
+seconds of a chunk's edge moves onto the edge. Marks after the last word
+still get their heading.</li>
+<li>Runs <code>transcribe.command</code> on each piece, reporting <code>progress</code> to the
+daemon. A cut piece is <code>.cut.wav</code> in the meeting's folder, mode 0600, with
+a clean header, and so is a whole chunk whose recorder never wrote its
+sizes: other WAV readers take that for silence.</li>
+<li>Writes <code>transcript.md</code> (through a temporary file) and reports <code>finished</code>.</li>
+</ol>
+<pre><code class="language-markdown"># Meeting · Wed 11 Nov 2026 10:02
+
+52 min · 4 chunks · 2 marks · voxtype
+
+What was said, one paragraph per line the transcriber printed.
+
+## Mark 1 · 00:31:12
+
+What was said after the mark.
+</code></pre>
+<p>While Switchyard holds a transcript, the daemon asks its snapshot every 3
+seconds for the task's phase and what it waits behind (&quot;det33 build&quot;). A task
+that ends without the worker reporting (out of memory, killed) fails the
+job with Switchyard's message. A direct run that exits without reporting
+fails with its exit status.</p>
+<h2 id="who-has-the-mic">Who has the mic</h2>
+<p>A PipeWire thread follows the registry: nodes, links and clients. A user of
+the mic is a <code>Stream/Input/Audio</code> node, or one with no class (a JACK client),
+without <code>stream.monitor = true</code> (peak meters), linked from an <code>Audio/Source*</code> or <code>Audio/Duplex</code> node. A stream
+linked from a sink's monitor (wf-recorder, a visualizer) is not on the mic,
+and neither are the session manager's own (<code>Stream/Input/Audio/Internal</code>, an
+interface's inputs being split).
+Capture streams are bound for their info, which names the process behind a
+pipewire-pulse stream (<code>application.process.binary</code>, <code>application.process.id</code>).
+A native client's process is its <code>pipewire.sec.pid</code>, which it cannot change.</p>
+<ul>
+<li>A stream whose pid is one of Logbook's recorders is <strong>ours</strong>.</li>
+<li>A stream from voxtype (its binary, or its name when it has none) is
+<strong>dictation</strong> while voxtype's state says it listens or types, and for a
+second around that. Held longer, as in voxtype's meeting mode, it is an app
+like any other.</li>
+<li>Everything else is another app, shown by binary (<code>chrome</code>, <code>zoom</code>).
+<code>mic.ignore</code> hides programs by binary or app name.</li>
+</ul>
+<p>When PipeWire is not answering the lamp only knows Logbook's own
+recordings; <code>logbook status</code> and the drawer say so. The thread reconnects
+with backoff.</p>
+<p>Windows and macOS say which apps hold a microphone, not through which
+stream. On Windows the daemon reads the microphone consent store under
+<code>HKCU\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone</code>
+(what Settings, Privacy, Microphone lists): a record with a start time and a
+zero stop time is an app recording now. Desktop programs are named by their
+<code>.exe</code>, Store apps by their package. <code>RegNotifyChangeKeyValue</code> wakes the
+watch on a change. On macOS (14 and newer) Core Audio's process objects say
+which processes run input; listeners on the process list and on each
+process's input flag wake the watch, and a helper inside an app counts as
+the app (<code>Google Chrome Helper</code> is <code>Google Chrome</code>). On both, the daemon
+records in its own process, so its own entry is <strong>ours</strong>.</p>
+<h2 id="dictation">Dictation</h2>
+<p>voxtype keeps <code>$XDG_RUNTIME_DIR/voxtype/state</code> (<code>idle</code>, <code>recording</code>,
+<code>transcribing</code>) and <code>pid</code>. The daemon watches that folder with inotify (and
+<code>$XDG_RUNTIME_DIR</code> until the folder exists) and voxtype's pid with a pidfd,
+so a crash turns dictation off without polling. A dead pid reads as
+<code>stopped</code>.</p>
+<h3 id="history">History</h3>
+<p>voxtype 1.3 keeps every dictation, failed and cancelled ones too, as one
+JSON line in <code>$XDG_DATA_HOME/voxtype/history/YYYY-MM-DD.jsonl</code> (gzipped
+after a week, pruned after <code>history.retention_days</code>). voxtype is the
+backend: the daemon reads <code>voxtype history list --json -n &lt;drawer.recent&gt;</code>,
+never the day files, and the drawer changes history only through
+<code>voxtype history</code> commands. voxtype's privacy controls (pause, disable) and
+its file format stay voxtype's.</p>
+<p>The daemon asks again at start, when the drawer opens, on <code>rescan</code>, and
+when the history folder changes. It watches the folder with inotify for a
+day file written (<code>IN_CLOSE_WRITE</code>), replaced (a correction or delete
+rewrites the whole day through a temporary file) or removed, and waits for
+200 ms of quiet before asking. The <code>.lock</code> every <code>voxtype history</code> command
+takes, Logbook's own reads included, is not a change, so a read never wakes
+the watch. Until voxtype makes the folder, the nearest folder above it is
+watched for it to appear. One read runs at a time, so a slow one never lands
+after a newer one.</p>
+<p><code>history</code> in the snapshot holds <code>known</code> (voxtype answered; false without
+voxtype or before 1.3), <code>enabled</code>, <code>paused</code>, <code>retention_days</code>, <code>count</code> and
+the newest <code>entries</code>: <code>id</code>, <code>started</code>, <code>length</code>, <code>text</code> (the user's
+correction, else what was typed, else what the engine heard, as <code>voxtype history copy</code> picks), <code>corrected</code>, <code>app</code>, <code>outcome</code> and <code>error</code>.</p>
+<p>The Dictations tab:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Runs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Copy</td>
+<td><code>voxtype history copy &lt;id&gt;</code></td>
+</tr>
+<tr>
+<td>Type it again</td>
+<td>closes the drawer, then <code>voxtype history paste &lt;id&gt; --delay-ms 350</code></td>
+</tr>
+<tr>
+<td>Turn on, Pause, Resume</td>
+<td><code>voxtype history enable</code>, <code>pause</code>, <code>resume</code>, then <code>rescan</code></td>
+</tr>
+<tr>
+<td>Search and correct</td>
+<td>closes the drawer, then <code>voxtype history view</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Turn on, Pause and Resume write voxtype's config, not the day files, so the
+drawer asks for a <code>rescan</code> when the command ends.</p>
+<h2 id="the-bar">The bar</h2>
+<p><code>logbook bar</code> subscribes and prints one JSON line per change:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Lamp</th>
+<th>When</th>
+<th>Text</th>
+<th>Class</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>recording</td>
+<td>a meeting or screen capture records</td>
+<td><code>bar.icon_rec</code> and <code>hh:mm:ss</code></td>
+<td><code>recording</code>, then <code>meeting</code> and/or <code>screen</code></td>
+</tr>
+<tr>
+<td>dictating</td>
+<td>voxtype listens</td>
+<td><code>bar.icon_dictate listening</code></td>
+<td><code>dictating</code></td>
+</tr>
+<tr>
+<td>processing</td>
+<td>a loudness pass, or voxtype typing</td>
+<td><code>bar.icon_busy saving</code> / <code>typing</code></td>
+<td><code>processing</code></td>
+</tr>
+<tr>
+<td>transcribing</td>
+<td>a transcript runs or waits</td>
+<td><code>bar.icon_busy 2/3</code> or <code>queued</code></td>
+<td><code>transcribing</code></td>
+</tr>
+<tr>
+<td>mic</td>
+<td>another app has the mic</td>
+<td><code>bar.icon_mic chrome</code></td>
+<td><code>mic</code></td>
+</tr>
+<tr>
+<td>off</td>
+<td>nothing listens</td>
+<td><code>bar.icon_off</code></td>
+<td><code>off</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The first row that holds wins. Any lamp but <code>mic</code> adds the class <code>shared</code>
+while another app also has the mic. With the daemon gone the module shows
+<code>offline</code> and starts the daemon again at most every 10 seconds.</p>
+<h2 id="anchoring-and-look">Anchoring and look</h2>
+<p>As in Roundhouse, Switchyard and Tannoy: <code>logbook toggle</code> asks Hyprland's
+IPC for the cursor, monitor and bar edge before it talks to the daemon, and
+the drawer springs out of the clicked icon.</p>
+<p>The drawer has bar-anchor's look, the one every drawer app shares: its
+palette as <code>@ba_</code> color tokens and a base stylesheet for the panel, header,
+tabs, tiles, rows, buttons, notice and footer. Logbook's own stylesheet adds
+only its own widgets (the big clock, the level meter, the progress bar).
+<code>~/.config/bar-anchor/style.css</code> restyles every drawer, then
+<code>~/.config/logbook/style.css</code> this one; an edit to either shows in the
+open drawer at once. <code>theme.font</code> sets the font family; <code>theme.from</code> and
+<code>theme.accent</code> are still read but ignored, since the colors are the
+palette's. The lamp's
+states take the palette's state classes: <code>stop</code> on air and dictating,
+<code>caution</code> saving and transcribing, <code>frost</code> while another app has the mic,
+<code>idle</code> off.</p>
+<h2 id="paths">Paths</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Path</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>$XDG_RUNTIME_DIR/logbook/logbook.sock</code></td>
+<td>Daemon socket, mode 0600.</td>
+</tr>
+<tr>
+<td><code>$XDG_RUNTIME_DIR/logbook/daemon.lock</code></td>
+<td>Held by the running daemon.</td>
+</tr>
+<tr>
+<td><code>$XDG_RUNTIME_DIR/logbook/live.json</code></td>
+<td>What records now, with process groups.</td>
+</tr>
+<tr>
+<td><code>~/.config/logbook/config.toml</code>, <code>style.css</code></td>
+<td>Config and drawer style.</td>
+</tr>
+<tr>
+<td><code>~/.config/bar-anchor/style.css</code></td>
+<td>Style for every bar-anchor drawer, under Logbook's own.</td>
+</tr>
+<tr>
+<td><code>~/.local/state/logbook/queue.json</code></td>
+<td>Transcripts waiting.</td>
+</tr>
+<tr>
+<td><code>~/.local/state/logbook/{daemon,board,transcribe}.log</code></td>
+<td>Logs.</td>
+</tr>
+<tr>
+<td><code>$XDG_DATA_HOME/voxtype/history/</code></td>
+<td>voxtype's dictation history: watched, never read or written.</td>
+</tr>
+</tbody>
+</table></div>
+<p>macOS has no <code>$XDG_RUNTIME_DIR</code>; the runtime folder is then
+<code>$TMPDIR/logbook-&lt;uid&gt;</code>, which is per user and cleared at boot. A runtime
+folder that is not a folder of the user's own is refused, by the daemon and
+by its clients: without <code>$XDG_RUNTIME_DIR</code> Linux has only <code>/tmp</code> for it,
+where another user could have made it first. Config and
+state keep the XDG layout there. On Windows the config is in
+<code>%APPDATA%\logbook</code>, the state in <code>%LOCALAPPDATA%\logbook\state</code> and the
+runtime folder in <code>%LOCALAPPDATA%\logbook\run</code>, where <code>logbook.port</code> takes
+the socket's place (see Protocol) and <code>daemon.lock</code> is held open with no
+sharing instead of <code>flock</code>ed.</p>
+<p><code>LOGBOOK_RUNTIME_DIR</code>, <code>LOGBOOK_STATE_DIR</code>, <code>LOGBOOK_CONFIG_DIR</code> and
+<code>LOGBOOK_VOXTYPE_DIR</code> move them, for development. <code>XDG_DATA_HOME</code> moves
+voxtype's history and Logbook's watch on it together.</p>
+<h2 id="protocol">Protocol</h2>
+<p>Newline-delimited JSON on the socket, one reply per request, except
+<code>subscribe</code>, which streams.</p>
+<p>Windows has no Unix socket a user alone can open, so there the daemon
+listens on a localhost TCP port and writes <code>&lt;port&gt; &lt;token&gt;</code> to
+<code>logbook.port</code>, a random token per daemon. A client's first line is
+<code>AUTH &lt;token&gt;</code>; the daemon drops a connection whose first line is anything
+else, longer than 200 bytes, or 2 seconds late. Switchyard speaks the same way on Windows (<code>yard.port</code>), so Logbook
+reaches it the same way.</p>
+<pre><code class="language-json">{&quot;cmd&quot;:&quot;start&quot;,&quot;what&quot;:&quot;meeting&quot;}
+{&quot;cmd&quot;:&quot;start&quot;,&quot;what&quot;:&quot;screen&quot;,&quot;geometry&quot;:&quot;10,20 300x200&quot;}
+{&quot;cmd&quot;:&quot;stop&quot;}
+{&quot;cmd&quot;:&quot;stop&quot;,&quot;what&quot;:&quot;screen&quot;}
+{&quot;cmd&quot;:&quot;mark&quot;}
+{&quot;cmd&quot;:&quot;queue&quot;,&quot;dir&quot;:&quot;/home/n/Audio/meetings/2026-11-11_10-02-00&quot;}
+{&quot;cmd&quot;:&quot;forget&quot;,&quot;dir&quot;:&quot;...&quot;}
+{&quot;cmd&quot;:&quot;rescan&quot;}
+{&quot;cmd&quot;:&quot;snapshot&quot;}
+{&quot;cmd&quot;:&quot;subscribe&quot;,&quot;kind&quot;:&quot;bar&quot;}
+{&quot;cmd&quot;:&quot;subscribe&quot;,&quot;kind&quot;:&quot;board&quot;}
+{&quot;cmd&quot;:&quot;toggle&quot;,&quot;anchor&quot;:{...}}
+{&quot;cmd&quot;:&quot;show&quot;,&quot;anchor&quot;:{...}}
+{&quot;cmd&quot;:&quot;hide&quot;}
+{&quot;cmd&quot;:&quot;board_visible&quot;,&quot;visible&quot;:true}
+{&quot;cmd&quot;:&quot;progress&quot;,&quot;dir&quot;:&quot;...&quot;,&quot;done&quot;:1,&quot;total&quot;:3,&quot;done_secs&quot;:900.0,&quot;total_secs&quot;:2700.0}
+{&quot;cmd&quot;:&quot;finished&quot;,&quot;dir&quot;:&quot;...&quot;,&quot;ok&quot;:true}
+</code></pre>
+<p>Replies are <code>{&quot;ok&quot;:true,&quot;message&quot;:&quot;...&quot;}</code> or <code>{&quot;ok&quot;:false,&quot;error&quot;:&quot;...&quot;}</code>.
+Board events: <code>{&quot;event&quot;:&quot;snapshot&quot;,&quot;snapshot&quot;:{...}}</code>, <code>show</code>, <code>toggle</code>,
+<code>hide</code>. A drawer skips an event it does not know (<code>bar_anchor::link</code>). When
+the connection ends it shows that it is offline and nothing else, and tries
+again every 800 ms. It sends <code>board_visible</code> when it opens and closes, and
+<code>board_visible</code> <code>true</code> again when the daemon comes back while it is open. The
+clocks and the level meter move only while it is open.</p>
+<p>A start that fails is an error reply, the snapshot's <code>problem</code> and a
+notification, since a key bind has no terminal.</p>
+<h2 id="config-keys">Config keys</h2>
+<p>A config that cannot be read or parsed changes nothing: the daemon keeps the
+last good one (the defaults, at start) and the drawer shows the error.</p>
+<pre><code class="language-toml">[bar]
+icon_off = &quot;󰍬&quot;        # mic closed
+icon_mic = &quot;󰍬&quot;        # another app has the mic
+icon_rec = &quot;󰑊&quot;        # Logbook records
+icon_dictate = &quot;󰍬&quot;
+icon_busy = &quot;󰔟&quot;       # saving or transcribing
+show_app = true       # name the app holding the mic (24 characters at most)
+namespace = &quot;waybar&quot;  # layer-shell namespace of the bar
+
+[meeting]
+dir = &quot;~/Audio/meetings&quot;
+chunk = 900           # seconds per chunk
+source = &quot;&quot;           # pw-record --target; empty is the default input
+dnd = true
+transcribe = true     # queue a transcript on stop
+
+[screen]
+dir = &quot;~/Videos&quot;
+audio = &quot;monitor&quot;     # &quot;monitor&quot;, &quot;none&quot;, or a PipeWire source name
+loudnorm = true
+dnd = true
+
+[transcribe]
+runner = &quot;auto&quot;       # &quot;auto&quot;, &quot;switchyard&quot; or &quot;direct&quot;
+task = &quot;logbook-transcribe&quot;
+command = [&quot;voxtype&quot;, &quot;transcribe&quot;]   # the WAV path is appended
+wrap = [&quot;lowprio&quot;]    # what a direct run is wrapped in
+
+[mic]
+watch = true
+ignore = []           # binaries or app names
+
+[drawer]
+width = 440
+max_height = 0.8
+gap = 8
+recent = 30           # recordings and dictations listed
+
+[theme]
+# font = &quot;PragmataPro Liga&quot;   # the drawer's font; colors are bar-anchor's
+</code></pre>
+<h2 id="keyboard-drawer">Keyboard (drawer)</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1, 2, 3, 4</td>
+<td>Now, Recordings, Transcripts, Dictations</td>
+</tr>
+<tr>
+<td>Tab, Shift+Tab</td>
+<td>the next and the previous tab</td>
+</tr>
+<tr>
+<td>r</td>
+<td>start or stop a meeting</td>
+</tr>
+<tr>
+<td>m</td>
+<td>mark</td>
+</tr>
+<tr>
+<td>s</td>
+<td>start (via slurp) or stop a screen capture</td>
+</tr>
+<tr>
+<td>Esc, a click outside</td>
+<td>close</td>
+</tr>
+</tbody>
+</table></div>
+<p>The keys are bar-anchor's, the same in every drawer (<code>bar_anchor::keys</code>): they
+are taken before a button can, a letter never fires with Ctrl, Alt or Super
+held (Ctrl+R is not r), and holding a key acts once, so a held r does not
+start and stop a meeting, and a held Tab does not spin through the tabs.</p>
+<p>A click anywhere outside the panel, on any monitor, closes the drawer and
+still lands where it was aimed (<code>bar_anchor::outside</code>). The surface takes the
+pointer on the panel only; while the drawer is open Hyprland binds the mouse
+buttons to a non-consuming event, which reports presses elsewhere, and closing
+gives up the keyboard and the pointer before the close animation. A press on
+the bar icon closes the drawer, and the toggle the bar then sends for that
+press is dropped. Without Hyprland's Lua config (0.55), or with a touch
+screen, the surface takes the pointer everywhere: a click on its own monitor
+closes it and is spent.</p>
+</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#goals">Goals</a></li><li class="l2"><a href="#non-goals">Non-goals</a></li><li class="l2"><a href="#architecture">Architecture</a></li><li class="l2"><a href="#process-ownership">Process ownership</a></li><li class="l2"><a href="#recordings">Recordings</a></li><li class="l3"><a href="#meetings">Meetings</a></li><li class="l3"><a href="#screen">Screen</a></li><li class="l3"><a href="#do-not-disturb">Do not disturb</a></li><li class="l3"><a href="#the-library">The library</a></li><li class="l2"><a href="#transcripts">Transcripts</a></li><li class="l2"><a href="#who-has-the-mic">Who has the mic</a></li><li class="l2"><a href="#dictation">Dictation</a></li><li class="l3"><a href="#history">History</a></li><li class="l2"><a href="#the-bar">The bar</a></li><li class="l2"><a href="#anchoring-and-look">Anchoring and look</a></li><li class="l2"><a href="#paths">Paths</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#config-keys">Config keys</a></li><li class="l2"><a href="#keyboard-drawer">Keyboard (drawer)</a></li></ol></aside></main></div>
+<footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
+</body>
+</html>

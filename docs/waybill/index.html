@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waybill: Lamproom docs</title>
+<meta name="description" content="A Taskwarrior board for a desk where agents do the building.">
+<link rel="canonical" href="https://lamproom.github.io/waybill/">
+<meta property="og:title" content="Waybill: Lamproom docs">
+<meta property="og:description" content="A Taskwarrior board for a desk where agents do the building.">
+<meta property="og:image" content="https://lamproom.github.io/social.png">
+<link rel="icon" href="../favicon.ico">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="top"><div class="bar">
+  <a class="brand" href="../"><img src="../marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
+  <a href="../commands/">Commands</a><a href="../config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
+</div></div>
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/" class="on" aria-current="page"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
+  <img src="../marks/waybill.svg" alt="" width="56" height="56">
+  <div><h1 id="waybill">Waybill</h1><p>A Taskwarrior board for a desk where agents do the building.</p></div>
+  <p class="meta"><span>Version 0.5.0</span><span><code>paru -S lamproom-waybill-bin</code></span><span><a href="https://github.com/Lamproom/waybill">Source on GitHub</a></span></p>
+</header><article><p align="center">
+  <b>A board for Taskwarrior on a desk where agents do the building.</b><br>
+  Five views of one task list, redrawn as your sessions write to it,<br>
+  a lamp in your bar that turns amber only when the work is waiting on you,<br>
+  one command that holds the whole pick-up protocol for your agents,<br>
+  and an Android app that carries the same board in your pocket.
+</p>
+<p align="center">
+  <img src="../waybill/assets/docs/assets/screens/android/desk.png" width="24%" alt="Waybill on Android, the Desk: 12 tasks wait on you, 4 of them hold up 8 others, then the tasks that free the most and two decisions with their options as buttons.">
+  <img src="../waybill/assets/docs/assets/screens/android/decision.png" width="24%" alt="A decision open on the phone: Pick the launch discount, with its three options as buttons over its note.">
+  <img src="../waybill/assets/docs/assets/screens/android/lines.png" width="24%" alt="Lines on the phone: each dependency chain drawn as a rail line running down the screen, square stops for you and round ones for agents.">
+  <img src="../waybill/assets/docs/assets/screens/android/pulse.png" width="24%" alt="Pulse on the phone: tiles for finished today and this week, six weeks of finished and added tasks, and who the open work waits on.">
+</p>
+<p align="center">
+  <img src="../waybill/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, whose Waybill dot is dim. In a terminal an agent runs waybill ask with two options for a launch discount, and the dot turns amber with a 1 beside it. A click opens the Waybill drawer out of it: three tasks wait on you, the decision first with its options as buttons, then a backup disk to swap and a foley recording, over a sparkline of the week's finished tasks. A click on the first option writes the ruling: the decision leaves the drawer, the drawer says Ruled, the lamp goes dim, and in the terminal the agent's waybill next starts that task with the ruling on it as a visit. A click outside closes the drawer.">
+</p>
+<p>A waybill is the paper that rides with every freight car: what it carries,
+where it is bound and who handled it at each stop.
+<a href="../switchyard/">Switchyard</a> dispatches your
+work, <a href="../roundhouse/">Roundhouse</a> says whether
+the machine is fit to run it, and Waybill says what each piece of work is and
+who is carrying it.</p>
+<h2 id="why">Why</h2>
+<p>My task list stopped being a to-do list in October. Agents add the cards,
+start them, log a line on every visit and close them: 1,993 tasks in six
+weeks, across 31 projects. My part is the playtests, the art, the accounts
+and the rulings.</p>
+<p>I was watching all of that in vit. One report, sorted by urgency. Every visit
+an agent logged collapsed into a <code>[3]</code>. The long-form note sat behind a key I
+bound myself, which left the list for nvim. A dependency was a column of ids,
+and nothing told me that playtesting one build would start three others.
+vit is a fine keyboard front end for one person's list. It was never meant to
+show one person what a room full of sessions is doing.</p>
+<p>Waybill is organized around the one split my list cares about: work an agent
+can take, and work that needs <strong>my hands</strong>.</p>
+<ul>
+<li><strong>Your queue, shortest first.</strong> 30 of my 76 open tasks wait on me, and four
+of those hold up seven others. Desk sorts my tasks by what closes behind
+them.</li>
+<li><strong>Which project can an agent take?</strong> The Board opens on every project,
+one row and one verdict each: send an agent, your call, your hands, running, or
+waiting. Send copies the line that sets a fresh session working through
+that project's ready lane.</li>
+<li><strong>It redraws itself.</strong> The board watches the task database and rereads it
+when a session writes, so cards move while you look at them.</li>
+<li><strong>A ruling is one click.</strong> An agent files a decision with its options and
+the one it would take. I take the pick (or another option), on the board,
+in the bar drawer or for a whole project at once, and the ruling is written the
+way my agents already write it: a visit that starts with my name.</li>
+<li><strong>Somebody holds every started task.</strong> <code>waybill next</code> starts a task under a
+<strong>claim</strong> naming the session. When that session is gone the card says so,
+and the next pick stops it.</li>
+<li><strong>Charts that answer something.</strong> Are we finishing more than we add? Who
+is the open work waiting on? When does the work happen?</li>
+<li><strong>Nothing to memorize.</strong> Every button prints its key, a card drags to the
+lane you mean, and <code>/</code> takes plain words: &quot;high&quot;, &quot;wait until friday&quot;,
+&quot;done shipped it&quot;.</li>
+<li><strong>It goes where you go.</strong> The Android app shows the same five views and
+the drawer, and a decision an agent files reaches your phone as a
+notification whose buttons are its options. See
+<a href="#on-your-phone">On your phone</a>.</li>
+<li><strong>Still plain Taskwarrior.</strong> Every read is <code>task export</code> and every write is
+a <code>task</code> command. Waybill keeps no database, so <code>task</code> and vit work beside
+it.</li>
+</ul>
+<h2 id="the-views">The views</h2>
+<p align="center">
+  <img src="../waybill/assets/docs/assets/screens/pulse.png" width="100%" alt="The Pulse view on a made-up list: four tiles with sparklines for finished today, finished this week, visits and open tasks, a six-week chart of tasks finished and added per day, a ring comparing the two this week, open work split by who it waits on, a heat map of visits by weekday and hour, projects with their sparklines, and how long tasks live.">
+</p>
+<p align="center"><sub><b>Pulse.</b> Six weeks of what was added and finished, open work split by who it waits on, when the work happens, where it goes and how long a task lives. Hover any chart for the numbers.</sub></p>
+<div class="scroll"><table>
+  <tr>
+    <td width="50%" valign="top"><img src="../waybill/assets/docs/assets/screens/board.png" alt="The Board view on its Projects face: a centered list of projects grouped by verdict (send Claude, take picks, running), each with a lane bar, its counts, the card it is about and a Send or Take button."><br><b>Board.</b> Where is everything right now? It opens on every project and what it needs: which ones an agent can take (Send copies the line that starts one), which have picks waiting, which need your call or your hands, and which are running. <code>p</code> swaps to the lanes: ready for agents, doing, needs you, held, done today, where a card drags to the lane you mean.</td>
+    <td width="50%" valign="top"><img src="../waybill/assets/docs/assets/screens/desk.png" alt="The Desk view: the user's tasks ranked by how many others each one frees, decisions with their options as buttons, and a ring of who the open work waits on."><br><b>Desk.</b> What is waiting on me, and what does it free? My tasks ranked by how much agent work each one releases, and decisions with their options as buttons.</td>
+  </tr>
+  <tr>
+    <td valign="top"><img src="../waybill/assets/docs/assets/screens/lines.png" alt="The Lines view: dependency chains drawn as rail lines with round and square stops."><br><b>Lines.</b> What has to happen in what order? Every dependency chain is a rail line. Round stops are for agents, square stops need you, and the travelled track is the work already done.</td>
+    <td valign="top"><img src="../waybill/assets/docs/assets/screens/log.png" alt="The Log view: a week of visits by the hour above a list of visits, rulings and finished tasks."><br><b>Log.</b> What happened while I was away? Every visit, ruling and finished task, newest first, under a week of activity by the hour.</td>
+  </tr>
+  <tr>
+    <td valign="top"><img src="../waybill/assets/docs/assets/screens/card.png" alt="A card open over the board: buttons for start, done, visit and park with their keys, what it frees, its note with a checklist and its visits."><br><b>A card.</b> Click anything to open it. Start, finish, log a visit, park it, change its priority, hand it to the agents or take it, edit the note or copy its id, each one a button with its key on it.</td>
+    <td valign="top"><img src="../waybill/assets/docs/assets/screens/drawer.png" width="62%" alt="The drawer: the tasks that wait on the user, decisions first, and a sparkline of finished tasks."><br><b>The drawer.</b> A click on the bar lamp opens the short version: what waits on you, decisions you can settle on the spot, and how the week is going.</td>
+  </tr>
+</table></div>
+<p>These are screenshots of <code>waybill-board --demo</code>, a made-up studio's list you
+can open without touching your own.</p>
+<h2 id="on-your-phone">On your phone</h2>
+<p>Waybill for Android is the board for when you are away from the desk. It
+shows the same five views with the same cards in the same order and the
+same colors, because it decides nothing itself: <code>waybill serve</code> on the desk
+sends it what the board would draw, and it sends back the words the board's
+<code>/</code> line reads. A lane rule, a button or a <code>/</code> word added to the desk works
+on the phone as soon as the desk runs the new build, with no change to the
+app.</p>
+<div class="scroll"><table>
+  <tr>
+    <td width="33%" valign="top"><img src="../waybill/assets/docs/assets/screens/android/desk.png" alt="The Desk on a phone: the headline, the projects with their verdicts and Send buttons, then the tasks that free the most with bars."><br><b>Desk</b> is home: which project an agent can take (Send copies the go line), what waits on you, and what each of those frees. A decision's options are one tap each.</td>
+    <td width="33%" valign="top"><img src="../waybill/assets/docs/assets/screens/android/board.png" alt="The Board on a phone: a strip of lanes with their counts and the Doing lane's cards, each naming who holds it."><br><b>Board</b>, one lane at a time. Swipe a card right to finish it, left to start or stop it.</td>
+    <td width="33%" valign="top"><img src="../waybill/assets/docs/assets/screens/android/card.png" alt="A card open as a sheet: Start, Done, Visit and Park, the priorities, what it frees, its note with a checklist and its visits."><br><b>A card</b> slides up with the buttons the board shows, from the same list in the core.</td>
+  </tr>
+  <tr>
+    <td valign="top"><img src="../waybill/assets/docs/assets/screens/android/lines.png" alt="Lines on a phone, running top to bottom."><br><b>Lines</b> run down the screen, so a long line scrolls instead of shrinking.</td>
+    <td valign="top"><img src="../waybill/assets/docs/assets/screens/android/log.png" alt="The Log on a phone: a week of visits by the hour with the newest hours in amber, then the day's visits, rulings and finished tasks."><br><b>Log</b> counts what came in since you last looked.</td>
+    <td valign="top"><img src="../waybill/assets/docs/assets/screens/android/pulse.png" alt="Pulse on a phone: tiles, the six-week chart, the ring of who the work waits on and when the work happens."><br><b>Pulse</b>, stacked: the same numbers the board charts.</td>
+  </tr>
+</table></div>
+<p>Outside the app:</p>
+<ul>
+<li><strong>Decisions as notifications.</strong> A new decision shows up with up to three
+of its options as buttons, or two and a reply in your own words. A tap
+writes the ruling, signed with your name, just as a click on the board
+does. An alarm comes first, in red.</li>
+<li><strong>The drawer as a widget.</strong> The lamp, the headline, the top of your
+queue and the day's count, on the home screen.</li>
+<li><strong>The lamp as a tile.</strong> A Quick Settings tile lit while something waits
+on you.</li>
+</ul>
+<p>The phone looks at the desk every 15 minutes for the widget, the tile and
+notifications (Android's shortest period), and follows it live while the
+app is open.</p>
+<h3 id="setting-it-up">Setting it up</h3>
+<p>On the desk, start the server and pair the phone:</p>
+<pre><code class="language-sh">waybill serve      # leave it running; packaging/waybill-serve.service does that
+waybill pair       # prints a QR code: scan it with the phone's camera
+</code></pre>
+<p>Build the app with <code>./gradlew assembleRelease</code> in <code>android/</code> and install
+<code>app/build/outputs/apk/release/app-release.apk</code> (or <code>adb install</code> it), or
+take the APK from the <a href="https://github.com/Lamproom/waybill/releases/latest">latest release</a>.
+It needs Android 10 or newer.</p>
+<p>The phone has to reach the desk: the same Wi-Fi, or a VPN to your home
+network. Without a certificate <code>waybill serve</code> speaks plain HTTP, which
+anyone on that network can read; set <code>serve.cert</code> and <code>serve.key</code> (a LAN
+DNS name with a Let's Encrypt certificate works) and it speaks HTTPS.
+<code>waybill doctor</code> says whether a phone is paired and whether the
+certificate loads, and <code>waybill pair --new</code> unpairs the old phone.</p>
+<p>These screenshots are drawn by <code>./gradlew recordRoborazziDebug</code> from the
+same made-up list as <code>waybill-board --demo</code>.</p>
+<h2 id="install">Install</h2>
+<p><strong>On Arch</strong>, add <a href="https://github.com/Lamproom/pkgbuilds#install">Lamproom/pkgbuilds</a> to your paru config once, then:</p>
+<pre><code class="language-sh">paru -Sy --pkgbuilds &amp;&amp; paru -S lamproom-waybill-bin
+waybill doctor
+</code></pre>
+<p>Each <a href="https://github.com/Lamproom/waybill/releases/latest">release</a> has
+the two binaries for Linux (they need GTK 4.12 or newer, gtk4-layer-shell and
+Taskwarrior 3). To build them yourself you also need Rust:</p>
+<pre><code class="language-sh">git clone https://github.com/Lamproom/waybill &amp;&amp; cd waybill
+cargo build --release
+install -Dm755 target/release/waybill target/release/waybill-board -t ~/.local/bin
+mkdir -p ~/.local/share/applications
+sed &quot;s|^Exec=|Exec=$HOME/.local/bin/|&quot; packaging/io.github.nathanielinman.Waybill.desktop \
+  &gt; ~/.local/share/applications/io.github.nathanielinman.Waybill.desktop
+waybill doctor
+</code></pre>
+<p>The launcher entry names the board by its full path because app launchers
+run with the session's <code>PATH</code>, which usually leaves out <code>~/.local/bin</code>.</p>
+<p>Waybill keeps a task's marker in a <code>ref</code> field and a dropped task's reason
+in <code>resolution</code> and <code>dupof</code>, so the taskrc needs:</p>
+<pre><code class="language-ini">uda.ref.type=string
+uda.ref.label=Ref
+uda.resolution.type=string
+uda.dupof.type=string
+</code></pre>
+<p><code>waybill doctor</code> checks those, Taskwarrior 3 and its data location, the
+config, the notes folder, the waybar module, GTK 4 and gtk4-layer-shell, and
+the launcher entry (that a launcher can find the board), and exits 1 when
+something is broken.</p>
+<p>Then <code>waybill-board</code>, or <code>waybill-board --demo</code> to look around first.</p>
+<h3 id="windows-and-macos">Windows and macOS</h3>
+<p>The <code>waybill</code> command builds and runs on Windows and macOS: every command
+agents use (<code>next</code>, <code>start</code>, <code>visit</code>, <code>done</code>, <code>drop</code>, <code>ask</code>, <code>lint</code>, <code>show</code>
+and the rest), claims and <code>waybill serve</code> for the phone. It needs
+Taskwarrior 3 as <code>task</code> on the <code>PATH</code> (or <code>task.command</code> in the config).
+<code>cargo build --release -p waybill</code> builds just the command.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Linux</th>
+<th>Windows</th>
+<th>macOS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>waybill</code> CLI and agent protocol</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Claims (who holds a task)</td>
+<td><code>/proc</code></td>
+<td>Toolhelp and process times</td>
+<td><code>proc_pidinfo</code></td>
+</tr>
+<tr>
+<td><code>waybill serve</code> (the phone)</td>
+<td>yes</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Board window (<code>waybill-board</code>)</td>
+<td>GTK 4</td>
+<td>not yet</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>Desk drawer (<code>waybill toggle</code>)</td>
+<td>layer-shell</td>
+<td>not yet</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>Bar lamp (<code>waybill bar</code>)</td>
+<td>waybar</td>
+<td>no bar to sit in</td>
+<td>no bar to sit in</td>
+</tr>
+</tbody>
+</table></div>
+<p>The board and the drawer are GTK 4 and layer-shell pieces of a Linux
+desktop, so <code>waybill-board</code> says so and exits, <code>waybill toggle</code> says the
+drawer is not here, and <code>waybill doctor</code> reports the desktop as not on this
+platform. The config lives in <code>%APPDATA%\waybill</code> on Windows and
+<code>~/.config/waybill</code> on macOS.</p>
+<h2 id="doing-things-on-the-board">Doing things on the board</h2>
+<p>Open a card and the pane shows what you can do, each button with its key:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>s</code></td>
+<td>Start it, or stop it</td>
+</tr>
+<tr>
+<td><code>d</code></td>
+<td>Finish it, with an optional closing line</td>
+</tr>
+<tr>
+<td><code>x</code></td>
+<td>Drop it: <code>w</code> won't do, <code>i</code> invalid, <code>u</code> duplicate of another card</td>
+</tr>
+<tr>
+<td><code>v</code></td>
+<td>Log a visit</td>
+</tr>
+<tr>
+<td><code>w</code></td>
+<td>Park it until a date, or bring it back</td>
+</tr>
+<tr>
+<td><code>h</code> <code>m</code> <code>l</code></td>
+<td>Set the priority</td>
+</tr>
+<tr>
+<td><code>t</code></td>
+<td>Take it (it needs your hands), or hand it to the agents</td>
+</tr>
+<tr>
+<td><code>e</code></td>
+<td>Edit the note</td>
+</tr>
+<tr>
+<td><code>y</code></td>
+<td>Copy its short uuid, to name the task to an agent</td>
+</tr>
+<tr>
+<td>Enter</td>
+<td>On a decision: take the agent's pick (on a button, press it)</td>
+</tr>
+<tr>
+<td><code>k</code></td>
+<td>On a card whose agent went ahead on a fork: keep its picks</td>
+</tr>
+<tr>
+<td><code>a</code> <code>b</code> <code>c</code></td>
+<td>On a decision: choose another option. <code>o</code> writes your own ruling</td>
+</tr>
+</tbody>
+</table></div>
+<p>On the Board with no card open, <code>p</code> swaps between the projects and the
+lanes, and <code>g</code> copies the go line of the first project to send. <code>1</code> to <code>5</code>
+change the view, and <code>Tab</code> and <code>Shift+Tab</code> step through the views (from a
+field too, as in every drawer of the suite); <code>n</code>
+starts a new task and <code>/</code> goes to the line
+at the bottom. Type there to find a card, or with a card open say what to do:
+<code>high</code>, <code>mine</code>, <code>hand to agent</code>, <code>wait until friday</code>,
+<code>visit tried it, feels slow</code>, <code>done shipped in a1b2c3d</code>,
+<code>won't do: plans changed</code>, <code>duplicate of 1a2b3c4d</code>.</p>
+<h3 id="done-or-dropped">Done, or dropped</h3>
+<p>Not every card you close was work. <strong>Drop</strong> closes one without doing it and
+says why: <strong>won't do</strong> (real, but you chose not to), <strong>invalid</strong> (already
+fixed, can't reproduce, filed by mistake) or <strong>duplicate</strong> (another card
+covers it, and the dropped one links to it). Each has its own color and
+mark, <code>⊘</code> <code>✕</code> <code>⧉</code>, and a dropped card is dashed with its title struck
+through, so a glance at Done today tells shipping from tidying.</p>
+<p>The charts count only finished work as finished. Flow hangs the drops
+below its line by reason, cycle time draws them as outlines beside the
+finished bars, and each project shows its share dropped. The Log can show
+one outcome at a time. A card closed as done that turns out not to have
+been work can still be dropped from its pane; it keeps the day it closed.</p>
+<p><code>Esc</code> closes the innermost thing open: it leaves the line, a note you are
+editing or the new-task form first, then closes the card, and with nothing
+open closes the board (right-click the lamp to bring it back). The letters
+never act with Ctrl, Alt or Super held, and holding one acts once.</p>
+<p>What you write is signed. A visit typed on the board is logged as
+&quot;Nate: ...&quot;, the same way an agent records something you told it.</p>
+<h2 id="for-agents">For agents</h2>
+<pre><code class="language-sh">waybill next --project detour-33   # clear abandoned starts, pick, start, claim
+waybill visit 551e6a8e &quot;handshake done; clock sync next (a1b2c3d)&quot;
+waybill done  551e6a8e &quot;built in baab3e7&quot;      # prints what that freed
+waybill drop  7d2210c4 --invalid &quot;already fixed in 51c83b0&quot;
+</code></pre>
+<p><code>waybill next</code> is the pick-up protocol in one command. It stops starts whose
+session is gone, lists the ones that have run for over 12 hours, picks the
+most urgent task that is ready (not yours, not a decision, not held, not
+started, not parked), starts it and leaves a claim. What it prints is the
+brief: the uuid, the note's path, the marker, the visits so far, what the
+task frees. Add <code>--json</code> to any of these for JSON. A flag a command does not
+know is refused before anything changes; text that starts with <code>--</code> goes
+after a bare <code>--</code>.</p>
+<pre><code class="language-sh">waybill ask --project etb --pick &quot;Keep 4 s&quot; --why &quot;every class was balanced on it&quot; \
+  --option &quot;Lower it to 2 s&quot; --context &quot;The MUD waits 4 s between basic attacks.&quot; \
+  -- &quot;Settle the global cooldown&quot;
+</code></pre>
+<p><code>waybill glance</code> prints every project's verdict, and <code>waybill go PROJECT</code>
+prints the line Send copies, so <code>claude &quot;$(waybill go waybill)&quot;</code> starts a
+session that works the project's ready lane until it runs dry.</p>
+<p>When a fork is cheap to undo the agent doesn't wait:
+<code>waybill ask ID --proceed --pick ... -- &quot;question&quot;</code> notes the fork on the
+task it is working and it keeps going. Those land under &quot;Picks to look over&quot;
+on the Desk, where you keep them or overturn one, which files a task to redo
+the work your way. One you never look at settles itself after three days.</p>
+<p><code>waybill ask</code> files a decision for you with its options and the one the
+agent would take. That pick shows first on every screen, Enter takes it
+in the card, and one click on the roster takes every pick in a project. A
+choice that needs your judgment goes in as <code>--open --why &quot;...&quot;</code> instead. <code>waybill add</code> adds a
+task with its note in one command, <code>waybill find</code> searches titles, visits and
+notes before you add, <code>waybill edit</code> changes a task's priority, tags, project,
+title or ref, <code>waybill note</code> prints, replaces or adds to a task's note,
+<code>waybill show</code> prints a task in full,
+<code>waybill drop</code> closes a task that was not done (<code>--wont</code>, <code>--invalid</code> or
+<code>--dup-of ID</code>; it frees what waited on it and leaves each a visit saying
+why), <code>waybill lint</code> lists open tasks that break the house rules (a title
+over 50 characters, an unknown tag, no project) and recent closes whose
+closing line reads like a drop, and <code>waybill --help</code> has the rest.
+<code>add</code> and <code>ask</code> refuse a new task that lint would flag, so a bad card never
+reaches the list; <code>--force</code> files it anyway.</p>
+<p>A task is named by its uuid or the first 8 characters of it. Waybill never
+uses Taskwarrior's numbers, which change whenever a task closes.</p>
+<h2 id="the-bar">The bar</h2>
+<pre><code class="language-jsonc">&quot;custom/waybill&quot;: {
+  &quot;exec&quot;: &quot;~/.local/bin/waybill bar&quot;,
+  &quot;restart-interval&quot;: 5,
+  &quot;return-type&quot;: &quot;json&quot;,
+  &quot;on-click&quot;: &quot;~/.local/bin/waybill toggle&quot;,
+  &quot;on-click-right&quot;: &quot;~/.local/bin/waybill-board&quot;,
+  &quot;tooltip&quot;: true
+}
+</code></pre>
+<p>The lamp is amber when a task of yours holds other work up or a decision is
+open, and shows how many. It turns red while a task tagged <code>alarm</code> is open:
+something broke and should be looked at first, like a nightly job that
+failed. Otherwise it is calm. A click opens the drawer at
+the icon; a right-click opens the board. The module's class is <code>calm</code>,
+<code>needs-you</code>, <code>alarm</code> or <code>error</code>:</p>
+<pre><code class="language-css">#custom-waybill.calm { color: #616e88; }
+#custom-waybill.needs-you { color: #ebcb8b; }
+#custom-waybill.alarm { color: #bf616a; }
+#custom-waybill.error { color: #bf616a; }
+</code></pre>
+<h2 id="a-board-that-lives-on-a-workspace">A board that lives on a workspace</h2>
+<p>Out of the box the board is an ordinary window: start it when you want it,
+close it when you are done. It can also be the thing that is always open on
+one workspace, the way a terminal list used to be. That is a choice for your
+compositor's config, and Waybill is built to be used that way:</p>
+<ul>
+<li><strong>One board.</strong> A second <code>waybill-board</code> does not open a second window. It
+hands itself to the one already running, which comes forward. So the bar
+lamp's right-click, the drawer's &quot;Open the board&quot; and a click on a drawer
+row all land on the board you already have, on the card you clicked,
+whatever workspace it lives on.</li>
+<li><strong>A stable class.</strong> The window's app id is
+<code>io.github.nathanielinman.Waybill</code>, for window rules.</li>
+<li><strong>Fullscreen, if you want it.</strong> <code>waybill-board --fullscreen</code>, or
+<code>fullscreen = true</code> under <code>[board]</code>, covers the bar. Without it the window
+fills whatever the compositor gives it.</li>
+</ul>
+<p>On Hyprland, for a board that is always on workspace 6:</p>
+<pre><code class="language-ini">exec-once = [workspace 6 silent] waybill-board
+windowrule = workspace 6, class:io.github.nathanielinman.Waybill
+</code></pre>
+<p>Coming forward across workspaces is asked of the compositor (Hyprland and
+sway today); elsewhere the board asks for attention and stays where it is.</p>
+<h2 id="config">Config</h2>
+<p><code>~/.config/waybill/config.toml</code>. Every key is optional
+(<a href="https://github.com/Lamproom/waybill/blob/main/packaging/examples/config.toml"><code>packaging/examples/config.toml</code></a> has them
+all with their defaults). The one worth setting is the tag that marks a task
+as yours:</p>
+<pre><code class="language-toml">[tags]
+hands = [&quot;nate&quot;]        # these tasks need my hands; agents leave them
+decision = &quot;decision&quot;   # blocked on a choice of mine
+alarm = &quot;alarm&quot;         # something broke: the lamp goes red, the card too
+</code></pre>
+<p>A task with a <code>hands</code> tag or the <code>decision</code> tag lands in <strong>Needs you</strong>. A
+visit that opens with the first hands tag (&quot;Nate: full game $5&quot;) is a
+<strong>ruling</strong>, and the log marks it.</p>
+<p>Notes are <code>&lt;uuid&gt;.md</code> files in <code>notes/</code> under Taskwarrior's <code>data.location</code>;
+set <code>notes.dir</code> if yours live elsewhere. A decision's options are the bullets
+under an <code>## Options</code> heading in its note. The board and the drawer wear
+the look every drawer in the suite shares; <code>~/.config/bar-anchor/style.css</code>
+restyles all of the drawers at once, and <code>~/.config/waybill/style.css</code>
+Waybill alone. An edit to either shows at once, without a restart.
+<code>theme.font</code> sets the font.</p>
+<p><a href="../waybill/design/"><code>docs/design.md</code></a> is the spec.</p>
+<h2 id="command-reference">Command reference</h2>
+<p class="note">Every command, as <code>waybill --help</code> prints it in 0.5.0.</p>
+
+<pre class="help"><span class="e">waybill: a board for Taskwarrior
+</span><span class="e">
+</span><span class="e">Working a task (add --json to any of these, or to a Looking command, for JSON):
+</span><span class="e">  waybill next [--project P] [--peek]   Clear abandoned starts, pick the most urgent
+                                        ready task and start it under a claim
+</span><span class="e">  waybill start ID [--take]             Start a named task under a claim
+</span><span class="e">  waybill visit ID TEXT...              Log what happened and what is next
+</span><span class="e">  waybill done ID [TEXT...]             Finish it; prints what that freed
+</span><span class="e">  waybill drop ID --wont|--invalid|--dup-of ID [TEXT...]
+                                        Close it without doing it, saying why;
+                                        works on a task closed as done too
+</span><span class="e">  waybill stop ID [WHY...]              Put it back, unfinished
+</span><span class="e">  waybill show ID                       A task in full: note path, visits, ties
+</span><span class="e">  waybill find [--project P] [--all] WORDS...
+                                        Tasks whose title, ref, visits or note
+                                        hold every word; --all adds closed ones
+</span><span class="e">
+</span><span class="e">Changing the list:
+</span><span class="e">  waybill add [--project P] [--priority H|M|L] [--tag T]... [--ref R]
+              [--after ID]... [--note TEXT | --note-file F] [--force] -- TITLE
+                                        Add a task; refuses what lint would flag
+                                        unless --force
+</span><span class="e">  waybill edit ID [--priority H|M|L] [--tag T]... [--untag T]... [--project P]
+              [--title TEXT] [--ref R] [--force]
+                                        Change a task; refuses what lint would flag
+</span><span class="e">  waybill note ID [--set TEXT | --set-file F | --append TEXT]
+                                        Print a note&#x27;s path, or replace or add to it
+</span><span class="e">  waybill ask [ID] [--project P] [--priority P] (--pick O [--why TEXT] | --open --why TEXT)
+              --option O... [--context TEXT] [-- TITLE]
+                                        File a decision for the user: the option you
+                                        would take and why, or why it is theirs alone
+</span><span class="e">  waybill ask ID --proceed --pick O [--why TEXT] --option O... -- QUESTION
+                                        Note a fork you settled with your pick on
+                                        the task you are working, for the user to
+                                        look over; keep working
+</span><span class="e">  waybill rule ID TEXT...               Record the user&#x27;s ruling on a decision
+</span><span class="e">  waybill keep ID                       Keep every heads-up waiting on a task
+</span><span class="e">  waybill overturn ID OPTION...         Overturn a heads-up: file a task to redo
+                                        the work with OPTION
+</span><span class="e">
+</span><span class="e">Looking:
+</span><span class="e">  waybill glance                        Each project&#x27;s verdict: send an agent,
+                                        your call, your hands, running, waiting
+</span><span class="e">  waybill go PROJECT                    The line that sets a session to work
+                                        through a project&#x27;s ready lane
+</span><span class="e">  waybill lanes                         Each lane&#x27;s count and its first cards
+</span><span class="e">  waybill lint [--strict]               Open tasks that break the house rules,
+                                        and recent drops closed as done
+</span><span class="e">  waybill snapshot                      Everything the board draws, as JSON
+</span><span class="e">  waybill whoami                        Who a claim made here would name
+</span><span class="e">  waybill doctor                        Check Taskwarrior, the config, waybar,
+                                        the drawer and the launcher; exits 1
+                                        when something is broken
+</span><span class="e">
+</span><span class="e">The bar:
+</span><span class="e">  waybill bar                           The waybar module (prints a line per change)
+</span><span class="e">  waybill toggle                        Open or close the Desk drawer
+</span><span class="e">
+</span><span class="e">The phone:
+</span><span class="e">  waybill serve [--listen ADDR]         Serve the list to the phone app (serve.* in
+                                        the config sets the address and HTTPS)
+</span><span class="e">  waybill pair [--url URL] [--new]      Show the link and QR code that pair a
+                                        phone; --new unpairs the old one
+</span><span class="e">
+</span><span class="e">ID is a task&#x27;s uuid or its first 8 characters. A value may be written
+</span><span class="e">--project=P. Text that starts with -- goes after a bare --: everything from
+</span><span class="e">there on is words. --demo makes glance, go, lanes, snapshot, bar and serve
+</span><span class="e">read a made-up list. The board itself is `waybill-board`.
+</span></pre>
+<h2 id="example-files">Example files</h2>
+<p class="note">Shipped with the package in <code>/usr/share/doc/lamproom-waybill-bin/examples</code>, and in the repo under <a href="https://github.com/Lamproom/waybill/tree/main/packaging/examples">packaging/examples</a>.</p>
+<h3 id="example-configtoml"><code>config.toml</code></h3><pre># ~/.config/waybill/config.toml. Every key is optional; these are the
+# defaults.
+
+[task]
+# The Taskwarrior command. It may carry arguments: &quot;task rc:~/work.taskrc&quot;.
+command = &quot;task&quot;
+
+[notes]
+# Folder of &lt;uuid&gt;.md notes. Empty means notes/ under Taskwarrior&#x27;s
+# data.location.
+dir = &quot;&quot;
+
+[tags]
+# Tags that mean &quot;this needs a person&#x27;s hands&quot;. Tasks with one land in
+# Needs you, and visits that open with the first one (&quot;Me: ...&quot;) are rulings.
+hands = [&quot;me&quot;]
+# A task blocked on a choice. It lands in Needs you as well.
+decision = &quot;decision&quot;
+# Something broke and should be looked at first. While one is open the lamp
+# is red and the card has a red border; whatever filed it closes it.
+alarm = &quot;alarm&quot;
+# The tag on a task whose note holds a fork its agent settled itself, for
+# you to look over (`waybill ask ID --proceed`).
+heads_up = &quot;headsup&quot;
+
+[lint]
+# What `waybill lint` and `waybill add` hold a task to.
+title = 50                              # the longest a card title may be
+tags = [&quot;research&quot;, &quot;bug&quot;, &quot;verify&quot;]    # allowed besides the tags above
+projects = []                           # known projects; empty allows any
+
+[bar]
+# What the waybar module shows when something waits on you, and when
+# nothing does, and while an alarm is open.
+# {lamp} {holding} {you} {ready} {doing} {done} {dropped} {alarms} {send}
+format = &quot;● {holding}&quot;
+format_calm = &quot;●&quot;
+format_alarm = &quot;● {alarms}&quot;
+
+[board]
+# Open the window fullscreen, over the bar. Leave it off to let the
+# compositor size it (alone on a workspace, it fills the workspace).
+fullscreen = false
+
+[serve]
+# `waybill serve`, which the phone app reads the list from.
+listen = &quot;0.0.0.0:8446&quot;
+# The address the phone uses. Empty means this machine&#x27;s LAN address and
+# the port above.
+url = &quot;&quot;
+# A certificate and key (PEM) to serve HTTPS with. Without them it speaks
+# plain HTTP, fit only for a network you trust.
+cert = &quot;&quot;
+key = &quot;&quot;
+
+[theme]
+# The font for the board, the drawer and the charts; the drawers&#x27; shared
+# monospace without it. Colors are the drawers&#x27; shared palette: restyle them
+# in ~/.config/bar-anchor/style.css (every drawer) or
+# ~/.config/waybill/style.css.
+# font = &quot;JetBrains Mono&quot;
+</pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#why">Why</a></li><li class="l2"><a href="#the-views">The views</a></li><li class="l2"><a href="#on-your-phone">On your phone</a></li><li class="l3"><a href="#setting-it-up">Setting it up</a></li><li class="l2"><a href="#install">Install</a></li><li class="l3"><a href="#windows-and-macos">Windows and macOS</a></li><li class="l2"><a href="#doing-things-on-the-board">Doing things on the board</a></li><li class="l3"><a href="#done-or-dropped">Done, or dropped</a></li><li class="l2"><a href="#for-agents">For agents</a></li><li class="l2"><a href="#the-bar">The bar</a></li><li class="l2"><a href="#a-board-that-lives-on-a-workspace">A board that lives on a workspace</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#command-reference">Command reference</a></li><li class="l2"><a href="#example-files">Example files</a></li><li class="l3"><a href="#example-configtoml">config.toml</a></li></ol></aside></main></div>
+<footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
+</body>
+</html>

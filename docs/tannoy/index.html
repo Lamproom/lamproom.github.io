@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tannoy: Lamproom docs</title>
+<meta name="description" content="Now playing from any MPRIS player, with cover art and skips.">
+<link rel="canonical" href="https://lamproom.github.io/tannoy/">
+<meta property="og:title" content="Tannoy: Lamproom docs">
+<meta property="og:description" content="Now playing from any MPRIS player, with cover art and skips.">
+<meta property="og:image" content="https://lamproom.github.io/social.png">
+<link rel="icon" href="../favicon.ico">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="top"><div class="bar">
+  <a class="brand" href="../"><img src="../marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
+  <a href="../commands/">Commands</a><a href="../config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
+</div></div>
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/" class="on" aria-current="page"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
+  <img src="../marks/tannoy.svg" alt="" width="56" height="56">
+  <div><h1 id="tannoy">Tannoy</h1><p>Now playing from any MPRIS player, with cover art and skips.</p></div>
+  <p class="meta"><span>Version 0.6.2</span><span><code>paru -S lamproom-tannoy-bin</code></span><span><a href="https://github.com/Lamproom/tannoy">Source on GitHub</a></span></p>
+</header><article><p align="center">
+  <img src="../tannoy/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop with Neovide open on ~/ledger, under a floating Gantry bar of frosted pills: Tannoy's media pill with a 3-bar equalizer, rounded podcast cover, progress underline and Slow Signals · Where the Night Trains…, cut at a word with a real ellipsis, then the lamps, the volume and the desk pill. A click on the cover opens the Tannoy drawer out of it: the podcast playing in Chrome with its cover, title and show, a scrub bar and its clock, 15 second skips around previous, pause and next (Chrome's tab has no next track, so those two are dim), the players Chrome and Spotify with the media keys following the latest, the output on the desk speakers at 42% and the keys. A click on the forward skip jumps 15 seconds ahead and a click on pause stops it, dimming the bar's pill. A click on the Spotify chip picks Spotify: the cover, the title and the bar's pill swap to Marlow Fen's Paper Lanterns, shuffle and repeat take the skips' places, an Auto chip appears, and a click on play starts it. Do not disturb comes on: Telegraph's bell in the desk pill crosses out, the media pill keeps only a music glyph, and the drawer shrinks to say the title is hidden while its controls stay. Do not disturb goes off again, and a click on the editor closes the drawer.">
+</p>
+<p align="center">
+  <b>Now playing in your bar, with the cover beside it. Click it and the player slides out of that icon.</b><br>
+  Every MPRIS player at once, the one you picked answering the media keys,<br>
+  a scrub bar and podcast skips, and titles that stay off your screen shares.
+</p>
+<p>A tannoy is the station loudspeaker that tells the platform what is arriving.
+<a href="../switchyard/">Switchyard</a> dispatches your
+work, <a href="../roundhouse/">Roundhouse</a> says whether
+the machine is fit to run it, and Tannoy tells you what is playing.</p>
+<h2 id="why">Why</h2>
+<p>My bar had a <code>currently-playing.sh</code> that ran <code>playerctl</code> five times every
+three seconds and cut every field at 20 characters, mid-word, which is how a
+podcast became &quot;StarTalk - Why We Haven't Reach&quot;. With Chrome and Spotify both
+open, playerctl picked one and I didn't get a say in which. There was no
+position, no way to skip back 15 seconds in a podcast, and no cover. That
+script is what Tannoy replaces.</p>
+<ul>
+<li><strong>Signals, not polling.</strong> The daemon listens to MPRIS over D-Bus: a player
+appearing, its track or state changing, a seek. The bar redraws when
+something changes and costs nothing in between. The position is the one
+thing MPRIS never announces, so Tannoy reads it once a second while the
+drawer is open, and works it out from the last known one for the bar's
+optional <a href="#a-progress-line">progress line</a>.</li>
+<li><strong>The player you meant.</strong> Every <code>org.mpris.MediaPlayer2.*</code> player is
+tracked. The bar, the media keys and the drawer all follow the player you
+<strong>picked</strong> while it is running, else the one that most recently started
+playing. A pick survives the player restarting.</li>
+<li><strong>Text that ends on a word.</strong> Artist and title are cut at a word boundary
+with a real <code>…</code>, never in the middle of one (40 characters by default).</li>
+<li><strong>Cover art in the bar.</strong> <code>file://</code> covers (Chrome, local players) and
+<code>https://</code> ones (Spotify) are cached on disk, and a waybar <code>image</code> module
+shows them. The daemon tells waybar when the cover changes; nothing polls.</li>
+<li><strong>Private on a screen share.</strong> While do not disturb is on (swaync,
+Telegraph, dunst or mako), the bar
+shows a dim music glyph instead of the title, the cover goes away, and the
+drawer says why. Under Hyprland a screen share does the same on its own,
+so you don't have to remember do not disturb before you share
+(<a href="#screen-shares">what it can't see</a>).</li>
+<li><strong>It opens from the icon you clicked.</strong> The drawer springs out of the bar
+on whichever monitor you clicked, using the same anchoring code as
+Roundhouse and Switchyard, and it has the same look as every other drawer
+in the suite.</li>
+</ul>
+<h2 id="whats-in-the-drawer">What's in the drawer</h2>
+<p>The cover, the title, artist and album, and a scrub bar you can drag to
+seek, with the position and length under it. Previous, play/pause and next,
+shuffle and repeat toggles for players that have them, plus -15s and +15s
+when the track looks like a podcast (a Spotify episode, a podcast genre, or
+over 20 minutes with no album, which is what a podcast in a browser tab
+looks like). A chip per player: click one to pick it. The default output
+device with a button that runs your switcher. <kbd>Space</kbd> plays and
+pauses, <kbd>←</kbd>/<kbd>→</kbd> seek 5 seconds, <kbd>n</kbd>/<kbd>p</kbd>
+skip, and <kbd>Esc</kbd> or a click outside closes it (on Hyprland the click
+still lands where you aimed it). A control that cannot work (a player with
+no next track, or one that cannot seek) says why at the top of the drawer
+for a few seconds. A click on the cover closes the drawer
+and brings the player's window forward, for players that offer it over MPRIS
+(Spotify, mpv and VLC do; Chrome does not).</p>
+<p><code>tannoy status</code> prints the same thing in a terminal, and <code>tannoy status --json</code> gives it to scripts.</p>
+<h2 id="install">Install</h2>
+<p><strong>On Arch</strong>, add <a href="https://github.com/Lamproom/pkgbuilds#install">Lamproom/pkgbuilds</a> to your paru config once, then:</p>
+<pre><code class="language-sh">paru -Sy --pkgbuilds &amp;&amp; paru -S lamproom-tannoy-bin
+tannoy doctor
+</code></pre>
+<p>Tannoy is at 0.6. It runs on Linux with Wayland (Windows and macOS are
+<a href="#windows-and-macos">experiments</a>). Under Hyprland the drawer
+opens at the icon you clicked; under sway and niri it opens on the monitor
+you clicked, at the end of the bar that holds the module (left, center or
+right in waybar's config). Elsewhere, grab a tarball from the
+<a href="https://github.com/Lamproom/tannoy/releases">releases</a> (each one also
+carries the man page, shell completions, the systemd user unit and example
+configs in <code>examples/</code>) or build from source:</p>
+<pre><code class="language-sh"># Arch: the drawer's libraries
+sudo pacman -S --needed gtk4 gtk4-layer-shell
+
+git clone https://github.com/Lamproom/tannoy
+cd tannoy
+cargo build --release
+install -Dm755 target/release/tannoy target/release/tannoy-board -t ~/.local/bin/
+tannoy doctor
+</code></pre>
+<p>To upgrade, install the new binaries the same way. The running daemon,
+drawer and bar module notice that their binary was replaced and switch to
+the new one on the next media key or player event; <code>tannoy restart</code> does it
+at once. (Coming from 0.1, stop the old daemon once with
+<code>pkill -f 'tannoy daemon'</code>.)</p>
+<p>To have the daemon start with your session instead of the first time waybar
+runs <code>tannoy bar</code> (optional), enable the user unit. For a <code>~/.local/bin</code>
+install, copy
+<a href="https://github.com/Lamproom/tannoy/blob/main/packaging/systemd/tannoy.service"><code>packaging/systemd/tannoy.service</code></a> to
+<code>~/.config/systemd/user/</code> and point <code>ExecStart</code> at <code>%h/.local/bin/tannoy</code>.</p>
+<pre><code class="language-sh">systemctl --user enable --now tannoy.service
+</code></pre>
+<p>systemd restarts it after a crash, an upgrade or <code>tannoy restart</code>. If the
+bar or a command starts a daemon first, the unit's own start finds it
+running and stops without an error: either way one daemon runs.</p>
+<p>The drawer's output row reads the default device with <code>wpctl</code> (PipeWire).
+Do not disturb comes from whichever notification daemon runs:
+<a href="https://github.com/ErikReider/SwayNotificationCenter">swaync</a>,
+<a href="../telegraph/">Telegraph</a>,
+<a href="https://dunst-project.org">dunst</a> (paused) or
+<a href="https://github.com/emersion/mako">mako</a> (a <code>do-not-disturb</code> mode, or the
+one <code>dnd.mako_mode</code> names). With none of them, do not disturb counts as off.</p>
+<p>To remove it: <code>systemctl --user disable --now tannoy.service</code> if you enabled
+it, <code>pkill -f 'tannoy daemon'</code>, then delete <code>tannoy</code> and <code>tannoy-board</code> from
+<code>~/.local/bin</code>, the modules from waybar's config, and
+<code>~/.config/tannoy</code>, <code>~/.cache/tannoy</code> and <code>~/.local/state/tannoy</code>.</p>
+<h3 id="screen-shares">Screen shares</h3>
+<p>Hyprland says when something copies the screen, and Tannoy hides the title and
+cover while anything does. After a share ends they come back in about two
+seconds, or in up to half a minute if the shared screen was standing still:
+Hyprland calls a still share stopped, so Tannoy checks that nobody is copying
+the bar before it shows the title again. A screenshot hides them for two
+seconds too.</p>
+<p>It is best effort. Hyprland speaks up once the copying has started, so the
+first frames of a share can show the title, and sway and niri say nothing at
+all (do not disturb works everywhere). If a title must never be captured,
+tell Hyprland to keep the bar and the drawer out of every capture:</p>
+<pre><code class="language-lua">hl.layer_rule({
+  name            = &quot;bar-private&quot;,
+  match           = { namespace = &quot;^(waybar|tannoy)$&quot; },
+  no_screen_share = true,
+})
+</code></pre>
+<h3 id="windows-and-macos">Windows and macOS</h3>
+<p>Experimental, and frozen: the daemon and the CLI build there and CI tests
+them, but neither has been run on a real Windows or Mac desktop, and there is
+no bar or drawer. Windows sees every app in the system media controls; macOS
+sees only Music and Spotify, since 15.4 keeps Now Playing from other programs.
+Do not disturb and screen shares are not seen, so titles always show.
+<a href="../tannoy/design/#platforms">docs/design.md</a> has the details.</p>
+<h2 id="put-it-in-your-bar">Put it in your bar</h2>
+<p>Two modules in a group, so they share a pill: the cover and the text.</p>
+<pre><code class="language-jsonc">&quot;modules-right&quot;: [&quot;group/pill-media&quot;, &quot;...&quot;],
+
+&quot;group/pill-media&quot;: {
+  &quot;orientation&quot;: &quot;horizontal&quot;,
+  &quot;modules&quot;: [&quot;image#tannoy-art&quot;, &quot;custom/tannoy&quot;]
+},
+&quot;image#tannoy-art&quot;: {
+  &quot;exec&quot;: &quot;~/.local/bin/tannoy art&quot;,
+  &quot;size&quot;: 18,
+  &quot;interval&quot;: &quot;once&quot;,
+  &quot;signal&quot;: 12,
+  &quot;on-click&quot;: &quot;~/.local/bin/tannoy toggle&quot;
+},
+&quot;custom/tannoy&quot;: {
+  &quot;exec&quot;: &quot;~/.local/bin/tannoy bar&quot;,
+  &quot;return-type&quot;: &quot;json&quot;,
+  &quot;on-click&quot;: &quot;~/.local/bin/tannoy toggle&quot;,
+  &quot;on-click-right&quot;: &quot;~/.local/bin/tannoy next&quot;,
+  &quot;on-click-middle&quot;: &quot;~/.local/bin/tannoy play-pause&quot;,
+  &quot;on-scroll-up&quot;: &quot;~/.local/bin/tannoy seek +5&quot;,
+  &quot;on-scroll-down&quot;: &quot;~/.local/bin/tannoy seek -5&quot;,
+  &quot;tooltip&quot;: true
+}
+</code></pre>
+<p>Use full paths: a waybar started by systemd usually does not have
+<code>~/.local/bin</code> on its <code>PATH</code>. <code>tannoy bar</code> starts the daemon the first time
+it runs, and the daemon starts the drawer the first time you click.</p>
+<p>The image module runs <code>tannoy art</code> once and again whenever the daemon sends
+waybar <code>SIGRTMIN+12</code> (<code>art.signal</code>), which it does when the cover changes.
+With no cover <code>tannoy art</code> prints a path that never exists, and waybar
+hides the module (an empty line would leave the last cover up). Keep
+<code>signal</code> in the module and <code>art.signal</code> in the config the same.</p>
+<p>The text module's class is <code>playing</code>, <code>paused</code>, <code>hidden</code> (do not disturb) or
+<code>stopped</code>, and its text is empty when nothing plays, which hides it:</p>
+<pre><code class="language-css">#custom-tannoy.playing { color: #ebcb8b; }
+#custom-tannoy.paused,
+#custom-tannoy.hidden { color: #616e88; }
+</code></pre>
+<p>Waybar cannot hide a group's padding and border when every module in it is
+empty, so a pill drawn on the group would sit there empty whenever nothing
+plays. Draw it on the two modules instead: the text module also gets the
+class <code>with-art</code> while the image module shows a cover, so the text can be a
+whole pill on its own and hand its left end to the cover.</p>
+<pre><code class="language-css">#custom-tannoy { background: #282a2e; border: 1px solid #4c566a; border-radius: 10px; padding: 0 12px; }
+#custom-tannoy.with-art { border-left: none; border-radius: 0 10px 10px 0; padding-left: 8px; }
+#image.tannoy-art image { background: #282a2e; border: 1px solid #4c566a; border-right: none; border-radius: 10px 0 0 10px; padding-left: 10px; }
+</code></pre>
+<p>For the media keys, point them at the same commands. In Hyprland's Lua
+config:</p>
+<pre><code class="language-lua">hl.bind(&quot;XF86AudioPlay&quot;, hl.dsp.exec_cmd(&quot;~/.local/bin/tannoy play-pause&quot;))
+hl.bind(&quot;XF86AudioNext&quot;, hl.dsp.exec_cmd(&quot;~/.local/bin/tannoy next&quot;))
+hl.bind(&quot;XF86AudioPrev&quot;, hl.dsp.exec_cmd(&quot;~/.local/bin/tannoy previous&quot;))
+</code></pre>
+<h3 id="a-progress-line">A progress line</h3>
+<p>A 2px line along the bottom of the text module can show how far the track is.
+It is off until you turn it on in <code>~/.config/tannoy/config.toml</code>:</p>
+<pre><code class="language-toml">[bar]
+progress = true
+</code></pre>
+<p>The module then has the class <code>progress</code>, and <code>progress-0</code> to <code>progress-100</code>
+in steps of 2. Waybar has no progress bar for a custom module, so the CSS
+draws it: copy
+<a href="https://github.com/Lamproom/tannoy/blob/main/packaging/examples/waybar-progress.css"><code>waybar-progress.css</code></a> (also in each
+release, and under <code>/usr/share/doc/lamproom-tannoy-bin/examples</code> on Arch) to
+<code>~/.config/waybar/tannoy-progress.css</code> and import it at the top of waybar's
+<code>style.css</code>:</p>
+<pre><code class="language-css">@import &quot;tannoy-progress.css&quot;;
+@define-color tannoy_progress #88c0d0; /* optional: your own color */
+</code></pre>
+<p>It only shows the position; scroll on the module or open the drawer to seek.
+The line dims while paused, and is not there while the title is hidden or the
+player gives no length (a live stream). It starts after the cover, which is a
+module of its own, unless both are <a href="#one-module">one module</a>. If a player buffers without saying so, the line is ahead by
+that much until the next seek, the next track or the next time the drawer opens.</p>
+<h3 id="one-module">One module</h3>
+<p>Waybar 0.16 and later can show a picture in a custom module, so the cover and
+the text can be one module instead of two. That makes the pill one box to
+style, runs the progress line under the cover too, and gives the cover the
+text's clicks and scrolling. Turn it on in Tannoy's config:</p>
+<pre><code class="language-toml">[bar]
+cover = true
+</code></pre>
+<p>then take <code>image#tannoy-art</code> out of waybar's config and give the text module
+<code>icon</code>:</p>
+<pre><code class="language-jsonc">&quot;custom/tannoy&quot;: {
+  &quot;exec&quot;: &quot;~/.local/bin/tannoy bar&quot;,
+  &quot;icon&quot;: true,
+  &quot;icon-size&quot;: 18,
+  &quot;return-type&quot;: &quot;json&quot;,
+  // ...the clicks as above
+}
+</code></pre>
+<pre><code class="language-css">#custom-tannoy { background: #282a2e; border: 1px solid #4c566a; border-radius: 10px; padding: 0 12px 0 3px; }
+#custom-tannoy.with-art { padding-left: 10px; }
+</code></pre>
+<p>Without a cover the module shows a clear picture a pixel wide, with waybar's
+8px (<code>icon-spacing</code>) after it, which is why the padding differs. Turn <code>cover</code>
+on only together with <code>icon</code>: without it the picture sits outside the pill, and
+an older waybar prints its path.</p>
+<h2 id="commands">Commands</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tannoy play-pause</code>, <code>next</code>, <code>previous</code></td>
+<td>Sent to the picked player</td>
+</tr>
+<tr>
+<td><code>tannoy raise</code></td>
+<td>Brings the picked player's window forward, if it can</td>
+</tr>
+<tr>
+<td><code>tannoy shuffle [on|off]</code>, <code>loop [none|track|playlist]</code></td>
+<td>Shuffle and repeat, for players that have them; no argument flips or steps</td>
+</tr>
+<tr>
+<td><code>tannoy seek +5</code>, <code>seek -15</code>, <code>seek 90</code></td>
+<td>Relative with a sign, else to that second</td>
+</tr>
+<tr>
+<td><code>tannoy pick spotify</code>, <code>pick auto</code></td>
+<td>Pick by name, key or prefix; <code>auto</code> follows whichever started playing last</td>
+</tr>
+<tr>
+<td><code>tannoy toggle</code>, <code>show</code>, <code>hide</code></td>
+<td>The drawer, from the clicked icon (<code>--center</code> to center it)</td>
+</tr>
+<tr>
+<td><code>tannoy bar</code>, <code>tannoy art</code></td>
+<td>The two waybar modules</td>
+</tr>
+<tr>
+<td><code>tannoy status [--json]</code></td>
+<td>What is playing, on which players (no titles while they are hidden)</td>
+</tr>
+<tr>
+<td><code>tannoy doctor</code></td>
+<td>Checks D-Bus, the notification daemon, that the daemon is watching for screen shares, that the daemon and drawer are this build, waybar, the art signal and the drawer</td>
+</tr>
+<tr>
+<td><code>tannoy restart</code></td>
+<td>Restarts the daemon and the drawer</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>man tannoy</code> has the details. Shell completions for bash, zsh and fish (which
+complete <code>pick</code> with the running players) are in
+<a href="https://github.com/Lamproom/tannoy/tree/main/packaging/completions"><code>packaging/completions</code></a> and in each release.</p>
+<h2 id="config">Config</h2>
+<p>Everything is optional. <code>~/.config/tannoy/config.toml</code>:</p>
+<pre><code class="language-toml">[bar]
+max_chars = 40         # artist · title, cut at a word boundary
+separator = &quot; · &quot;
+icon_playing = &quot;&quot;      # a glyph before the text while playing, e.g. &quot;&quot;
+icon_paused = &quot;&quot;       # and while paused
+icon_hidden = &quot;\U000F075A&quot;  # what do not disturb leaves in the bar (md-music)
+progress = false       # a progress line under the title, see &quot;Put it in your bar&quot;
+cover = false          # the cover in the text module itself, see &quot;One module&quot;
+namespace = &quot;waybar&quot;   # the bar's layer-shell namespace
+
+[dnd]
+hide = true            # hide title and cover while do not disturb is on
+text = &quot;&quot;              # text after icon_hidden, e.g. &quot;hidden&quot;
+screen_share = true    # also hide title and cover while the screen is shared (Hyprland)
+mako_mode = &quot;do-not-disturb&quot;  # the mako mode that means do not disturb
+
+[art]
+enabled = true
+signal = 12            # waybar gets SIGRTMIN+12 when the cover changes; 0 = never
+fallback = &quot;none&quot;      # no cover: &quot;none&quot; hides the module, &quot;player&quot; shows the app icon, or an image path
+timeout = 5            # seconds for an https download
+
+[players]
+ignore = []            # bus-name keys never tracked, e.g. [&quot;firefox&quot;]; playerctld always is
+prefer = []            # keys that win when nothing is picked, e.g. [&quot;spotify&quot;]
+
+[drawer]
+width = 400
+max_height = 0.85      # largest height, as a fraction of the monitor
+gap = 8                # between the bar and the panel
+skip = 15              # seconds the podcast buttons jump
+skips = &quot;auto&quot;         # &quot;auto&quot; (podcasts), &quot;always&quot; or &quot;never&quot;
+
+[output]
+command = &quot;~/.config/waybar/scripts/audio-switch.sh output&quot;   # &quot;&quot; hides the button
+
+[theme]
+# font = &quot;JetBrains Mono&quot;   # the drawer's font; colors are in style.css
+</code></pre>
+<p>A typo in the config leaves the last good one in use (the defaults, when there
+was none) and the drawer says what is wrong at the top. The default
+<code>output.command</code> is a script of mine: without it the button does not show. <code>~/.config/bar-anchor/style.css</code> restyles every drawer in the suite and
+<code>~/.config/tannoy/style.css</code> this one, and an edit to either shows at once;
+redefining one of bar-anchor's <code>@define-color ba_*</code> tokens there (<code>ba_accent</code>,
+<code>ba_go</code>, <code>ba_panel</code>, ...) recolors everything that uses it.
+<a href="https://github.com/Lamproom/tannoy/blob/main/crates/tannoy-board/src/style.css">style.css</a> has the classes of Tannoy's
+own widgets.</p>
+<h2 id="siblings">Siblings</h2>
+<p>Tannoy is the fourth of a family, each one module in the bar you already
+have: <a href="../switchyard/">Switchyard</a> (builds and
+launches), <a href="../roundhouse/">Roundhouse</a> (the
+machine) and Signal Box (credentials). They share <code>bar-anchor</code>, so every
+drawer opens from its own icon with the same motion, and the same <code>Anchor</code>
+JSON, so one could hand another a click. None of them needs the others.</p>
+<h2 id="cost">Cost</h2>
+<p>The daemon holds one D-Bus connection and sleeps until a player, the
+notification daemon or Hyprland sends a signal. It starts no processes to sample anything. Cover downloads
+run on a helper thread with a timeout and never hold up the bar. With the
+drawer open it adds one <code>Position</code> read a second. <code>bar.progress</code> adds a bar
+redraw for every 2% of a playing track (about every 4 seconds in a 3 minute
+song, never more than one a second) and none while paused.</p>
+<h2 id="development">Development</h2>
+<pre><code class="language-sh">cargo test --workspace
+tools/e2e.sh   # the daemon, bar and CLI against a fake desktop on a private bus
+# A dev daemon that leaves an installed one alone:
+export TANNOY_RUNTIME_DIR=/tmp/tn-dev/run TANNOY_STATE_DIR=/tmp/tn-dev/state \
+       TANNOY_CACHE_DIR=/tmp/tn-dev/cache TANNOY_CONFIG_DIR=/tmp/tn-dev/config
+cargo run -p tannoy -- daemon &amp;
+# A player to poke at without touching real media:
+tools/fake-player.py --title &quot;Get Lucky&quot; --title &quot;Instant Crush&quot; --artist &quot;Daft Punk&quot;
+cargo build -p tannoy-board &amp;&amp; cargo run -p tannoy -- toggle --center
+</code></pre>
+<p>See <a href="https://github.com/Lamproom/tannoy/blob/main/AGENTS.md">AGENTS.md</a> for the crate layout and
+<a href="../tannoy/design/">docs/design.md</a> for how it works.</p>
+<h2 id="license">License</h2>
+<p>MIT</p>
+<h2 id="command-reference">Command reference</h2>
+<p class="note">Every command, as <code>tannoy --help</code> prints it in 0.6.2.</p>
+
+<pre class="help"><span class="e">tannoy: now playing for waybar, with cover art and a drawer
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  tannoy play-pause                 play or pause the picked player
+</span><span class="e">  tannoy next | previous            skip
+</span><span class="e">  tannoy seek &lt;+secs|-secs|secs&gt;    seek relative (+5, -15) or to a position (90)
+</span><span class="e">  tannoy raise                      bring the picked player&#x27;s window forward
+</span><span class="e">  tannoy shuffle [on|off]           shuffle the picked player (no argument: flip it)
+</span><span class="e">  tannoy loop [none|track|playlist]
+                                    what the picked player repeats (no
+                                    argument: the next setting)
+</span><span class="e">  tannoy pick &lt;player|auto&gt;         send commands to this player (auto: the
+                                    one that most recently started playing)
+</span><span class="e">  tannoy toggle [--center]          open or close the drawer from the clicked icon
+</span><span class="e">  tannoy show [--center] | hide     open or close the drawer
+</span><span class="e">  tannoy bar                        the waybar module (prints JSON lines)
+</span><span class="e">  tannoy art                        the cover&#x27;s path, for a waybar image module
+</span><span class="e">  tannoy status [--json]            what is playing, on which players
+</span><span class="e">  tannoy doctor                     check the setup
+</span><span class="e">  tannoy daemon                     run the daemon in the foreground
+</span><span class="e">  tannoy restart                    restart the daemon and the drawer
+</span><span class="e">  tannoy --version
+</span><span class="e">
+</span><span class="e">Config: ~/.config/tannoy/config.toml
+</span></pre>
+<h2 id="example-files">Example files</h2>
+<p class="note">Shipped with the package in <code>/usr/share/doc/lamproom-tannoy-bin/examples</code>, and in the repo under <a href="https://github.com/Lamproom/tannoy/tree/main/packaging/examples">packaging/examples</a>.</p>
+<h3 id="example-configtoml"><code>config.toml</code></h3><pre># ~/.config/tannoy/config.toml
+#
+# Every key is optional and every value here is the default, so this file
+# changes nothing until you edit it. A typo makes Tannoy use the defaults,
+# and the drawer and `tannoy doctor` say what is wrong. The daemon and the
+# drawer pick up a save on their own.
+
+[bar]
+max_chars = 40                # artist · title, cut at a word boundary with …
+separator = &quot; · &quot;
+icon_playing = &quot;&quot;             # a glyph before the text while playing, e.g. &quot;&quot;
+icon_paused = &quot;&quot;              # and while paused
+icon_hidden = &quot;\U000F075A&quot;    # what do not disturb leaves in the bar (md-music)
+progress = false              # classes for a progress line under the title (waybar-progress.css draws it)
+cover = false                 # send the cover with the title, for a waybar 0.16 module with &quot;icon&quot;: true
+namespace = &quot;waybar&quot;          # the bar&#x27;s layer-shell namespace, for anchoring
+
+[dnd]
+hide = true                   # hide title and cover while do not disturb is on
+text = &quot;&quot;                     # text after icon_hidden, e.g. &quot;hidden&quot;
+screen_share = true           # also hide them while the screen is shared (Hyprland)
+mako_mode = &quot;do-not-disturb&quot;  # the mako mode that means do not disturb
+
+[art]
+enabled = true
+signal = 12                   # waybar gets SIGRTMIN+12 when the cover changes; 0 = never
+fallback = &quot;none&quot;             # no cover: &quot;none&quot; hides the module, &quot;player&quot; shows the app icon, or an image path
+timeout = 5                   # seconds for an https download
+
+[players]
+ignore = []                   # bus-name keys never tracked, e.g. [&quot;firefox&quot;]; playerctld always is
+prefer = []                   # keys that win over others when nothing is picked, e.g. [&quot;spotify&quot;]
+
+[drawer]
+width = 400.0                 # logical pixels
+max_height = 0.85             # largest height, as a fraction of the monitor
+gap = 8.0                     # between the bar and the panel
+skip = 15                     # seconds the podcast buttons jump
+skips = &quot;auto&quot;                # &quot;auto&quot; (podcasts), &quot;always&quot; or &quot;never&quot;
+
+[output]
+command = &quot;~/.config/waybar/scripts/audio-switch.sh output&quot;  # run by the Change button; &quot;&quot; hides it
+
+[theme]
+# font = &quot;JetBrains Mono&quot;     # the drawer&#x27;s font; colors are in style.css
+# from and accent are still read but ignored, for the same reason.
+</pre>
+<h3 id="example-waybar-modulesjsonc"><code>waybar-modules.jsonc</code></h3><pre>// Waybar modules for Tannoy, from the README. Merge them into your
+// ~/.config/waybar/config.jsonc and add &quot;group/pill-media&quot; to a modules list.
+&quot;modules-right&quot;: [&quot;group/pill-media&quot;, &quot;...&quot;],
+
+&quot;group/pill-media&quot;: {
+  &quot;orientation&quot;: &quot;horizontal&quot;,
+  &quot;modules&quot;: [&quot;image#tannoy-art&quot;, &quot;custom/tannoy&quot;]
+},
+&quot;image#tannoy-art&quot;: {
+  &quot;exec&quot;: &quot;~/.local/bin/tannoy art&quot;,
+  &quot;size&quot;: 18,
+  &quot;interval&quot;: &quot;once&quot;,
+  &quot;signal&quot;: 12,
+  &quot;on-click&quot;: &quot;~/.local/bin/tannoy toggle&quot;
+},
+&quot;custom/tannoy&quot;: {
+  &quot;exec&quot;: &quot;~/.local/bin/tannoy bar&quot;,
+  &quot;return-type&quot;: &quot;json&quot;,
+  &quot;on-click&quot;: &quot;~/.local/bin/tannoy toggle&quot;,
+  &quot;on-click-right&quot;: &quot;~/.local/bin/tannoy next&quot;,
+  &quot;on-click-middle&quot;: &quot;~/.local/bin/tannoy play-pause&quot;,
+  &quot;on-scroll-up&quot;: &quot;~/.local/bin/tannoy seek +5&quot;,
+  &quot;on-scroll-down&quot;: &quot;~/.local/bin/tannoy seek -5&quot;,
+  &quot;tooltip&quot;: true
+}
+</pre>
+<h3 id="example-waybar-progresscss"><code>waybar-progress.css</code></h3><pre>/* How far the track is, as a 2px line along the bottom of Tannoy&#x27;s bar
+   module. Needs `progress = true` under [bar] in ~/.config/tannoy/config.toml.
+   Copy this next to waybar&#x27;s style.css and put this at the top of that:
+
+       @import &quot;tannoy-progress.css&quot;;
+
+   To change a color, define it again after the import. */
+@define-color tannoy_progress #ebcb8b;
+@define-color tannoy_progress_paused #616e88;
+@define-color tannoy_progress_track rgba(97, 110, 136, 0.45);
+
+/* .progress twice: it has to win over a `background` on :hover. */
+#custom-tannoy.progress.progress {
+  background-image:
+    linear-gradient(@tannoy_progress, @tannoy_progress),
+    linear-gradient(@tannoy_progress_track, @tannoy_progress_track);
+  background-repeat: no-repeat;
+  background-position: left bottom;
+  transition: background-size 1s linear;
+}
+
+#custom-tannoy.progress.paused {
+  background-image:
+    linear-gradient(@tannoy_progress_paused, @tannoy_progress_paused),
+    linear-gradient(@tannoy_progress_track, @tannoy_progress_track);
+}
+
+/* One rule per step. */
+#custom-tannoy.progress.progress-0 { background-size: 0% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-2 { background-size: 2% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-4 { background-size: 4% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-6 { background-size: 6% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-8 { background-size: 8% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-10 { background-size: 10% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-12 { background-size: 12% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-14 { background-size: 14% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-16 { background-size: 16% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-18 { background-size: 18% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-20 { background-size: 20% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-22 { background-size: 22% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-24 { background-size: 24% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-26 { background-size: 26% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-28 { background-size: 28% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-30 { background-size: 30% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-32 { background-size: 32% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-34 { background-size: 34% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-36 { background-size: 36% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-38 { background-size: 38% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-40 { background-size: 40% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-42 { background-size: 42% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-44 { background-size: 44% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-46 { background-size: 46% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-48 { background-size: 48% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-50 { background-size: 50% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-52 { background-size: 52% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-54 { background-size: 54% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-56 { background-size: 56% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-58 { background-size: 58% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-60 { background-size: 60% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-62 { background-size: 62% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-64 { background-size: 64% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-66 { background-size: 66% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-68 { background-size: 68% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-70 { background-size: 70% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-72 { background-size: 72% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-74 { background-size: 74% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-76 { background-size: 76% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-78 { background-size: 78% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-80 { background-size: 80% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-82 { background-size: 82% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-84 { background-size: 84% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-86 { background-size: 86% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-88 { background-size: 88% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-90 { background-size: 90% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-92 { background-size: 92% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-94 { background-size: 94% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-96 { background-size: 96% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-98 { background-size: 98% 2px, 100% 2px; }
+#custom-tannoy.progress.progress-100 { background-size: 100% 2px, 100% 2px; }
+</pre>
+<h3 id="example-waybar-stylecss"><code>waybar-style.css</code></h3><pre>/* Waybar styles for Tannoy&#x27;s modules, from the README. Merge into
+   ~/.config/waybar/style.css and adjust the colors. */
+#custom-tannoy.playing { color: #ebcb8b; }
+#custom-tannoy.paused,
+#custom-tannoy.hidden { color: #616e88; }
+
+#custom-tannoy { background: #282a2e; border: 1px solid #4c566a; border-radius: 10px; padding: 0 12px; }
+#custom-tannoy.with-art { border-left: none; border-radius: 0 10px 10px 0; padding-left: 8px; }
+#image.tannoy-art image { background: #282a2e; border: 1px solid #4c566a; border-right: none; border-radius: 10px 0 0 10px; padding-left: 10px; }
+</pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#why">Why</a></li><li class="l2"><a href="#whats-in-the-drawer">What's in the drawer</a></li><li class="l2"><a href="#install">Install</a></li><li class="l3"><a href="#screen-shares">Screen shares</a></li><li class="l3"><a href="#windows-and-macos">Windows and macOS</a></li><li class="l2"><a href="#put-it-in-your-bar">Put it in your bar</a></li><li class="l3"><a href="#a-progress-line">A progress line</a></li><li class="l3"><a href="#one-module">One module</a></li><li class="l2"><a href="#commands">Commands</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#siblings">Siblings</a></li><li class="l2"><a href="#cost">Cost</a></li><li class="l2"><a href="#development">Development</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li><li class="l2"><a href="#example-files">Example files</a></li><li class="l3"><a href="#example-configtoml">config.toml</a></li><li class="l3"><a href="#example-waybar-modulesjsonc">waybar-modules.jsonc</a></li><li class="l3"><a href="#example-waybar-progresscss">waybar-progress.css</a></li><li class="l3"><a href="#example-waybar-stylecss">waybar-style.css</a></li></ol></aside></main></div>
+<footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
+</body>
+</html>

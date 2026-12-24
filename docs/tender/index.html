@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tender: Lamproom docs</title>
+<meta name="description" content="Fuel gauge for paid image, music and 3D generation budgets.">
+<link rel="canonical" href="https://lamproom.github.io/tender/">
+<meta property="og:title" content="Tender: Lamproom docs">
+<meta property="og:description" content="Fuel gauge for paid image, music and 3D generation budgets.">
+<meta property="og:image" content="https://lamproom.github.io/social.png">
+<link rel="icon" href="../favicon.ico">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="top"><div class="bar">
+  <a class="brand" href="../"><img src="../marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
+  <a href="../commands/">Commands</a><a href="../config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
+</div></div>
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/" class="on" aria-current="page"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
+  <img src="../marks/tender.svg" alt="" width="56" height="56">
+  <div><h1 id="tender">Tender</h1><p>Fuel gauge for paid image, music and 3D generation budgets.</p></div>
+  <p class="meta"><span>Version 0.6.1</span><span><code>paru -S lamproom-tender-bin</code></span><span><a href="https://github.com/Lamproom/tender">Source on GitHub</a></span></p>
+</header><article><p align="center">
+  <b>Fuel gauge for paid generation (Nano Banana, ElevenLabs, Suno, Meshy) and Prepay API dispenser for Wayland.</b>
+</p>
+<p align="center">
+  <img src="../tender/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills. Tender's four fuel tanks show the first tank red and 16:05, when Antigravity's 5-hour image quota comes back, and in a terminal an agent says it will buy the capsule art on Gemini API Prepay instead. A click on the fuel tanks opens the Tender drawer: Antigravity 5h at 0 of about 107 until 16:05, Gemini API Prepay at $13.99 of $100, and ElevenLabs at 87,690 of 122,600 credits, over Lock API, +$25, Billing and Read balances. A click on Lock API locks paid calls: the tanks add LOCK, the drawer says paid API calls are locked and the button becomes Unlock API, and the agent's tender gen is refused with exit 5 before it buys anything. A click outside closes the drawer.">
+</p>
+<p>Tender watches Antigravity's hidden 5-hour Nano Banana image quota from local transcripts, wraps paid Gemini API Prepay image calls behind an image-only model allowlist and <code>broker</code> (<code>NANO_BANANA_API_KEY</code>), records exact per-call spend from API token metadata, tracks the monthly credits of other generation services and when each refills, and puts a Nord lamp + GTK4 layer-shell drawer in Waybar.</p>
+<h2 id="features">Features</h2>
+<ul>
+<li><strong>Antigravity 5h fuel watch:</strong> Scans <code>~/.t3/userdata/providers/antigravity/*/antigravity-acp/brain/*/.system_generated/logs/transcript.jsonl</code> (and <code>~/.gemini/antigravity/brain</code>) with an mtime-cached parser to estimate remaining capacity, learn the real 5-hour cap from complete <code>429 QUOTA_EXHAUSTED</code> windows (persisted in <code>state.json</code>), and capture exact <code>quotaResetTimeStamp</code> values on cooldown.</li>
+<li><strong>Ultra-first &amp; image-only API wrapper (<code>tender gen</code>, <code>tender batch</code>):</strong> Refuses paid API calls until Antigravity hits an actual <code>429</code> cooldown (unless <code>--allow-paid</code> is passed), restricts models to <code>gemini-nano-banana-2.1</code>, <code>gemini-3.1-flash-lite-image</code>, <code>gemini-3.1-flash-image</code>, and <code>gemini-3-pro-image</code>, and reads only <code>NANO_BANANA_API_KEY</code> via <code>broker exec --request</code>. <code>tender batch</code> submits async Gemini Batch API jobs at 50% off standard pricing on <code>gemini-nano-banana-2.1</code> and <code>gemini-3.1-flash-lite-image</code>.</li>
+<li><strong>Exact Prepay &amp; Cloud credit ledger:</strong> Computes dollar cost from <code>usage</code> / <code>usageMetadata</code> and logs it before the image is decoded or written, so a paid call always shows up. Tracks scheduled <code>[cloud_credit]</code> monthly grants and manual <code>tender cloud-credit</code> grants in FEFO order (earliest expiry first), burning Cloud credit before Prepay cash while keeping Prepay protected. Every purchase is checked against remaining Cloud credit plus deposit together with calls in flight and batches not collected yet, and tender stops at the local cap, the kill-switch or <code>HTTP 402</code>.</li>
+<li><strong>Paid images are not thrown away:</strong> An image that can't be written goes to <code>~/.local/state/tender/recovered/</code>, an existing file is kept unless you pass <code>--overwrite</code>, and a batch stays collectable until every image in it is saved. A submit whose answer got lost is recorded, and <code>tender batch recover</code> finds the batch instead of buying it again.</li>
+<li><strong>Monthly credits (<code>tender credits</code>):</strong> Each <code>[credits.&lt;name&gt;]</code> table in <code>config.toml</code> is a subscription that refills on a day of the month. ElevenLabs and Meshy balances are read from their APIs through <code>broker</code> (<code>ELEVENLABS_API_KEY</code>, <code>MESHY_API_KEY</code>). Suno has no API keys, so tender signs in to it once in your browser (Log in on its card in the drawer, or <code>tender credits login suno</code>) and reads it with the others from then on. Any other service is reported with <code>tender credits set</code> by whoever just checked. Tender keeps every reading, spots refills (the balance rose), assumes the allowance is back once a reset passes unread, closes a cycle early when credits come back ahead of <code>reset_day</code>, flags a refill that is overdue, and suggests a new <code>reset_day</code> after two refills on another day. It never edits the config.</li>
+<li><strong>Agent skill (<code>skills/tender/SKILL.md</code>):</strong> Guides coding sessions to exhaust Ultra <code>image-generator</code> first, then route paid image jobs through <code>tender batch</code> (and single paid fallbacks through <code>tender gen</code>).</li>
+<li><strong>Waybar lamp + GTK4 drawer (<code>tender-board</code>):</strong> One state at a time in the bar (<code>idle</code>, <code>ok</code>, <code>low</code>, <code>cooldown</code>, <code>api-active</code> in Nord orange, <code>api-critical</code> in Nord red, <code>credits-wait</code> when a credit service is empty and refills soon, <code>credits-out</code> when one is empty for longer than <code>credit_long_wait_days</code>, or with <code>notify_mode = &quot;full&quot;</code> <code>credits-ready</code> while one has something left and <code>credits-spent</code> once all are, plus <code>locked</code>, and <code>error</code> when its state can't be read). Click opens the anchored <code>bar-anchor</code> drawer (<code>Overview</code>, <code>Resets</code> and <code>Ledger</code>, plus a detail view per credit service, opened by the Details button on its card); middle-click toggles the API kill-switch; right-click opens AI Studio billing.</li>
+</ul>
+<h2 id="commands">Commands</h2>
+<pre><code class="language-sh">tender bar                                   # Waybar JSON stream
+tender toggle [--center]                     # Toggle GTK4 drawer
+tender show [--center]                       # Open the drawer
+tender status [--json]                       # Show 5h bucket + Prepay wallet
+tender gen [-p|--prompt] &quot;...&quot; -o out.png    # Paid Gemini API generation via broker
+  [--model gemini-nano-banana-2.1] [--ref img.png]... [--aspect 1:1] [--size 1K] [--tag name] [--allow-paid] [--overwrite] [--dry-run]
+tender batch submit &lt;manifest.jsonl|-&gt;       # Async batch (50% off NB 2.1 / Lite)
+  [--model ...] [--size 1K] [--aspect 1:1] [--tag name] [--wait] [--allow-paid] [--overwrite] [--dry-run]
+tender batch status [&lt;id&gt;] [--local]         # Poll remote or inspect local batch jobs
+tender batch collect [&lt;id&gt;|--all]            # Save images and log discounted costs (default: all)
+tender batch cancel &lt;id&gt;...                  # Ask the API to stop batches
+tender batch recover [&lt;id&gt;]                  # Find batches whose submit was interrupted
+tender batch discard &lt;id&gt; [--force]          # Stop tracking a batch
+tender credits [--json]                      # Monthly credit services and their resets
+tender credits read [&lt;name&gt;...]              # Read balances from the APIs (asks broker once)
+  [--if-granted] [--quiet]                   #   --if-granted: only with a grant already live
+tender credits login suno [--no-browser]     # Sign in once so tender can read Suno
+tender credits logout suno                   # Forget that sign-in
+tender credits set &lt;name&gt; --left N           # Record a balance someone checked
+  [--limit N] [--dl-left N] [--dl-limit N] [--next-reset &lt;RFC 3339&gt;] [--plan &lt;name&gt;]
+tender credits spend &lt;name&gt; &lt;credits&gt;        # Record credits spent before the next reading
+  [--downloads N] [--what &lt;text&gt;] [--tag &lt;label&gt;]
+tender credits open &lt;name&gt;                   # Open the service's usage page
+tender lock | unlock | lock-toggle           # API kill-switch
+tender deposit &lt;usd&gt; [--reset-spent]         # Set Prepay deposit (optionally new cycle)
+tender topup &lt;usd&gt;                           # Add USD to deposit and clear 402 block
+tender cloud-credit [list] [--json]          # Show active Google Cloud / Developer Program credits
+tender cloud-credit add &lt;usd&gt;                # Record a Cloud credit grant (--months, --note)
+tender cloud-credit set &lt;usd&gt;                # Set active Cloud credit balance (--months, --note)
+tender cloud-credit clear                    # Expire active unspent Cloud credits
+tender record-spend &lt;usd&gt; --model &lt;id&gt;       # Log an external/manual API call
+tender ledger [--limit N] [--all] [--json]   # View recent API calls
+tender ledger --repair                       # Drop unreadable lines, keeping the original
+tender open-billing                          # Open https://aistudio.google.com/billing
+tender doctor                                # Check config, state, ledger, batches, broker and board
+</code></pre>
+<p>Exit codes: <code>0</code> done, <code>1</code> failed and nothing bought, <code>2</code> bad arguments, <code>3</code> bought but an image was refused or not saved, <code>4</code> outcome unknown (may have been bought), <code>5</code> refused by tender, <code>6</code> rate limited.</p>
+<h2 id="credits">Credits</h2>
+<pre><code class="language-toml"># ~/.config/tender/config.toml
+credit_read_every_mins = 15   # `tender bar` reads balances this often, only through a live grant
+credit_long_wait_days = 7     # empty for longer than this turns the lamp red
+
+# Optional: pin the Antigravity 5h image cap manually (unset learns it from complete 429 windows).
+# antigravity_estimated_cap = 400
+
+# Optional: Google Developer Program monthly Cloud credits that burn before Prepay cash.
+# [cloud_credit]
+# monthly_usd = 100.0
+# reset_day = 20
+# reset_time = &quot;00:00&quot;
+# reset_tz = &quot;local&quot;
+# valid_months = 12
+# since = &quot;2026-12-20&quot;        # optional YYYY-MM-DD start date to backfill missed drops
+
+[credits.elevenlabs]          # reader &quot;elevenlabs&quot;: read from the API
+allowance = 122600
+reset_day = 28                # 1-31; a short month uses its last day
+reset_time = &quot;00:49&quot;
+reset_tz = &quot;utc&quot;              # or &quot;local&quot; (the default)
+empty_below = 25              # at or below this counts as empty
+url = &quot;https://elevenlabs.io/app/subscription&quot;
+costs = [{ label = &quot;one-shot&quot;, credits = 11 }, { label = &quot;30 s bed&quot;, credits = 330 }]
+
+[credits.suno]                # reader &quot;suno&quot;: read with tender's own sign-in
+allowance = 10000
+downloads = 60
+reset_day = 13
+alert_on = &quot;downloads&quot;        # &quot;both&quot; (default), &quot;credits&quot; or &quot;downloads&quot;: the meter that counts as empty
+
+[credits.meshy]               # reader &quot;meshy&quot;
+allowance = 3000
+reset_day = 12
+</code></pre>
+<p>Where a reset time comes from, in order: the service's API (ElevenLabs reports its next reset), <code>reset_day</code>, and, when there is no <code>reset_day</code>, the day of the last refill tender saw. <code>tender bar</code> never asks broker for a grant: every <code>credit_read_every_mins</code> it runs <code>tender credits read --if-granted</code>, which reads Suno (when signed in) and only the services whose key already has a live grant (someone just used that service), so no window ever pops up. <code>r</code> in the drawer, its Read buttons and <code>tender credits read</code> ask once for every key they need.</p>
+<h3 id="every-other-key">Every other key</h3>
+<p>Each has a default, so leave out what you don't change:</p>
+<pre><code class="language-toml">antigravity_window_hours = 5      # length of Antigravity's image quota window (1-168)
+low_threshold_pct = 20            # Antigravity's tank turns amber at or under this share left
+antigravity_brain_dirs = []       # more brain/ folders to scan for transcripts, beside the
+                                  # ones under ~/.t3 and ~/.gemini that tender finds itself
+default_model = &quot;gemini-nano-banana-2.1&quot;   # the model `tender gen` uses without --model
+default_deposit_usd = 100.0       # the Prepay deposit the wallet counts down from
+max_single_call_usd = 0.50        # refuse any one paid call that would cost more (exit 5)
+api_warn_pct = 85                 # the Prepay tank turns red at this share of the deposit spent
+api_active_hold_secs = 600        # the lamp shows the API as in use this long after a paid call
+billing_url = &quot;https://aistudio.google.com/billing&quot;   # what the drawer's Billing button opens
+
+[bar]
+namespace = &quot;waybar&quot;              # the bar's layer-shell namespace, to find its edge
+drawer_width = 388                # the drawer's width in pixels (at least 368)
+
+[credits.elevenlabs]
+group = &quot;audio&quot;                   # drawer section: audio, 3d, images, video, text or your own
+plan = &quot;Creator&quot;                  # plan name shown when the reading doesn't give one
+</code></pre>
+<h3 id="suno-sign-in">Suno sign-in</h3>
+<p>Suno hands out no API keys; its API takes an OAuth sign-in instead. Until tender has one, Suno's card has a footer, &quot;Tender can't read Suno yet&quot;, with a Log in button (its detail view says the same at more length). Log in (or <code>tender credits login suno</code>) registers tender with Suno, opens Suno's approval page in your browser and waits up to ten minutes for you to approve it. While it waits, the footer says when the wait ends (&quot;Approve in your browser by 10:42&quot;) and its button becomes Open sign-in, which brings the same page back (handy when it opened in a browser window on another workspace). Tender asks only for <code>api:v0</code> (every Suno API call needs it), <code>profile:read</code> and <code>offline_access</code>: it can read the balance and keep reading it, but never spend credits (that takes <code>credits:spend</code>, which tender never asks for). If a read fails, the drawer's notice fades, but <code>$XDG_RUNTIME_DIR/tender/board.log</code> keeps the whole error. The token lives in <code>~/.local/state/tender/suno-auth.json</code>, readable only by you, and tender renews it as it goes (it isn't kept in broker because every renewal replaces it). If Suno stops accepting it, tender deletes it and the card asks you to log in again. <code>tender credits logout suno</code> revokes and deletes it. To keep reporting Suno by hand instead, set <code>reader = &quot;manual&quot;</code>.</p>
+<h2 id="lamp-modes">Lamp modes</h2>
+<p><code>notify_mode</code> picks what the lamp is for. Either way, paid API trouble (<code>api-active</code>, <code>api-critical</code>) and <code>error</code> still take the lamp first.</p>
+<pre><code class="language-toml">notify_mode = &quot;full&quot;              # &quot;empty&quot; (the default) or &quot;full&quot;
+notify_exclude = [&quot;antigravity&quot;]  # services the lamp leaves out; the drawer still shows them
+</code></pre>
+<p><strong><code>empty</code></strong> warns when something runs out. Each empty service is listed with how long until it refills, the longest wait first. The lamp is red while one waits longer than <code>credit_long_wait_days</code>, and yellow when all of them refill sooner.</p>
+<p><img src="../tender/assets/docs/img/lamp-empty.png" alt="Lamp in empty mode: EL 19d · SU 5d · ME 4d in red" /></p>
+<p><strong><code>full</code></strong> nudges you to use monthly credits before they reset. While every watched service is spent or on cooldown the lamp is the dim spark alone. Once one has something left, the spark gives way to a green pill, styled like the paid API one, listing what is left of each allowance (<code>SU 41/60</code>, the way the API pill shows <code>$16/$100</code>), the one that refills soonest first. The tooltip says when each refills.</p>
+<p><img src="../tender/assets/docs/img/lamp-spent.png" alt="Lamp in full mode with everything spent: the dim spark" /></p>
+<p><img src="../tender/assets/docs/img/lamp-ready.png" alt="Lamp in full mode with credits left: ME 2.1k/3k · SU 41/60 in a green pill" /></p>
+<p>The drawer gives each ready service a green line:</p>
+<img src="../tender/assets/docs/img/drawer-full.png" alt="Drawer in full mode" width="412">
+<p>What counts as empty, in both modes, is <code>empty_below</code> on credits and a download count of 0, narrowed per service by <code>alert_on</code>. Suno's song credits always outlast its 60 downloads, so <code>alert_on = &quot;downloads&quot;</code> makes the lamp count its downloads (<code>SU 41/60</code> is 41 of 60 downloads left). <code>notify_exclude</code> takes <code>antigravity</code> or any <code>[credits.&lt;key&gt;]</code> key. Antigravity's 5-hour window rolls over all day, so in full mode it would keep the lamp green nonstop; leave it out unless you want that.</p>
+<h2 id="drawer">Drawer</h2>
+<p>The drawer looks like every other bar-anchor drawer (Switchyard's palette and a monospace font), whatever Waybar's colors and font are. To restyle it, put GTK CSS in <code>~/.config/bar-anchor/style.css</code> for every drawer or in <code>~/.config/tender/style.css</code> for this one; edits apply to an open drawer as you save, and redefining an <code>@ba_</code> color there (<code>@define-color ba_accent #81a1c1;</code>) recolors everything that uses it. Its font can also come from <code>config.toml</code>:</p>
+<pre><code class="language-toml">[theme_sync]
+font = &quot;Iosevka&quot;   # unset keeps the shared drawer font
+</code></pre>
+<p>Its keys are the ones every drawer shares: <code>1</code>-<code>3</code>, Tab and Shift+Tab switch tabs, and Esc steps back out of a service's detail view, then closes the drawer. Tender's own: <code>r</code> reads balances (only the open service's in its detail view), <code>l</code> locks or unlocks paid API calls, <code>b</code> opens billing, Backspace leaves a detail view. Letters never act with Ctrl, Alt or Super held, or again while held down.</p>
+<h2 id="install">Install</h2>
+<p><strong>On Arch</strong>, add <a href="https://github.com/Lamproom/pkgbuilds#install">Lamproom/pkgbuilds</a> to your paru config once, then:</p>
+<pre><code class="language-sh">paru -Sy --pkgbuilds &amp;&amp; paru -S lamproom-tender-bin
+tender doctor
+</code></pre>
+<p>Linux binaries for x86_64 are on the <a href="https://github.com/Lamproom/tender/releases">releases page</a>. They need <code>gtk4</code> and <code>gtk4-layer-shell</code> for the drawer. To build it yourself (including on aarch64):</p>
+<pre><code class="language-sh">sudo pacman -S --needed gtk4 gtk4-layer-shell
+cargo build --workspace --release --locked
+install -Dm755 target/release/tender target/release/tender-board -t ~/.local/bin/
+</code></pre>
+<h2 id="waybar">Waybar</h2>
+<pre><code class="language-jsonc">&quot;custom/tender&quot;: {
+  &quot;exec&quot;: &quot;~/.local/bin/tender bar&quot;,
+  &quot;restart-interval&quot;: 5,
+  &quot;return-type&quot;: &quot;json&quot;,
+  &quot;on-click&quot;: &quot;~/.local/bin/tender toggle&quot;,
+  &quot;on-click-middle&quot;: &quot;~/.local/bin/tender lock-toggle&quot;,
+  &quot;on-click-right&quot;: &quot;~/.local/bin/tender open-billing&quot;,
+  &quot;tooltip&quot;: true
+}
+</code></pre>
+<p>The lamp sets one class at a time on <code>#custom-tender</code>. For the two full-mode states, in Nord:</p>
+<pre><code class="language-css">#custom-tender.credits-ready {
+  color: #a3be8c;
+  background: rgba(163, 190, 140, 0.18);
+  border: 1px solid rgba(163, 190, 140, 0.58);
+  font-weight: 700;
+}
+#custom-tender.credits-spent { color: #616e88; }
+</code></pre>
+<h2 id="command-reference">Command reference</h2>
+<p class="note">Every command, as <code>tender --help</code> prints it in 0.6.1.</p>
+
+<pre class="help"><span class="e">tender: generation fuel gauge (Nano Banana quota, Prepay, monthly credits) and Prepay API dispenser
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  tender bar                      Waybar custom module (prints JSON lines on changes)
+</span><span class="e">  tender toggle [--center]        Open or close the tender-board drawer
+</span><span class="e">  tender show [--center]          Open the tender-board drawer
+</span><span class="e">  tender gen [-p|--prompt] &lt;text&gt; -o|--out &lt;path&gt; [--model &lt;id&gt;] [--ref &lt;img_path&gt;]...
+             [--aspect 1:1] [--size 1K] [--tag &lt;label&gt;] [--allow-paid] [--overwrite]
+             [--dry-run] [--json]
+                                  Generate one image via paid Gemini Prepay API (`broker`)
+</span><span class="e">  tender batch submit &lt;manifest.jsonl|-&gt; [--model &lt;id&gt;] [--size 1K] [--aspect 1:1]
+                      [--tag &lt;label&gt;] [--name &lt;display&gt;] [--file-mode] [--wait]
+                      [--poll-secs 15] [--max-wait-mins 1440] [--allow-paid]
+                      [--overwrite] [--dry-run] [--json]
+                                  Submit async batch image generation (50% off NB 2.1 / Lite)
+</span><span class="e">  tender batch status [&lt;id&gt;] [--local] [--json]
+                                  Check batch jobs remotely (or locally with --local)
+</span><span class="e">  tender batch collect [&lt;id&gt;|--all] [--json]
+                                  Save finished batch images and log their cost (default: all)
+</span><span class="e">  tender batch cancel &lt;id&gt;... [--json]
+                                  Ask the API to stop batches and report what happened
+</span><span class="e">  tender batch recover [&lt;id&gt;]     Find batches whose submit was interrupted
+</span><span class="e">  tender batch discard &lt;id&gt; [--force]
+                                  Stop tracking a batch
+</span><span class="e">  tender status [--json]          Print Antigravity 5h bucket and Prepay wallet status
+</span><span class="e">  tender credits [--json]         Show monthly credit services ([credits.*] in config.toml)
+</span><span class="e">  tender credits read [&lt;service&gt;...] [--if-granted] [--quiet]
+                                  Read balances from the APIs (keys through broker, which asks
+                                  for a grant; --if-granted only uses one that is already live)
+</span><span class="e">  tender credits login &lt;service&gt; [--no-browser]
+                                  Sign in once in a browser so tender can read it (Suno)
+</span><span class="e">  tender credits logout &lt;service&gt; Forget that sign-in
+</span><span class="e">  tender credits set &lt;service&gt; --left N [--limit N] [--dl-left N] [--dl-limit N]
+                     [--next-reset &lt;RFC 3339&gt;] [--plan &lt;name&gt;]
+                                  Record a balance someone checked (manual readers)
+</span><span class="e">  tender credits spend &lt;service&gt; &lt;credits&gt; [--downloads N] [--what &lt;text&gt;] [--tag &lt;label&gt;]
+                                  Record credits spent, so the balance drops before the next read
+</span><span class="e">  tender credits open &lt;service&gt;   Open the service&#x27;s usage page (`url` in its config)
+</span><span class="e">  tender lock                     Lock paid API calls (kill-switch)
+</span><span class="e">  tender unlock                   Unlock paid API calls
+</span><span class="e">  tender lock-toggle              Toggle paid API lock state
+</span><span class="e">  tender deposit &lt;usd&gt; [--reset-spent]
+                                  Set Prepay deposit limit (and optionally start new cycle)
+</span><span class="e">  tender topup &lt;usd&gt;              Add USD to Prepay deposit limit and clear 402 block
+</span><span class="e">  tender cloud-credit [list] [--json]
+                                  Show active Google Cloud / Developer Program credits
+</span><span class="e">  tender cloud-credit add &lt;usd&gt; [--months N] [--note &lt;text&gt;]
+                                  Record a Cloud credit grant (burns before Prepay cash)
+</span><span class="e">  tender cloud-credit set &lt;usd&gt; [--months N] [--note &lt;text&gt;]
+                                  Set active Cloud credit balance without skewing history
+</span><span class="e">  tender cloud-credit clear       Expire active unspent Cloud credits
+</span><span class="e">  tender record-spend &lt;usd&gt; --model &lt;id&gt; [--tag &lt;label&gt;] [--tokens-in N]
+             [--tokens-img N] [--tokens-txt N] [--tier standard|batch] [--mark-active]
+                                  Append an external/manual API call to ledger.jsonl
+</span><span class="e">  tender ledger [--limit N] [--all] [--json]
+                                  Show recent API calls in the ledger
+</span><span class="e">  tender ledger --repair          Drop unreadable ledger lines (keeps the original)
+</span><span class="e">  tender open-billing             Open Google AI Studio billing in default browser
+</span><span class="e">  tender doctor                   Verify config, state, ledger, batches, broker and board
+</span><span class="e">  tender --version
+</span><span class="e">
+</span><span class="e">Exit codes:
+</span><span class="e">  0 done   1 failed, nothing bought   2 bad arguments
+</span><span class="e">  3 bought, but an image was refused or not saved
+</span><span class="e">  4 outcome unknown, may have been bought: do not retry blindly
+</span><span class="e">  5 refused by tender (locked, capped, 402, included quota first)   6 rate limited
+</span></pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#features">Features</a></li><li class="l2"><a href="#commands">Commands</a></li><li class="l2"><a href="#credits">Credits</a></li><li class="l3"><a href="#every-other-key">Every other key</a></li><li class="l3"><a href="#suno-sign-in">Suno sign-in</a></li><li class="l2"><a href="#lamp-modes">Lamp modes</a></li><li class="l2"><a href="#drawer">Drawer</a></li><li class="l2"><a href="#install">Install</a></li><li class="l2"><a href="#waybar">Waybar</a></li><li class="l2"><a href="#command-reference">Command reference</a></li></ol></aside></main></div>
+<footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
+</body>
+</html>

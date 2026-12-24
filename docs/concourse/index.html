@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concourse: Lamproom docs</title>
+<meta name="description" content="One box for everything on the desk. Super+D, a few letters, Enter.">
+<link rel="canonical" href="https://lamproom.github.io/concourse/">
+<meta property="og:title" content="Concourse: Lamproom docs">
+<meta property="og:description" content="One box for everything on the desk. Super+D, a few letters, Enter.">
+<meta property="og:image" content="https://lamproom.github.io/social.png">
+<link rel="icon" href="../favicon.ico">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="top"><div class="bar">
+  <a class="brand" href="../"><img src="../marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
+  <a href="../commands/">Commands</a><a href="../config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
+</div></div>
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/" class="on" aria-current="page"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
+  <img src="../marks/concourse.svg" alt="" width="56" height="56">
+  <div><h1 id="concourse">Concourse</h1><p>One box for everything on the desk. Super+D, a few letters, Enter.</p></div>
+  <p class="meta"><span>Version 0.4.1</span><span><code>paru -S lamproom-concourse-bin</code></span><span><a href="https://github.com/Lamproom/concourse">Source on GitHub</a></span></p>
+</header><article><p align="center">
+  <img src="../concourse/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, with Neovide and kitty side by side on ~/Sites/ledger and Switchyard's lamp red. Super+D opens Concourse in the middle of the screen: a search box, a card for Standup in 28 minutes, a red card that says 1 failed, ledger: tests, and recent rows. Typing led lists the failed Switchyard task, the ledger repo with its branch and open tasks, a Waybill task, the Neovide window and ledger.toml in one list, each tagged at the right, with a footer that says Enter runs it and Ctrl+Enter shows its log. Enter closes the box and runs the tests again: Switchyard's lamp turns amber, then green. The arrow in the bar slides out the quiet lamps, and a click on the clipboard among them opens the clipboard history out of it: a cargo test command, an image, a token marked as a secret to be forgotten soon, a line from Slack and a pinned color. A click on the command pastes it into kitty.">
+</p>
+<p align="center">
+  <b>One box for apps, binds, tasks, repos, files, windows and the clipboard.</b><br>
+  Super+D, a few letters, Enter.
+</p>
+<p>A concourse is the station hall every platform opens onto. In Lamproom it is
+the launcher: <a href="../switchyard/">Switchyard</a> tasks,
+<a href="../waybill/">Waybill</a> cards and the other lamps are
+rows in the same box as your apps.</p>
+<h2 id="why">Why</h2>
+<p>I used walker. It worked, but its backend (elephant) was the largest daemon
+on my desktop at 385 MB: 217 MB of that was 25 Go plugins mapped into
+memory, and most of the rest was an index of 427,000 files, a third of them
+in <code>~/go/pkg</code>. Over six weeks I had used it for 42 app launches, 16 file
+searches and 5 clipboard lookups. And none of it knew about my tasks,
+builds or meetings.</p>
+<p>Concourse's daemon holds clipboard history and the file index and stays
+small. The box is GTK, like every other drawer in the suite, and leaves
+memory 90 seconds after it closes.</p>
+<h2 id="the-box">The box</h2>
+<p>Type and it searches everything at once: apps, Hyprland binds (by their
+descriptions, with the keys shown), Switchyard tasks with their last
+result, open Waybill cards, git repos under <code>~/Sites</code>, windows, the lamps'
+verbs (join the meeting, pause the music, connect the VPN), power, and the
+top few files. With nothing typed it shows what you usually pick at this
+hour, and cards for the next meeting, red Switchyard tasks and what is
+playing (F1 to F3).</p>
+<p>Concourse dims the screen behind the open box by default (<code>scrim = true</code>
+under <code>[board]</code>), and pairs an XL Comfort list or grid with a live
+right-hand preview pane for clipboard items (images, color swatches, URLs,
+expiring secrets with a reveal toggle, and text), files, windows, repos,
+Switchyard tasks, and binds. A clickable mode rail at the top mirrors Tab:
+All, Power, Clipboard, Files, Windows, Symbols, and Yard (with a red dot
+when a Switchyard task has failed). Symbols opens an 8-column visual grid
+with category pills and a glyph inspector; All apps opens a 3-column card
+grid with A-Z jump pills.</p>
+<p>The last row, All apps, lists every app A to Z, so you can get to one with
+only a mouse, or without its name (<code>concourse apps</code> opens it directly). A
+click on the mode's chip, or Backspace, goes back.</p>
+<p>Tab goes from search to the power screen, then the clipboard, files, windows,
+symbols and Switchyard, and back to search; Shift+Tab goes the other way. So
+Super+D, Tab is the power screen and Super+D, Shift+Tab is Switchyard. The
+footer names the next one.</p>
+<p>A prefix narrows it to one source:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Prefix</th>
+<th>Mode</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>:</code></td>
+<td>clipboard</td>
+<td>text and images, newest first</td>
+</tr>
+<tr>
+<td><code>/</code></td>
+<td>files</td>
+<td>the index, fresh and at-work paths first</td>
+</tr>
+<tr>
+<td><code>.</code></td>
+<td>symbols</td>
+<td>emoji with GTK's keywords, arrows, math, Greek</td>
+</tr>
+<tr>
+<td><code>$</code></td>
+<td>windows</td>
+<td>grouped by workspace; workspace 10 is the agents'</td>
+</tr>
+<tr>
+<td><code>!</code></td>
+<td>notifications</td>
+<td>Telegraph's, <code>!2d deploy</code> for two days</td>
+</tr>
+<tr>
+<td><code>?</code></td>
+<td>transcripts</td>
+<td>lines from Logbook recordings</td>
+</tr>
+<tr>
+<td><code>+</code></td>
+<td>new task</td>
+<td><code>+fix the lamp project:tannoy +bug</code>; the project comes from the focused terminal's repo</td>
+</tr>
+<tr>
+<td><code>=</code></td>
+<td>math</td>
+<td><code>2^10 + 15% of 80</code></td>
+</tr>
+<tr>
+<td><code>&gt;</code></td>
+<td>shell</td>
+<td>Enter runs it quietly, Ctrl+Enter in the terminal</td>
+</tr>
+<tr>
+<td><code>#</code></td>
+<td>Switchyard</td>
+<td>only its tasks, as rows</td>
+</tr>
+</tbody>
+</table></div>
+<p>A Switchyard task with <code> @fri 17:30</code> after its name runs then.</p>
+<p>Every row has more than one thing to do. Enter is the main one, and
+Ctrl+Enter, Shift+Enter and Ctrl+letter do the rest: a repo opens a
+terminal there, the editor or the folder; a task shows its log in the terminal (Ctrl+Enter),
+acks (Ctrl+A) or stops (Ctrl+S); a clip pins (Ctrl+P) or forgets (Ctrl+D);
+a window comes here (Shift+Enter) or closes (Ctrl+W). Alt+Enter lists them all.
+The footer always says what the keys do to the selected row. Reboot and
+shut down ask for a second Enter, and say which builds are still running.</p>
+<h3 id="the-power-screen">The power screen</h3>
+<p><code>concourse power</code> is tiles instead of rows: eight things that never change,
+each with its own drawing and its own place. The top four keep the session
+(lock, screens off, hold the idle line, screensaver) and take one Enter. The
+bottom four leave it (suspend, log out, reboot, shut down) and take two
+within 4 seconds. Over them it says what Switchyard is still running, before
+you press anything. Holding Enter down or double-clicking does not count as
+the second press.</p>
+<p>The arrows go between tiles. Letters pick the best match and dim the rest,
+and no tile moves. Hold and the screensaver are there while
+<a href="../layover/">Layover</a> runs; Lock goes through it
+then, and through <code>hyprlock</code> otherwise.</p>
+<p>Put it on a key or a bar button with <code>concourse toggle power</code>. For rows
+instead, set <code>view = &quot;list&quot;</code> under <code>[screens.power]</code> in the config.</p>
+<h3 id="the-switchyard-screen">The Switchyard screen</h3>
+<p><code>concourse yard</code> (or Shift+Tab from search) is every Switchyard task as a
+small tile, with the box wider to fit four a row. What needs you comes first,
+under Now: failed, then missed, then running, then waiting its turn. The rest
+sit under their first tag, the tags with number keys first, then the untagged
+under Other and the shelf last.</p>
+<p>A tile has its name, how it last went (&quot;Passed 2h ago · 4.9s&quot;, &quot;Failed 6h
+ago: 2 tables differ&quot;), its last eight runs as bars (taller took longer, red
+failed), and its branch with uncommitted files (●), commits to push (↑) and
+to pull (↓). The corner says when it runs next, &quot;asks&quot; or &quot;heavy&quot;. A running
+task shows its step, its clock against its usual length and the memory it
+holds, with a line along the bottom that fills as it goes; a queued one has a
+dashed line and its place in line. Over the tiles, each machine's lamp says
+what it runs. It asks Switchyard again every two seconds while it is open.</p>
+<p>The keys are the task rows': Enter runs, Ctrl+Enter shows the log, Ctrl+A
+acks a failure, Ctrl+S stops. With nothing typed, 1 to 9 run the task with
+that number key. Letters dim the tiles that do not match, as on the power
+screen.</p>
+<p>Apps start in their own systemd scope, so they are not the box's children
+and the OOM killer sees each one alone.</p>
+<h2 id="clipboard-history">Clipboard history</h2>
+<p>The daemon runs <code>wl-paste --watch</code> for text and for images. It skips what
+password managers mark sensitive, keeps what looks like a token or a key
+for 10 minutes only, and keeps 200 entries (pinned ones never go). Enter
+on a clip pastes it into the window you came from (Ctrl+Shift+V in a
+terminal); Ctrl+Enter only copies.</p>
+<p>The waybar lamp says whether it is recording: dim while it is, amber
+while a screen share hides previews or you paused it, red when the watcher
+is down. A click opens the history; a right click pauses it for 30
+minutes or resumes it. Its tooltip also says which keys open the launcher.</p>
+<p>While Hyprland reports a screen capture, clipboard, window and notification
+rows are blurred, and what is blurred is stand-in text, so a recording has
+nothing to recover. Their keys still work. After a share in the last four
+hours, each open blurs them for a moment until the daemon says no share
+started. Apps, binds, tasks, repos and files are never blurred.</p>
+<h2 id="scripts">Scripts</h2>
+<p><code>concourse --dmenu</code> reads lines on stdin and prints the one you pick
+exactly as it was sent (leading spaces and all), or its number with
+<code>--index</code>. Closing the box exits 1.</p>
+<pre><code>git branch --format='%(refname:short)' | concourse --dmenu --placeholder Branch
+</code></pre>
+<h2 id="install">Install</h2>
+<p><strong>On Arch</strong>, add <a href="https://github.com/Lamproom/pkgbuilds#install">Lamproom/pkgbuilds</a> to your paru config once, then:</p>
+<pre><code class="language-sh">paru -Sy --pkgbuilds &amp;&amp; paru -S lamproom-concourse-bin
+systemctl --user enable --now concourse.service
+</code></pre>
+<pre><code>sudo pacman -S --needed gtk4 gtk4-layer-shell wl-clipboard wtype fd
+git clone https://github.com/Lamproom/concourse.git ~/Sites/concourse
+cd ~/Sites/concourse &amp;&amp; cargo build --release
+install -Dm755 target/release/concourse target/release/concourse-board -t ~/.local/bin/
+concourse doctor
+</code></pre>
+<p>The daemon starts the first time waybar runs <code>concourse bar</code>. To start it
+with the session instead, copy <code>packaging/systemd/concourse.service</code> to
+<code>~/.config/systemd/user/</code>, set <code>ExecStart=%h/.local/bin/concourse daemon</code>
+and <code>systemctl --user enable --now concourse</code>. With the unit enabled,
+<code>concourse restart</code> goes through systemd.</p>
+<p><code>packaging/examples/</code> has the Hyprland binds (Super+D, Super+V for files,
+Super+Alt+V for the clipboard, Super+O for symbols, Alt+Tab), the waybar
+lamp, a launcher button for the start of the bar, a power button, their colors, and <code>config.toml</code> with every default.</p>
+<h2 id="configuration">Configuration</h2>
+<p><code>~/.config/concourse/config.toml</code>; every key is optional and
+<code>packaging/examples/config.toml</code> explains each one. The ones people change:
+<code>files.roots</code> and <code>files.exclude</code> (what the index covers), <code>repos.roots</code>,
+<code>launch.terminal</code>, <code>clip.paste</code>, <code>board.width</code>, <code>board.scrim</code>, <code>screens.power.view</code> and <code>board.linger</code>. A config that does not
+parse is reported in the box, and the defaults run.</p>
+<p>The box takes the suite's look from bar-anchor. Restyle every drawer in
+<code>~/.config/bar-anchor/style.css</code> or only this one in
+<code>~/.config/concourse/style.css</code>.</p>
+<h2 id="license">License</h2>
+<p>MIT</p>
+<h2 id="command-reference">Command reference</h2>
+<p class="note">Every command, as <code>concourse --help</code> prints it in 0.4.1.</p>
+
+<pre class="help"><span class="e">concourse: one box for apps, binds, tasks, files, windows and the clipboard
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  concourse [MODE] [--query TEXT]   open the box (closes it when it is open on that mode)
+                                    MODE: all, apps, files, clip, windows, symbols, power,
+                                    yard, notes, transcripts, add, calc, run
+</span><span class="e">  concourse toggle [MODE] [--alt-tab]
+                                    the same; --alt-tab: releasing Alt picks (windows)
+</span><span class="e">  concourse open [MODE] [--query TEXT]
+                                    open it, never close
+</span><span class="e">  concourse hide                    close the box
+</span><span class="e">  concourse --dmenu [--index] [--placeholder TEXT]
+                                    pick one line of stdin; prints it as it was sent
+                                    (--index: its number from 0); exit 1 when closed
+</span><span class="e">  concourse clip pause [SPAN]       stop recording clipboard history (30m, 2h; none: until resumed)
+</span><span class="e">  concourse clip resume             record again
+</span><span class="e">  concourse clip toggle             pause for 30 min, or resume (the lamp&#x27;s right click)
+</span><span class="e">  concourse clip ls [--json]        what history holds, newest first
+</span><span class="e">  concourse clip clear              forget everything that is not pinned
+</span><span class="e">  concourse reindex                 rebuild the file index now
+</span><span class="e">  concourse status [--json]         the daemon&#x27;s state
+</span><span class="e">  concourse doctor                  check the setup (exits 1 when something is broken)
+</span><span class="e">  concourse restart                 restart the daemon and the box (after an upgrade)
+</span><span class="e">  concourse bar                     the waybar module (prints JSON lines)
+</span><span class="e">  concourse daemon                  run the daemon in the foreground
+</span><span class="e">  concourse --version
+</span><span class="e">
+</span><span class="e">In the box: : clipboard  / files  . symbols  $ windows  ! notifications
+</span><span class="e">  ? transcripts  + new task  = math  &gt; shell line  @TIME after a task runs it then
+</span></pre>
+<h2 id="example-files">Example files</h2>
+<p class="note">Shipped with the package in <code>/usr/share/doc/lamproom-concourse-bin/examples</code>, and in the repo under <a href="https://github.com/Lamproom/concourse/tree/main/packaging/examples">packaging/examples</a>.</p>
+<h3 id="example-configtoml"><code>config.toml</code></h3><pre># ~/.config/concourse/config.toml: every key here is the default. Delete
+# what you don&#x27;t change.
+
+[board]
+width = 1120.0
+# Dim the screen behind the box while it is open.
+scrim = true
+# Seconds the box stays in memory after it closes, so the next open is
+# instant. 0 exits at once.
+linger = 90
+max_rows = 40
+
+[launch]
+# Start apps in a systemd user scope of their own (systemd-run --scope).
+scope = true
+# The terminal for Terminal=true apps, `&gt;` lines, logs and repos.
+terminal = [&quot;kitty&quot;]
+# Window classes that paste with Ctrl+Shift+V instead of Ctrl+V.
+terminal_classes = [&quot;kitty&quot;, &quot;float-term&quot;, &quot;foot&quot;, &quot;Alacritty&quot;, &quot;org.wezfurlong.wezterm&quot;, &quot;com.mitchellh.ghostty&quot;]
+
+[files]
+# Folders to index, and fd --exclude globs to leave out below them. Hidden
+# files and what .gitignore lists are left out too.
+roots = [&quot;~&quot;]
+exclude = [&quot;go/pkg&quot;, &quot;Android/Sdk&quot;, &quot;Rime/backups&quot;, &quot;node_modules&quot;, &quot;target&quot;, &quot;.godot&quot;, &quot;__pycache__&quot;, &quot;.venv&quot;, &quot;venv&quot;]
+# Rebuild when file search opens and the index is older than this (seconds).
+fresh = 60
+# And in the background this often (minutes, 0 for never).
+every = 10
+
+[repos]
+# Git repos up to two levels below these folders are rows of their own.
+roots = [&quot;~/Sites&quot;]
+# Ctrl+Enter on a repo opens this in the terminal there.
+editor = &quot;nvim&quot;
+
+[clip]
+record = true
+max_items = 200
+# Minutes an entry that looks like a token or a key is kept.
+secret_minutes = 10
+# Enter pastes into the window you came from; Ctrl+Enter only copies.
+paste = true
+
+[web]
+search = &quot;https://www.google.com/search?q={}&quot;
+
+# Rows from the other Lamproom apps. Each is skipped when its program is
+# not installed.
+[lamps]
+switchyard = true
+waybill = true
+telegraph = true
+timetable = true
+tannoy = true
+logbook = true
+tablet = true
+layover = true
+
+# How a mode with a screen of its own is drawn: &quot;tiles&quot;, which keep their
+# places, or &quot;list&quot;, the rows every other mode has.
+[screens.power]
+view = &quot;tiles&quot;
+</pre>
+<h3 id="example-hyprland-bindslua"><code>hyprland-binds.lua</code></h3><pre>-- Concourse in a Hyprland 0.55+ Lua config.
+hl.bind(&quot;SUPER + D&quot;, hl.dsp.exec_cmd(&quot;concourse&quot;), { description = &quot;Open the launcher&quot; })
+hl.bind(&quot;SUPER + V&quot;, hl.dsp.exec_cmd(&quot;concourse files&quot;), { description = &quot;Find a file&quot; })
+hl.bind(&quot;SUPER + ALT + V&quot;, hl.dsp.exec_cmd(&quot;concourse clip&quot;), { description = &quot;Clipboard history&quot; })
+hl.bind(&quot;SUPER + O&quot;, hl.dsp.exec_cmd(&quot;concourse symbols&quot;), { description = &quot;Symbols and emoji&quot; })
+hl.bind(&quot;ALT + TAB&quot;, hl.dsp.exec_cmd(&quot;concourse toggle windows --alt-tab&quot;), { description = &quot;Switch windows&quot; })
+</pre>
+<h3 id="example-waybar-modulesjsonc"><code>waybar-modules.jsonc</code></h3><pre>// The clipboard lamp. Add &quot;custom/concourse&quot; to a modules list.
+&quot;custom/concourse&quot;: {
+  &quot;exec&quot;: &quot;concourse bar&quot;,
+  &quot;return-type&quot;: &quot;json&quot;,
+  &quot;format&quot;: &quot;{}&quot;,
+  &quot;tooltip&quot;: true,
+  &quot;on-click&quot;: &quot;concourse toggle clip&quot;,
+  &quot;on-click-right&quot;: &quot;concourse clip toggle&quot;
+},
+// A button that opens the launcher, for a mouse or for when the keys slip
+// your mind. Add &quot;custom/launcher&quot; at the start of modules-left.
+&quot;custom/launcher&quot;: {
+  &quot;format&quot;: &quot;\uf002&quot;,
+  &quot;tooltip-format&quot;: &quot;Apps, tasks, files, windows: Super+D&quot;,
+  &quot;on-click&quot;: &quot;concourse toggle&quot;
+},
+// The power screen: lock, screens off, suspend, reboot and the rest as
+// tiles. Add &quot;custom/power&quot; to a modules list.
+&quot;custom/power&quot;: {
+  &quot;format&quot;: &quot;⏻&quot;,
+  &quot;tooltip-format&quot;: &quot;Power&quot;,
+  &quot;on-click&quot;: &quot;concourse toggle power&quot;
+}
+</pre>
+<h3 id="example-waybar-stylecss"><code>waybar-style.css</code></h3><pre>/* The clipboard lamp: dim while recording (or off in the config), amber
+   while a screen share hides previews or it is paused, red when the watcher
+   is down. */
+#custom-concourse { color: #6c7380; }
+#custom-concourse.hidden, #custom-concourse.paused { color: #ebcb8b; }
+#custom-concourse.broken { color: #ea858e; }
+/* The launcher button: dim, since it has no state to show. */
+#custom-launcher { color: #6c7380; }
+#custom-launcher:hover { color: #d8dee9; }
+</pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#why">Why</a></li><li class="l2"><a href="#the-box">The box</a></li><li class="l3"><a href="#the-power-screen">The power screen</a></li><li class="l3"><a href="#the-switchyard-screen">The Switchyard screen</a></li><li class="l2"><a href="#clipboard-history">Clipboard history</a></li><li class="l2"><a href="#scripts">Scripts</a></li><li class="l2"><a href="#install">Install</a></li><li class="l2"><a href="#configuration">Configuration</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li><li class="l2"><a href="#example-files">Example files</a></li><li class="l3"><a href="#example-configtoml">config.toml</a></li><li class="l3"><a href="#example-hyprland-bindslua">hyprland-binds.lua</a></li><li class="l3"><a href="#example-waybar-modulesjsonc">waybar-modules.jsonc</a></li><li class="l3"><a href="#example-waybar-stylecss">waybar-style.css</a></li></ol></aside></main></div>
+<footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
+</body>
+</html>

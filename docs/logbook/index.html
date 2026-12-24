@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logbook: Lamproom docs</title>
+<meta name="description" content="One On Air lamp in your bar, always truthful about your mic.">
+<link rel="canonical" href="https://lamproom.github.io/logbook/">
+<meta property="og:title" content="Logbook: Lamproom docs">
+<meta property="og:description" content="One On Air lamp in your bar, always truthful about your mic.">
+<meta property="og:image" content="https://lamproom.github.io/social.png">
+<link rel="icon" href="../favicon.ico">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="top"><div class="bar">
+  <a class="brand" href="../"><img src="../marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
+  <a href="../commands/">Commands</a><a href="../config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
+</div></div>
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/" class="on" aria-current="page"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
+  <img src="../marks/logbook.svg" alt="" width="56" height="56">
+  <div><h1 id="logbook">Logbook</h1><p>One On Air lamp in your bar, always truthful about your mic.</p></div>
+  <p class="meta"><span>Version 0.6.2</span><span><code>paru -S lamproom-logbook-bin</code></span><span><a href="https://github.com/Lamproom/logbook">Source on GitHub</a></span></p>
+</header><article><p align="center">
+  <img src="../logbook/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills. Meeting notes are open in Neovide, a call in Chrome has the mic, and Logbook's 5-bar VU meter is frost with the word chrome and a pip on the active workspace. A click on the lamp opens the Logbook drawer on its Now tab: the mic is in use and Logbook is not recording, with Record meeting, Record screen and Dictate, then chrome (Google Chrome) on the Shure MV7, then the three most recent recordings. Record meeting puts it on air: the lamp turns red with a running clock, do not disturb turns on, so Telegraph's bell crosses out and Tannoy hides the song, and the drawer shows the meeting with a big red clock, a level meter, Stop and Mark. The clock skips ahead into chunk 2, a click on Mark adds 1 mark at 00:24:13, and a click on Stop hands the meeting to its transcript: the lamp turns amber and counts 1/3, 2/3, 3/3 while the drawer shows the pieces running in Switchyard with a progress bar, do not disturb turns off and the song comes back. When the transcript is ready the lamp is frost again, since Chrome still has the mic, and the meeting from 14:07 tops the recent list with Copy. Copy is clicked, a click in the notes closes the drawer, and the transcript lands in the notes.">
+</p>
+<p align="center">
+  <b>One On Air lamp in your bar that is always truthful about your mic.</b><br>
+  Meetings, screen captures and dictation behind one icon,<br>
+  and every meeting turns into a transcript without you opening a terminal.
+</p>
+<p>Logbook sits next to <a href="../switchyard/">Switchyard</a>,
+<a href="../roundhouse/">Roundhouse</a> and
+<a href="../tannoy/">Tannoy</a> in my bar. Switchyard
+dispatches the work, Roundhouse says whether the machine is fit to run it,
+Tannoy says what's playing, and Logbook keeps the record of what was said.</p>
+<h2 id="why">Why</h2>
+<p>My meeting recorder didn't stop when I told it to. The stop sent <code>kill -- -$loop_pid</code> to a process group that didn't exist, then <code>pkill -P</code> killed
+only the loop's children. The loop woke up and started the next <code>pw-record</code>
+chunk while the bar icon had already gone dark. Its pid files lived in
+<code>/tmp</code>, which on this desktop is on disk and survives a reboot, so a crash
+mid-meeting left the red icon lit for good. And every meeting ended the same
+way: open a terminal, find the dated folder under <code>~/Audio/meetings</code>, run the
+transcribe, wait, open the file.</p>
+<p>Three scripts (<code>meeting-record.sh</code>, <code>screen-record.sh</code>, <code>voxtype-status.sh</code>)
+and three bar icons became one daemon and one lamp:</p>
+<ul>
+<li><strong>Stop really stops.</strong> The daemon owns every recorder as a child in its own
+process group. Stop ends the whole group, and so does the daemon exiting.
+Kill the daemon with <code>-9</code> and the kernel still takes its recorders down.
+Log out or restart it mid-meeting and the transcript still gets made.
+Live state lives in <code>$XDG_RUNTIME_DIR</code>, which a reboot clears.</li>
+<li><strong>The lamp watches PipeWire.</strong> It also lights when Zoom, Chrome or anything
+else has your mic open, and the drawer says who. Streams that record what
+your speakers play don't count; only a microphone does.</li>
+<li><strong>Transcripts make themselves.</strong> When a meeting stops, its transcript
+queues as a heavy job in Switchyard, so it waits for a running build and
+never fights a Gradle run for RAM. Without Switchyard it runs under
+<code>lowprio</code>. The drawer has a Copy button by the time you've refilled your
+coffee.</li>
+<li><strong>Marks.</strong> A key drops a <strong>mark</strong> into the meeting, and the transcript gets
+a heading right there: <code>## Mark 2 · 00:31:12</code>. You can find the decision
+from minute 31 without reading the whole thing.</li>
+<li><strong>Do not disturb while recording.</strong> Meetings and screen captures turn
+swaync's do not disturb on (which also hides Tannoy's song title) and give
+it back after, unless it was already on.</li>
+<li><strong>Your dictation, kept.</strong> voxtype 1.3 keeps a history of every dictation,
+failed and cancelled ones too. The drawer's Dictations tab lists it with
+Copy and Type it again, and turns history on, pauses and resumes it.
+voxtype stays the backend: Logbook asks <code>voxtype history</code> and never
+touches its files.</li>
+<li><strong>No polling.</strong> PipeWire's registry, voxtype's state file and history
+folder, your config (inotify) and the recorders report their own changes.
+The clock ticks once a second only while something records.</li>
+<li><strong>Yours alone.</strong> Meetings, captures and transcripts are written readable
+by you and nobody else, and nothing of them goes through <code>/tmp</code>.</li>
+</ul>
+<h2 id="the-lamp">The lamp</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Lamp</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>dim mic</td>
+<td>nothing is listening</td>
+</tr>
+<tr>
+<td>mic, with the app's name</td>
+<td>another app has the mic open</td>
+</tr>
+<tr>
+<td>red with a running <code>00:41:12</code></td>
+<td>Logbook is recording a meeting or the screen</td>
+</tr>
+<tr>
+<td>red, <code>listening</code></td>
+<td>voxtype is taking dictation</td>
+</tr>
+<tr>
+<td>amber, <code>saving</code></td>
+<td>a screen capture's loudness pass</td>
+</tr>
+<tr>
+<td>amber, <code>2/3</code> or <code>queued</code></td>
+<td>a transcript is being made, or waits behind a build</td>
+</tr>
+</tbody>
+</table></div>
+<p>Click it for the drawer, right-click to stop everything, middle-click to
+dictate.</p>
+<h2 id="whats-in-the-drawer">What's in the drawer</h2>
+<p align="center">
+  <img src="../logbook/assets/docs/assets/drawer.png" width="410" alt="The Logbook drawer open on its Now tab, on air: a meeting recording from the default input with a red running clock, a level meter, two marks, and Stop and Mark buttons. Below it the three most recent recordings, two meetings with their transcripts ready and Copy buttons, and a screen capture with an Open button.">
+</p>
+<p><strong>Now:</strong> the live recording with its clock, a level meter, Stop and Mark, or
+Record meeting, Record screen and Dictate when you're off air. Below that,
+any other app on the mic, the transcript being made (with a progress bar and
+what it's queued behind) and the three most recent recordings.
+<strong>Recordings:</strong> every meeting and capture with its length, Open, Copy and
+Transcribe. <strong>Transcripts:</strong> what's queued, what failed (with Retry) and
+every meeting's transcript. <strong>Dictations:</strong> what voxtype kept of your
+dictation, newest first, with Copy and Type it again (into the window you
+were in), Pause, and Search and correct, which opens voxtype's own history
+window. <kbd>1</kbd>-<kbd>4</kbd> and <kbd>Tab</kbd> switch tabs,
+<kbd>r</kbd> records a meeting, <kbd>m</kbd> marks, <kbd>s</kbd> records the
+screen, <kbd>Esc</kbd> closes.</p>
+<p>The drawer looks like the other drawers of the suite (bar-anchor's look):
+<code>~/.config/bar-anchor/style.css</code> restyles all of them, and
+<code>~/.config/logbook/style.css</code> this one. Edits show at once, without a
+restart.</p>
+<p><code>logbook status</code> and <code>logbook list</code> print the same in a terminal, and both
+take <code>--json</code>.</p>
+<h2 id="install">Install</h2>
+<p><strong>On Arch</strong>, add <a href="https://github.com/Lamproom/pkgbuilds#install">Lamproom/pkgbuilds</a> to your paru config once, then:</p>
+<pre><code class="language-sh">paru -Sy --pkgbuilds &amp;&amp; paru -S lamproom-logbook-bin
+logbook setup --systemd
+</code></pre>
+<p>Logbook is at 0.6 and runs on Linux with Wayland and PipeWire; Hyprland gets
+the exact-icon anchoring. Grab a tarball from the
+<a href="https://github.com/Lamproom/logbook/releases">releases</a> or build it:</p>
+<pre><code class="language-sh"># Arch: the drawer's libraries, PipeWire's headers, and the recorders
+sudo pacman -S --needed gtk4 gtk4-layer-shell pipewire clang \
+  wf-recorder slurp ffmpeg wl-clipboard
+
+git clone https://github.com/Lamproom/logbook
+cd logbook
+cargo build --release
+install -Dm755 target/release/logbook target/release/logbook-board -t ~/.local/bin/
+logbook setup --systemd   # the Switchyard task and a user service
+logbook doctor
+</code></pre>
+<p><code>pw-record</code> ships with PipeWire. Transcripts use
+<a href="https://voxtype.io">voxtype</a> (<code>voxtype transcribe</code>) unless you point
+<code>transcribe.command</code> somewhere else; dictation needs voxtype's daemon, and
+the Dictations tab voxtype 1.3 or newer.
+<a href="https://github.com/ErikReider/SwayNotificationCenter">swaync</a> is optional.</p>
+<p><code>logbook setup</code> writes the transcribe task to Switchyard's <code>tasks.d</code> and asks
+Switchyard to reload. <code>--systemd</code> adds <code>~/.config/systemd/user/logbook.service</code>
+and starts it; without it, <code>logbook bar</code> starts the daemon the first time it
+runs.</p>
+<h2 id="windows-and-macos">Windows and macOS</h2>
+<p>The daemon, the CLI and meetings with their transcripts run on Windows and
+macOS too; build it with <code>cargo build --release</code> and run <code>logbook daemon</code>
+(any command starts it). What each platform does there:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Windows</th>
+<th>macOS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Record a meeting</td>
+<td>WASAPI, in the daemon</td>
+<td>Core Audio, in the daemon</td>
+</tr>
+<tr>
+<td>Who has the mic</td>
+<td>the microphone privacy records (Windows 10 1903 or newer)</td>
+<td>Core Audio's process list (macOS 14 or newer)</td>
+</tr>
+<tr>
+<td>Transcripts</td>
+<td>Switchyard, or directly at below normal priority</td>
+<td>Switchyard, or directly under <code>lowprio</code> or <code>nice</code></td>
+</tr>
+<tr>
+<td>Copy</td>
+<td>the clipboard</td>
+<td><code>pbcopy</code></td>
+</tr>
+<tr>
+<td>Notifications</td>
+<td>the daemon's log only</td>
+<td>Notification Center</td>
+</tr>
+<tr>
+<td>Screen, dictation, drawer, do not disturb, <code>setup --systemd</code></td>
+<td>not on this platform yet</td>
+<td>not on this platform yet</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>meeting.source</code> names an input device as the system lists it; empty is
+the default input. voxtype is Linux only, so point <code>transcribe.command</code> at
+a transcriber that prints text for a WAV file. On macOS the program that
+starts the daemon (your terminal) asks for microphone access the first time
+a meeting records. <code>logbook status</code> and <code>logbook bar</code> work as on Linux;
+<code>logbook doctor</code> lists what is not on the platform yet. Both native
+backends are built and tested in CI but have not been tried on a real
+Windows or Mac desktop yet.</p>
+<h2 id="put-it-in-your-bar">Put it in your bar</h2>
+<pre><code class="language-jsonc">&quot;custom/logbook&quot;: {
+  &quot;exec&quot;: &quot;~/.local/bin/logbook bar&quot;,
+  &quot;return-type&quot;: &quot;json&quot;,
+  &quot;on-click&quot;: &quot;~/.local/bin/logbook toggle&quot;,
+  &quot;on-click-right&quot;: &quot;~/.local/bin/logbook stop&quot;,
+  &quot;on-click-middle&quot;: &quot;~/.local/bin/logbook dictate&quot;,
+  &quot;tooltip&quot;: true
+}
+</code></pre>
+<p>Use full paths: a waybar started by systemd usually doesn't have
+<code>~/.local/bin</code> on its <code>PATH</code>. The class is the lamp (<code>off</code>, <code>mic</code>,
+<code>recording</code>, <code>dictating</code>, <code>processing</code>, <code>transcribing</code>, <code>offline</code>):</p>
+<pre><code class="language-css">#custom-logbook { color: @dim; }
+#custom-logbook.mic { color: @frost; }
+#custom-logbook.recording,
+#custom-logbook.dictating { color: @red; }
+#custom-logbook.dictating { animation: logbook-pulse 1s ease-in-out infinite alternate; }
+#custom-logbook.processing,
+#custom-logbook.transcribing { color: @yellow; }
+@keyframes logbook-pulse { to { opacity: 0.45; } }
+</code></pre>
+<h2 id="keys">Keys</h2>
+<p>The CLI is the whole interface, so bind what you like. Mine, in Hyprland:</p>
+<pre><code class="language-lua">hl.bind(&quot;code:192&quot;, hl.dsp.exec_cmd(&quot;~/.local/bin/logbook toggle meeting&quot;))
+hl.bind(&quot;SHIFT + code:192&quot;, hl.dsp.exec_cmd(&quot;~/.local/bin/logbook mark&quot;))
+hl.bind(&quot;SUPER + R&quot;, hl.dsp.exec_cmd(&quot;~/.local/bin/logbook toggle screen&quot;))
+</code></pre>
+<pre><code>logbook toggle meeting|screen   start or stop (screen asks Lineside, else slurp, for a region)
+logbook start | stop [what]     stop with no argument stops everything
+logbook mark                    a heading in the transcript at this moment
+logbook dictate                 voxtype record toggle
+logbook queue &lt;dir&gt;             transcribe an old meeting folder
+logbook copy [dir]              the newest transcript to the clipboard
+</code></pre>
+<h2 id="where-things-go">Where things go</h2>
+<p>Meetings go to <code>~/Audio/meetings/&lt;YYYY-MM-DD_HH-MM-SS&gt;/</code> as 15 minute
+<code>chunk-NNN-HHMMSS.wav</code> files (16 kHz mono), with <code>marks.json</code> and
+<code>transcript.md</code> beside them. That's the layout <code>meeting-record.sh</code> used, so
+old folders list and transcribe too. Screen captures go to
+<code>~/Videos/recording-YYYYmmdd-HHMMSS.mp4</code>. Both folders, the chunk length,
+the input, the transcriber and the icons are in
+<code>~/.config/logbook/config.toml</code>; <a href="../logbook/design/#config-keys">docs/design.md</a>
+lists every key.</p>
+<h2 id="development">Development</h2>
+<pre><code class="language-sh">cargo test --workspace
+# A dev daemon that leaves an installed one alone:
+export LOGBOOK_RUNTIME_DIR=/tmp/lb/run LOGBOOK_STATE_DIR=/tmp/lb/state LOGBOOK_CONFIG_DIR=/tmp/lb/cfg
+cargo run -p logbook -- daemon
+# The drawer as a PNG, no compositor needed:
+gtk4-broadwayd :7 &amp; GDK_BACKEND=broadway BROADWAY_DISPLAY=:7 cargo run -p logbook-board -- --render out.png 0
+</code></pre>
+<p><a href="../logbook/design/">docs/design.md</a> is the spec and <a href="https://github.com/Lamproom/logbook/blob/main/AGENTS.md">AGENTS.md</a> the
+notes for working on it.</p>
+<h2 id="license">License</h2>
+<p>MIT</p>
+<h2 id="command-reference">Command reference</h2>
+<p class="note">Every command, as <code>logbook --help</code> prints it in 0.6.2.</p>
+
+<pre class="help"><span class="e">logbook: an On Air lamp for waybar, with meetings, screen captures,
+</span><span class="e">dictation and transcripts behind it
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  logbook toggle [--center]           open or close the drawer from the clicked icon
+</span><span class="e">  logbook show [--center] | hide      open or close the drawer
+</span><span class="e">  logbook toggle meeting|screen       start or stop a recording (screen asks
+                                      Lineside, else slurp, for a region)
+</span><span class="e">  logbook start meeting|screen        start a recording
+</span><span class="e">  logbook stop [meeting|screen]       stop one recording, or everything
+</span><span class="e">  logbook mark                        mark this moment in the meeting; the
+                                      transcript gets a heading here
+</span><span class="e">  logbook dictate                     start or stop voxtype dictation
+</span><span class="e">  logbook queue &lt;dir&gt;                 queue a meeting folder for a transcript
+</span><span class="e">  logbook transcribe &lt;dir&gt;            transcribe a meeting folder now (what the
+                                      queue runs)
+</span><span class="e">  logbook list [--json]               recent recordings
+</span><span class="e">  logbook copy [dir]                  copy a transcript (default: the newest)
+</span><span class="e">  logbook bar                         the waybar module (prints JSON lines)
+</span><span class="e">  logbook status [--json]             what is recording and who has the mic
+</span><span class="e">  logbook doctor                      check the setup
+</span><span class="e">  logbook setup [--systemd]           add the transcribe task to Switchyard, and
+                                      with --systemd a user service
+</span><span class="e">  logbook daemon                      run the daemon in the foreground
+</span><span class="e">  logbook --version
+</span><span class="e">
+</span><span class="e">Config: ~/.config/logbook/config.toml
+</span></pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#why">Why</a></li><li class="l2"><a href="#the-lamp">The lamp</a></li><li class="l2"><a href="#whats-in-the-drawer">What's in the drawer</a></li><li class="l2"><a href="#install">Install</a></li><li class="l2"><a href="#windows-and-macos">Windows and macOS</a></li><li class="l2"><a href="#put-it-in-your-bar">Put it in your bar</a></li><li class="l2"><a href="#keys">Keys</a></li><li class="l2"><a href="#where-things-go">Where things go</a></li><li class="l2"><a href="#development">Development</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li></ol></aside></main></div>
+<footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
+</body>
+</html>

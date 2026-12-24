@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waybill design: Waybill: Lamproom docs</title>
+<meta name="description" content="Waybill: Waybill design">
+<link rel="canonical" href="https://lamproom.github.io/waybill/design/">
+<meta property="og:title" content="Waybill design: Waybill: Lamproom docs">
+<meta property="og:description" content="Waybill: Waybill design">
+<meta property="og:image" content="https://lamproom.github.io/social.png">
+<link rel="icon" href="../../favicon.ico">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="top"><div class="bar">
+  <a class="brand" href="../../"><img src="../../marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
+  <a href="../../commands/">Commands</a><a href="../../config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
+</div></div>
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../../">Overview</a><a class="home" href="../../commands/">Every command</a><a class="home" href="../../config/">Every config file</a><p>The bar</p><a href="../../gantry/"><img src="../../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../../depot/"><img src="../../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../../roundhouse/"><img src="../../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../../switchyard/"><img src="../../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../../waybill/" class="on" aria-current="page"><img src="../../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../../credential-broker/"><img src="../../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../../tablet/"><img src="../../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../../logbook/"><img src="../../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../../layover/"><img src="../../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../../daypress/"><img src="../../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../../tender/"><img src="../../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../../timetable/"><img src="../../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../../tannoy/"><img src="../../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../../telegraph/"><img src="../../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../../coupler/"><img src="../../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../../points/"><img src="../../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../../lineside/"><img src="../../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../../concourse/"><img src="../../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><p class="crumb"><a href="../"><img src="../../marks/waybill.svg" alt="" width="22" height="22">Waybill</a> <span aria-hidden="true">/</span> <a href="https://github.com/Lamproom/waybill/blob/main/docs/design.md">docs/design.md</a></p><article><h1 id="waybill-design">Waybill design</h1>
+<p>Waybill is a board for a Taskwarrior list that agents write and a person
+steers. It reads the list through <code>task export</code>, sorts it by who each task is
+waiting on, and draws it five ways in a GTK4 window that rereads the list
+whenever the database changes.</p>
+<p>This document is the reference for how it works and why. The README is the
+tour; this is the spec.</p>
+<h2 id="goals">Goals</h2>
+<ol>
+<li><strong>Show who the work waits on.</strong> Every open task is waiting on an agent,
+on the user, on another task or on a date. That split is the layout.</li>
+<li><strong>Rank the user's queue by what it frees.</strong> The first thing on the desk
+is the task whose closing starts the most other work.</li>
+<li><strong>Stay current without being asked.</strong> A change to the database shows up
+on the board within about a second.</li>
+<li><strong>Make the record readable.</strong> Visits, rulings, commits and notes are
+shown as history and prose, not as counts.</li>
+<li><strong>Draw the numbers.</strong> Flow, open work, working hours and lifetimes are
+charts you can hover, not reports you run.</li>
+<li><strong>Ask nothing of memory.</strong> Everything is reachable with the pointer, and
+every key is printed where it applies.</li>
+<li><strong>Leave Taskwarrior in charge.</strong> Waybill keeps no database of its own:
+it reads through <code>task export</code> and writes through <code>task</code> commands.</li>
+<li><strong>Hold the protocol for the agents.</strong> Picking up, logging and finishing a
+task are single commands with JSON out, so the rules live in one binary
+instead of in every session's instructions.</li>
+</ol>
+<h2 id="non-goals">Non-goals</h2>
+<ul>
+<li><strong>Not a Taskwarrior replacement.</strong> <code>task</code> owns the data, urgency, sync and
+hooks.</li>
+<li><strong>Not a team tracker.</strong> One person, their machine, their agents.</li>
+<li><strong>Not a terminal UI.</strong> It is a window, drawn with GTK and cairo.</li>
+</ul>
+<h2 id="vocabulary">Vocabulary</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Card</td>
+<td>One task as the board shows it.</td>
+</tr>
+<tr>
+<td>Lane</td>
+<td>Where an open card stands: ready, doing, yours, held or parked. Closed cards are done (today) or past (this week).</td>
+</tr>
+<tr>
+<td>Outcome</td>
+<td>How a closed card ended: done, or dropped as won't do, invalid or duplicate. A drop with no reason recorded is plain dropped.</td>
+</tr>
+<tr>
+<td>Drop</td>
+<td>Closing a task without doing it: Taskwarrior's delete, with a <code>resolution</code> saying why.</td>
+</tr>
+<tr>
+<td>Hands tag</td>
+<td>A tag that means the task needs a person: <code>tags.hands</code> in the config.</td>
+</tr>
+<tr>
+<td>Yours</td>
+<td>A task with a hands tag or the decision tag.</td>
+</tr>
+<tr>
+<td>Visit</td>
+<td>An annotation: one line an agent or the user logged while working the task.</td>
+</tr>
+<tr>
+<td>Ruling</td>
+<td>A visit that opens with the user's name (&quot;Nate: ...&quot;): a decision, recorded.</td>
+</tr>
+<tr>
+<td>Frees</td>
+<td>The open tasks that cannot start until this one closes, however far down the chain.</td>
+</tr>
+<tr>
+<td>Line</td>
+<td>A group of tasks tied together by <code>depends</code>, drawn as a rail line.</td>
+</tr>
+<tr>
+<td>Stop</td>
+<td>One task on a line.</td>
+</tr>
+<tr>
+<td>Note</td>
+<td>The task's long-form Markdown file, <code>&lt;uuid&gt;.md</code>.</td>
+</tr>
+<tr>
+<td>Snapshot</td>
+<td>Everything the views draw, built in one pass from one export.</td>
+</tr>
+<tr>
+<td>Verdict</td>
+<td>What a project needs, as the roster says it: running, send, your call, your hands or waiting.</td>
+</tr>
+<tr>
+<td>Roster</td>
+<td>Every project with an open card, by its verdict.</td>
+</tr>
+<tr>
+<td>Go line</td>
+<td>The words that set a fresh session to work through one project's ready lane.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="architecture">Architecture</h2>
+<pre><code class="language-mermaid">flowchart LR
+  T[&quot;task export&lt;br/&gt;(Taskwarrior 3)&quot;] --&gt; C[&quot;waybill-core&lt;br/&gt;model, lines, pulse&quot;]
+  N[&quot;notes/&amp;lt;uuid&amp;gt;.md&quot;] --&gt; C
+  C -- &quot;Snapshot&quot; --&gt; B[&quot;waybill-board&lt;br/&gt;GTK4 window&quot;]
+  C -- &quot;Snapshot as JSON&quot; --&gt; L[&quot;waybill CLI&lt;br/&gt;next, visit, done, bar&quot;]
+  L -- &quot;task start, annotate, done&quot; --&gt; T
+  B -- &quot;task commands&quot; --&gt; T
+  L &lt;-- &quot;claims&quot; --&gt; R[&quot;runtime dir&quot;]
+  W[&quot;file watch on&lt;br/&gt;data.location&quot;] -. &quot;reread&quot; .-&gt; B
+</code></pre>
+<p>Three crates, and one shared with the sibling apps:</p>
+<ul>
+<li><strong><code>waybill-core</code></strong>: pure functions from exported tasks to a <code>Snapshot</code>.
+No UI and no clock of its own: callers pass <code>now</code> and a <code>Zone</code>, which is
+what makes it testable and lets the demo and screenshots be exact.</li>
+<li><strong><code>waybill</code></strong>: the CLI and the waybar module.</li>
+<li><strong><code>waybill-board</code></strong>: the window, and with <code>--drawer</code> the Desk drawer.</li>
+<li><strong><code>bar-anchor</code></strong>: where the bar icon is, for the drawer, from the
+shared <a href="https://github.com/Lamproom/bar-anchor">bar-anchor</a> crate.</li>
+</ul>
+<p>There is no daemon to ask. The board reads the list itself on a worker
+thread, claims are files that anyone can judge, and what stays running only
+reads: <code>waybill bar</code>, which waybar keeps alive, the drawer once it has been
+opened, and <code>waybill serve</code> when there is a phone. A change goes straight to
+<code>task</code> from whichever of them made it, under the write lock (below).</p>
+<h3 id="reading-the-list">Reading the list</h3>
+<p>One command reads everything:</p>
+<pre><code>task rc.verbose=nothing rc.gc=off rc.confirmation=off rc.json.array=on export
+</code></pre>
+<p><code>rc.gc=off</code> matters: without it a report can renumber task ids as a side
+effect, and looking at the list would change it. Waybill addresses tasks by
+uuid and never by id.</p>
+<p><code>task.command</code> may carry arguments (<code>task rc:~/work.taskrc</code>). The notes
+folder is <code>notes/</code> under <code>task _get rc.data.location</code> unless <code>notes.dir</code>
+names another. Only the names of the note files are read up front; a note's
+text is read when its card is opened.</p>
+<p>A failed read becomes a snapshot with <code>error</code> set, and the board shows the
+reason in a banner over whatever it drew last. A control character in the
+export (Taskwarrior writes them unescaped, which JSON forbids) reads as a
+space rather than failing the whole list.</p>
+<h3 id="staying-current">Staying current</h3>
+<p>The board holds a directory watch on <code>data.location</code> and one on the notes
+folder. A change wakes the loader thread, which waits 350 ms for the burst
+to finish and reads once. It also rereads every 60 seconds so that elapsed
+times (&quot;held 12 min&quot;) keep counting.</p>
+<p>Reading the database touches its files: the shared-memory index (<code>-shm</code>)
+every time, and an empty journal. Those never count as a change
+(<code>load::reader_file</code>, for the board, the bar and <code>serve</code> alike), or two
+readers would wake each other forever on an idle list. The loader also keeps
+a <code>quiet</code> deadline: watch events are ignored while a read is running and for
+1.5 seconds after it. A real change that lands inside that window is picked
+up by the next 60-second read. The drawer reads every minute only while it
+is open (bar-anchor's <code>Drawer::every</code>), and once more each time it opens;
+closed, it reads only when the list changes.</p>
+<p>Views that are not on screen are marked stale and redrawn when they are
+next shown. A reread that found nothing new redraws nothing until the minute
+turns, and a redraw keeps each list's scroll and the row the keyboard is on
+(<code>ui::Place</code>). What pulses does so only while it is on screen.</p>
+<h2 id="the-model">The model</h2>
+<h3 id="lanes">Lanes</h3>
+<p>An open task (pending, or Taskwarrior 2's <code>waiting</code>) goes to the first lane
+that fits:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Lane</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Doing</td>
+<td>It has a <code>start</code>.</td>
+</tr>
+<tr>
+<td>Parked</td>
+<td>Its <code>wait</code> date is in the future.</td>
+</tr>
+<tr>
+<td>Yours</td>
+<td>It has a hands tag or the decision tag.</td>
+</tr>
+<tr>
+<td>Held</td>
+<td>One of its <code>depends</code> is still open.</td>
+</tr>
+<tr>
+<td>Ready</td>
+<td>None of the above: an agent can pick it up.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A closed task, finished or dropped, is <strong>done</strong> if it closed since local
+midnight and <strong>past</strong> if it closed in the last seven days. Past cards are
+not on the board; they exist so the log and the card pane can open them.
+Older closed tasks have no card.</p>
+<h3 id="outcomes">Outcomes</h3>
+<p>Every closed card has an <strong>outcome</strong>, read from Taskwarrior:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Outcome</th>
+<th>Taskwarrior</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Done</td>
+<td><code>status:completed</code></td>
+<td>Finished. Only this counts as finished work.</td>
+</tr>
+<tr>
+<td>Won't do</td>
+<td><code>status:deleted resolution:wont</code></td>
+<td>Real, and the user chose not to do it.</td>
+</tr>
+<tr>
+<td>Invalid</td>
+<td><code>status:deleted resolution:invalid</code></td>
+<td>Wrong from the start: already done, can't be reproduced, filed by mistake.</td>
+</tr>
+<tr>
+<td>Duplicate</td>
+<td><code>status:deleted resolution:duplicate dupof:&lt;uuid&gt;</code></td>
+<td>Another task covers it.</td>
+</tr>
+<tr>
+<td>Dropped</td>
+<td><code>status:deleted</code>, no reason</td>
+<td>Deleted by hand, or before outcomes existed.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each one has a color (done the running color, won't do blue, invalid
+orange, duplicate teal, a plain drop dim) and a mark (<code>●</code> <code>⊘</code> <code>✕</code> <code>⧉</code> <code>?</code>),
+so the outcomes read apart without color too. A dropped card is drawn
+dashed, its title struck through in its reason's color, with its closing
+line under it.</p>
+<p><code>resolution</code> and <code>dupof</code> are UDAs: the taskrc needs
+<code>uda.resolution.type=string</code> and <code>uda.dupof.type=string</code>. Without them
+Taskwarrior would read <code>resolution:wont</code> as a new title, so a drop refuses
+to run until they are there, and <code>waybill doctor</code> checks for them.</p>
+<p>A card of yours that is also blocked stays in Yours, with <code>blocked</code> set, so
+the desk shows everything that will need the user and says which of it
+cannot start yet.</p>
+<p>Lane order: Doing by start time; Done by finish time, newest first; Yours
+by how many tasks it frees, then unblocked first, then priority, then
+urgency; the others by Taskwarrior's urgency.</p>
+<h3 id="the-roster">The roster</h3>
+<p>Every project with an open card gets one <strong>verdict</strong>, the first that fits,
+the way a card gets the first lane that fits (<code>model::glance</code>):</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Verdict</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Take picks</td>
+<td>It has open decisions, and every one carries the asking agent's pick.</td>
+</tr>
+<tr>
+<td>Running</td>
+<td>One of its started cards is held by a live session, or started with no claim since the boot. A card the user started at the board does not count: an agent can still be sent.</td>
+</tr>
+<tr>
+<td>Send</td>
+<td>It has ready cards.</td>
+</tr>
+<tr>
+<td>Your call</td>
+<td>It has an open decision with no pick.</td>
+</tr>
+<tr>
+<td>Your hands</td>
+<td>It has a hands card that nothing holds.</td>
+</tr>
+<tr>
+<td>Waiting</td>
+<td>None of the above: parked, held by other work, or the user's cards can't start yet.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Take picks comes first because taking every pick is one click and frees
+whatever the decisions held, running session or not. Send comes before
+Your call and Your hands because the roster's first
+question is where an agent can go; a Send row still says &quot;+1 decision&quot; or
+&quot;+2 of yours&quot; when the user has something there too. Each row carries the
+project's counts by lane, the card the verdict is about (the one running,
+the most urgent ready card, the decision or hands card that frees the
+most) and what that work frees: the union of what the ready cards free when
+sending, of what the user's cards hold otherwise.</p>
+<p><code>plan::roster</code> orders them: Send, Take picks, Your call, Your hands,
+Running, each by
+what it frees, then by ready cards, then by size. Waiting projects are only
+named. Every row's lane bar is drawn to one scale, the largest project's
+open count.</p>
+<p>The <strong>go line</strong> (<code>agent::go_line</code>) is what Send copies: &quot;Work the
+<code>&lt;project&gt;</code> project: run <code>waybill next --project &lt;project&gt;</code>, finish what it
+hands you, and keep going until nothing is ready&quot;, with the rule to file a
+fork as <code>waybill ask --pick</code> and move on rather than ask in the chat. Every
+brief <code>waybill next</code> and <code>waybill start</code> print repeats that rule as
+<code>asking</code>.</p>
+<h3 id="what-a-card-frees">What a card frees</h3>
+<p><code>frees</code> is the transitive closure of open dependents: everything that waits
+on this task directly or through other open tasks. <code>waits_on</code> is the direct
+open dependencies. A closed dependency holds nothing, finished or dropped.</p>
+<p>The header lamp is red while an alarm is open or when the list could not be
+read, and amber when a task of the user's frees anything or a decision is
+open.</p>
+<h3 id="lines">Lines</h3>
+<p>Open tasks joined by <code>depends</code> form groups (union-find over the edges). A
+finished dependency stays on its line for 14 days, so a line shows the track
+already travelled. A group with one stop is not a line.</p>
+<p>Each stop gets:</p>
+<ul>
+<li>a <strong>column</strong>: the longest run of stops that must close before it;</li>
+<li>a <strong>track</strong>: the tallest child (the one with the longest run after it)
+continues its parent's track, and every other branch takes the next free
+track. The trunk therefore runs straight and branches peel off below it;</li>
+<li>a <strong>state</strong>: done, doing, next (nothing open before it), waiting or parked.</li>
+</ul>
+<p>A line is named for the title prefix its stops share (&quot;Netplay: handshake&quot;,
+&quot;Netplay: clock sync&quot; make <strong>Netplay</strong>, and the prefix is dropped from the
+stop names) when at least two stops and half the line share one. Otherwise
+it is named for where it ends (&quot;To: ...&quot;) or, when it fans out, where it
+starts (&quot;From: ...&quot;).</p>
+<h3 id="the-log">The log</h3>
+<p>Every visit, close and add from the last seven days, newest first, capped
+at 2,000 entries. A close is <code>done</code> or <code>dropped</code>, with its outcome; a
+duplicate's entry carries the title of the task that covers it. Commit ids are pulled out of visit text: lowercase hex
+words of 7 to 12 characters, where a word of digits only counts unless it
+is longer than 8 or reads as a date (<code>20261118</code>).</p>
+<h3 id="the-pulse">The pulse</h3>
+<p>Counted over 42 local days ending today:</p>
+<ul>
+<li>per day: finished, dropped by reason, added, visits, and the open tasks
+at the end of the day split into yours and agents' (using each task's tags
+as they are now);</li>
+<li>visits by weekday and hour over the last four weeks;</li>
+<li>per project: open, yours, started, finished this week, finished and
+dropped over the six weeks, a two-week sparkline of finished per day, and
+how many rulings took the asking agent's pick and how many took another
+option (counted from the rulings' marks, below);</li>
+<li>how long closed tasks lived from added to closed, in six buckets, finished
+and dropped apart;</li>
+<li>the share of visits that name a commit, the median hours a decision stayed
+open (settled as done or won't do), how the six weeks' decisions closed,
+and how many of the user's tasks hold others up.</li>
+</ul>
+<p>&quot;Finished&quot; means done everywhere: a drop never counts as finished work. The
+Flow chart draws drops as bars hanging below its base line, stacked by
+reason; the cycle chart draws them as dashed outlines beside the finished
+bars; each project row shows its share dropped.</p>
+<p>Days are counted in the user's zone, daylight saving included: a task
+finished at 03:00 UTC belongs to the evening before in Chicago.</p>
+<h2 id="the-board">The board</h2>
+<p>A normal GTK4 application window (<code>io.github.nathanielinman.Waybill</code>), not a
+layer-shell drawer: five views need room. The header has the lamp, the lane
+counts, the tabs and a two-week sparkline of finished tasks. The footer says
+what the current view is for and prints the keys.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>View</th>
+<th>Key</th>
+<th>Question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Board</td>
+<td>1</td>
+<td>Where is everything right now?</td>
+</tr>
+<tr>
+<td>Desk</td>
+<td>2</td>
+<td>What is waiting on me, and what does it free?</td>
+</tr>
+<tr>
+<td>Lines</td>
+<td>3</td>
+<td>What has to happen in what order?</td>
+</tr>
+<tr>
+<td>Log</td>
+<td>4</td>
+<td>What happened while I was away?</td>
+</tr>
+<tr>
+<td>Pulse</td>
+<td>5</td>
+<td>How is the work flowing?</td>
+</tr>
+</tbody>
+</table></div>
+<p>Clicking a card, a desk row, a log row or a stop opens the <strong>card pane</strong>,
+which slides over the right edge of the view so the view under it never
+reflows, and marks the open card <code>.selected</code> in the view behind it. <code>Esc</code> closes it, after leaving any field in it (a note being
+edited, the new-task form), and with no card open closes the board. The
+keys follow the convention every drawer shares (bar-anchor's <code>keys</code>):
+<code>Tab</code>/<code>Shift+Tab</code> and <code>1</code> to <code>5</code> switch views, from a field too, <code>/</code> goes to
+the line, and a card's letters never act with Ctrl, Alt or Super held or
+again on a key's repeat. It shows the card's state, what it frees and
+waits on (each a button to that card), the note and the visits.</p>
+<p>The Board view has two faces, swapped with <code>p</code> or the switch at its top
+right. It opens on <strong>Projects</strong>: the roster in one centered column, headed
+by a color legend (<code>doing</code>, <code>ready</code>, <code>decision</code>, <code>hands</code>, <code>held</code>) and
+two sentences (&quot;13 projects have work an agent can take. 5 need your
+hands.&quot;) and grouped under each verdict. A project is one row: its name,
+its open cards as a bar on the roster's shared scale with the line
+<code>plan::counts</code> writes under it (&quot;6 ready · frees 9 · +1 decision&quot;), the
+card the verdict is about (a click on the row opens it), and Send or Take
+when there is something to do. Waiting projects come last, dimmed.
+<strong>Lanes</strong> is the kanban: the five lanes below. With no card open <code>g</code>
+copies the go line of the first project to send.</p>
+<p>On <strong>Lines</strong>, chains with four or more columns span the full width above
+the two-column grid so stops never crowd, and hovering a stop shows its
+details in a tooltip.</p>
+<p>The note is laid out by <code>note.rs</code>, which reads headings, paragraphs,
+bullets, <code>- [ ]</code> checkboxes, fenced code, inline code and bold. It is not a
+Markdown implementation and does not try to be.</p>
+<h3 id="one-board-wherever-it-lives">One board, wherever it lives</h3>
+<p>The board on the real list is a single window. <code>waybill-board</code> first takes
+the lock beside <code>$XDG_RUNTIME_DIR/waybill/board.sock</code> (bar-anchor's
+<code>control</code>): if a board already holds it, the new process sends
+<code>{&quot;present&quot;: {&quot;card&quot;: &lt;uuid or null&gt;}}</code> there and exits. The running board
+opens that card, presents itself and asks the compositor to focus it
+(<code>hyprctl dispatch</code> with a Lua dispatcher, falling back to <code>focuswindow</code>,
+or <code>swaymsg</code>), because a Wayland window cannot bring itself forward from
+another workspace. Without a compositor it knows how to ask, it only
+presents itself.</p>
+<p>This is what lets a board live permanently on one workspace: the drawer
+and the bar do not need to know where it is, and never open a second one.
+Where it lives and whether it starts at login belong to the compositor's
+config (an autostart line and a window rule on the app id
+<code>io.github.nathanielinman.Waybill</code>); Waybill has no default for either.
+<code>--fullscreen</code>, or <code>board.fullscreen = true</code>, opens it fullscreen;
+<code>--windowed</code> overrides the config.</p>
+<p><code>--demo</code>, <code>--snapshot</code>, <code>--shot</code> and <code>--drawer</code> are always their own
+processes and do not hand off.</p>
+<h3 id="drawing">Drawing</h3>
+<p>Everything that is drawn rather than laid out lives in <code>charts.rs</code> as a
+<code>Canvas</code>: a drawing area that owns its data, grows in when its view comes on
+screen (700 ms, ease-out) and knows where the pointer is, so each chart
+draws its own hover state and tooltip. Charts obey GTK's &quot;enable
+animations&quot; setting.</p>
+<p>Chart text uses cairo's own text calls with the palette's font, so the
+charts carry the same face as the widgets around them.</p>
+<h3 id="theme">Theme</h3>
+<p>The board and the drawer wear the look every drawer in the suite shares,
+bar-anchor's <code>look</code>: its palette as <code>@ba_*</code> tokens and a base stylesheet for
+the window, panels, tabs, tooltips, entries and scrollbars. Waybill's
+<code>style.css</code> styles only its own widgets, in those tokens. <code>Palette</code> in
+<code>waybill-core</code> is the same palette (<code>bar_anchor::palette</code>) for the charts,
+which cannot read CSS, and for the phone; the drop reasons' hues (<code>blue</code>,
+<code>orange</code>, <code>teal</code>) are Waybill's own and reach the stylesheet as <code>@wb_*</code>
+tokens. It no longer follows waybar's colors or font: the font is
+<code>theme.font</code>, or the shared monospace. <code>~/.config/bar-anchor/style.css</code>
+(every drawer) and then <code>~/.config/waybill/style.css</code> are layered on top at
+user priority; they restyle widgets but not charts, and an edit to either
+applies live.</p>
+<p>Color has fixed meanings: the accent is agents' work, amber is the user's,
+green is started or finished, violet is a decision, red is high priority or
+a failure. A project's color is separate: a stable pick from six hues,
+shared by a dotted family (<code>plos.db</code> and <code>plos.origins</code>).</p>
+<p>The board watches its config and takes a new <code>theme.font</code> when it changes.
+It also watches <code>~/.config/bar-anchor/config.toml</code> and applies the active
+suite scale (<code>default</code>, <code>comfort</code>, or <code>large</code>) live to both CSS
+(<code>scale-comfort</code> / <code>scale-large</code> classes) and Cairo chart dimensions and
+labels.</p>
+<h2 id="config">Config</h2>
+<p><code>~/.config/waybill/config.toml</code>. Unknown keys are an error; a file that does
+not parse is ignored with a message and the defaults are used.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>task.command</code></td>
+<td><code>&quot;task&quot;</code></td>
+<td>The Taskwarrior command, with any arguments.</td>
+</tr>
+<tr>
+<td><code>notes.dir</code></td>
+<td><code>&quot;&quot;</code></td>
+<td>Notes folder; empty means <code>notes/</code> under <code>data.location</code>.</td>
+</tr>
+<tr>
+<td><code>tags.hands</code></td>
+<td><code>[&quot;me&quot;]</code></td>
+<td>Tags that mean the task needs the user.</td>
+</tr>
+<tr>
+<td><code>tags.decision</code></td>
+<td><code>&quot;decision&quot;</code></td>
+<td>The tag for a task blocked on a choice.</td>
+</tr>
+<tr>
+<td><code>tags.alarm</code></td>
+<td><code>&quot;alarm&quot;</code></td>
+<td>The tag for something broken to look at first: the lamp turns red while one is open.</td>
+</tr>
+<tr>
+<td><code>tags.heads_up</code></td>
+<td><code>&quot;headsup&quot;</code></td>
+<td>The tag on a task whose note holds a fork its agent settled itself, waiting to be looked over.</td>
+</tr>
+<tr>
+<td><code>lint.title</code></td>
+<td><code>50</code></td>
+<td>The longest a card title may be.</td>
+</tr>
+<tr>
+<td><code>lint.tags</code></td>
+<td><code>[&quot;research&quot;, &quot;bug&quot;, &quot;verify&quot;]</code></td>
+<td>Tags allowed besides the hands and decision tags.</td>
+</tr>
+<tr>
+<td><code>lint.projects</code></td>
+<td><code>[]</code></td>
+<td>Known projects; empty allows any.</td>
+</tr>
+<tr>
+<td><code>bar.format</code></td>
+<td><code>&quot;● {holding}&quot;</code></td>
+<td>The bar module's text when something waits on the user. Fields: <code>{lamp}</code> <code>{holding}</code> <code>{you}</code> <code>{ready}</code> <code>{doing}</code> <code>{done}</code> <code>{dropped}</code> <code>{alarms}</code> <code>{send}</code> (projects with ready work and nobody on it).</td>
+</tr>
+<tr>
+<td><code>bar.format_calm</code></td>
+<td><code>&quot;●&quot;</code></td>
+<td>The same, when nothing does.</td>
+</tr>
+<tr>
+<td><code>bar.format_alarm</code></td>
+<td><code>&quot;● {alarms}&quot;</code></td>
+<td>The same, while an alarm is open.</td>
+</tr>
+<tr>
+<td><code>board.fullscreen</code></td>
+<td><code>false</code></td>
+<td>Open the window fullscreen.</td>
+</tr>
+<tr>
+<td><code>theme.font</code></td>
+<td>the drawers' monospace</td>
+<td>Font family for the window, the drawer and the charts.</td>
+</tr>
+<tr>
+<td><code>serve.listen</code></td>
+<td><code>&quot;0.0.0.0:8446&quot;</code></td>
+<td>Where <code>waybill serve</code> listens.</td>
+</tr>
+<tr>
+<td><code>serve.url</code></td>
+<td><code>&quot;&quot;</code></td>
+<td>The address the phone uses; empty means this machine's LAN address and the port.</td>
+</tr>
+<tr>
+<td><code>serve.cert</code>, <code>serve.key</code></td>
+<td><code>&quot;&quot;</code></td>
+<td>A PEM certificate and key: with them the server speaks HTTPS.</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>WAYBILL_CONFIG_DIR</code> moves the config folder and <code>WAYBILL_RUNTIME_DIR</code> the
+claims and the drawer's socket.
+The config folder is <code>$XDG_CONFIG_HOME/waybill</code> (<code>~/.config/waybill</code>) on
+Linux and macOS and <code>%APPDATA%\waybill</code> on Windows.</p>
+<h2 id="changing-the-list">Changing the list</h2>
+<p>Every change is a <code>task</code> command, built in <code>act.rs</code>: <code>start</code>, <code>stop</code>, <code>done</code>,
+<code>annotate</code>, <code>modify</code>, <code>add</code>, and for a drop <code>modify resolution:&lt;why&gt; dupof:&lt;uuid&gt;</code> followed by <code>delete</code>. Taskwarrior stays in charge of urgency, hooks
+and its sync format, and <code>task</code> and vit see exactly what Waybill did.</p>
+<p>A change reads the list, decides and writes under the <strong>write lock</strong>
+(<code>act::lock</code>, an exclusive lock on <code>write.lock</code> in the runtime directory), so
+two sessions cannot pick up one task or write over each other's lines. It
+waits up to 30 seconds for the one before it. <code>task</code> itself does not take the
+lock, so a pick-up still tries the next card when one will not start.</p>
+<p>These rules keep a write from touching more than it should:</p>
+<ul>
+<li><strong>A config that did not load writes nothing.</strong> Its defaults name another
+list. Looking still works, with a warning; <code>waybill serve</code> does not start,
+and keeps the config it had when one breaks while it runs.</li>
+<li>A task is named by its <strong>full uuid</strong>, checked for shape before the command
+runs. A number or a filter in that position could match many tasks.</li>
+<li><strong>A closed card stays closed.</strong> Start, stop, park, priority, hands and a
+ruling act on an open card as it stands now, not as the screen last showed
+it, and <code>start</code> filters on the open statuses because Taskwarrior would
+reopen a finished one. A ruling also needs a decision still waiting.</li>
+<li>Text (a visit, a title) goes after <code>--</code>, so nothing in it is read as an
+attribute, as one line with control characters taken out. Taskwarrior
+decodes backslashes, <code>U+</code> codes and outer quotes there, each only
+sometimes, so such text goes in with stand-ins and is then set word for
+word through <code>task import</code>.</li>
+<li>Each attribute change is one checked argument: a priority is <code>H</code>, <code>M</code>, <code>L</code>
+or empty, a tag is letters, digits and underscores and starts with a
+letter, a project or marker is one word that is not the name of one of
+Taskwarrior's fields (<code>project:status</code> would file it under &quot;pending&quot;), and
+a date to park until is later than now.</li>
+<li>A field the taskrc does not define is refused (<code>ref</code>, <code>resolution</code>,
+<code>dupof</code>): Taskwarrior would write it over the title.</li>
+</ul>
+<p>The command line takes the first 8 characters of a uuid and resolves them
+against the snapshot; an ambiguous or unknown prefix is an error.</p>
+<p>What the user writes on the board is signed with their name (&quot;Nate: ...&quot;),
+which is how agents already record what the user told them, so both read the
+same in the log.</p>
+<h2 id="claims">Claims</h2>
+<p><code>waybill next</code> and <code>waybill start</code> leave a <strong>claim</strong>: a JSON file in
+<code>$XDG_RUNTIME_DIR/waybill/claims/&lt;uuid&gt;.json</code> naming who holds the task.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pid</code>, <code>born</code></td>
+<td>The session's process and its start time, so a reused pid is not mistaken for it. Linux reads <code>/proc/&lt;pid&gt;/stat</code>, macOS <code>proc_pidinfo</code>, Windows a Toolhelp snapshot and the process times (<code>process.rs</code>).</td>
+</tr>
+<tr>
+<td><code>who</code></td>
+<td>&quot;claude in waybill (main)&quot;: the command, the folder and the branch.</td>
+</tr>
+<tr>
+<td><code>session</code></td>
+<td><code>WAYBILL_SESSION</code>, else <code>T3CODE_THREAD_ID</code>, else <code>CLAUDE_SESSION_ID</code>.</td>
+</tr>
+<tr>
+<td><code>since</code>, <code>touched</code></td>
+<td>When it was taken and last used.</td>
+</tr>
+<tr>
+<td><code>ns</code></td>
+<td>The pid namespace <code>pid</code> counts in (Linux).</td>
+</tr>
+<tr>
+<td><code>person</code></td>
+<td>The user started it themselves, at a screen.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The session's process is the nearest agent above the <code>waybill</code> command
+(<code>claude</code>, <code>codex</code> and the like), else the nearest ancestor that is not a
+shell or a wrapper (<code>bash</code>, <code>env</code>, <code>timeout</code>, <code>bwrap</code>, <code>lowprio</code> and the
+like; on Windows also <code>cmd</code>, <code>powershell</code>, <code>pwsh</code> and <code>conhost</code>). The
+branch is read from <code>.git/HEAD</code>, following a worktree's <code>.git</code> file.</p>
+<p>On Windows the claims live in <code>%LOCALAPPDATA%\waybill\run\claims</code>, which a
+reboot does not empty; a claim there is judged by its process, which a
+reboot ends anyway, and the boot time comes from the uptime.</p>
+<p>A started card is one of three things:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>State</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Held</strong></td>
+<td>Its claim's process is alive (same pid, same start time), or the user started it at a screen, which holds until they stop it. A claim whose process cannot be looked up (none was found, or it is in another pid namespace) is alive for 12 hours after its last touch.</td>
+</tr>
+<tr>
+<td><strong>Unclaimed</strong></td>
+<td>It has no claim and was started since the machine booted: started by hand, or by a session that does not use Waybill.</td>
+</tr>
+<tr>
+<td><strong>Stale</strong></td>
+<td>Its claim is dead, or it has no claim and was started before the boot.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A claim taken before the card's current start was for an earlier one and
+says nothing about it.</p>
+<p>The runtime directory is emptied by a reboot, so no claim outlives the
+machine's session, and nothing that started before the boot can still be
+running. <code>waybill visit</code> touches the claim; <code>done</code> and <code>stop</code> remove it.</p>
+<h2 id="the-agent-protocol">The agent protocol</h2>
+<p><code>agent.rs</code> holds the protocol as functions; the command line prints what
+they return.</p>
+<p><strong><code>next</code></strong>, in order:</p>
+<ol>
+<li>Every stale start that is not the user's is stopped and annotated
+(&quot;stopped: the session that started it is gone (...); check its repo for
+leftover work before resuming&quot;), and its claim removed. They come back as
+<code>cleared</code>. The user's own starts are never stopped for them.</li>
+<li>Started tasks with no visit and no start in the last 12 hours come back
+as <code>long_running</code>, untouched: a long session can still own one.</li>
+<li>The pick is the first card of the Ready lane (highest urgency) that
+starts, within <code>--project</code> when given. A family name matches every project under it
+(<code>plos</code> matches <code>plos.db</code>).</li>
+<li>Heads-ups that waited <code>SETTLE_DAYS</code> (3) with nobody looking are
+settled as kept: each gets &quot;Settled <date>: nobody overturned it.&quot; in
+the note and a visit, its card loses the tag once nothing waits, and
+they come back as <code>settled</code>.</li>
+<li>It is started and claimed, and returned as a <strong>brief</strong>: uuid, title,
+project, priority, tags, marker, the note's path and whether it exists,
+the visits, what it frees and waits on, who holds it, and the asking
+rule.</li>
+</ol>
+<p>A task that was just cleared is not picked in the same call: somebody should
+look at its repo first.</p>
+<p><code>--peek</code> does all of that without changing anything.</p>
+<p><strong><code>start</code></strong> claims a named task. One a live session holds is refused unless
+<code>--take</code> is given, which logs &quot;taken over by another session&quot;.
+<strong><code>visit</code></strong> annotates and touches the claim. <strong><code>done</code></strong> logs an optional
+closing line, finishes the task, drops the claim and returns the tasks that
+waited only on it. <strong><code>stop</code></strong> logs why, stops it and drops the claim.</p>
+<p><strong><code>drop</code></strong> closes a task without doing it: <code>waybill drop ID --wont</code>,
+<code>--invalid</code> or <code>--dup-of ID</code>, with an optional closing line. It checks the
+taskrc's fields first, then logs the line, records the reason and deletes
+the task, and drops the claim. Each task that waited only on it is freed and
+gets a visit naming what was dropped and why, so nobody builds on a plan
+that changed. It finds the task anywhere in the list, closed long ago
+included: a task closed as done becomes a drop and keeps the time it closed,
+and a drop can change reason. Agents close work that was not done this way,
+never with <code>done</code>.</p>
+<h3 id="decisions">Decisions</h3>
+<p><code>waybill ask</code> files a decision for the user: a task with the first hands tag
+and the decision tag, and a note whose <code>## Options</code> section lists the
+choices. Given an existing task instead of a title, it tags that task and
+appends the options to its note, under the question when one follows <code>--</code>. A
+started task is put back first, so that it reaches the user. A second ask on
+a task starts over: the last <code>## Options</code> section is the question.</p>
+<p>Almost every time, the user takes the option the asking agent would have
+taken, so an ask carries that <strong>pick</strong>: <code>--pick O</code> (with <code>--why TEXT</code>) puts
+O first in the list, marked <code>(pick)</code>, with a <code>Why:</code> line under the list.
+A choice that really needs the user's judgment says so instead with <code>--open --why TEXT</code>, written as an <code>Open:</code> line. An ask with neither is refused.</p>
+<pre><code class="language-markdown">## Options
+
+- Keep 4 s (pick)
+- Lower it to 2 s
+
+Why: every class was balanced against 4 s.
+</code></pre>
+<p>A ruling on a decision with a pick says how it went, so the Pulse can
+count how often the picks are taken: &quot;Nate: Keep 4 s (the pick)&quot;, or
+&quot;Nate: Lower it to 2 s (not the pick: Keep 4 s)&quot;. The Desk shows &quot;35 of 39
+rulings took the agent's pick&quot;. A project is <strong>trusted</strong> once at least 20
+rulings over six weeks took the pick 90% of the time or more; its go line
+then tells the session to go ahead on its own pick unless a fork is costly
+to undo.</p>
+<h4 id="heads-ups">Heads-ups</h4>
+<p>Most forks are cheap to undo and the user would take the pick anyway, so
+the agent need not wait. <code>waybill ask ID --proceed --pick O --why TEXT --option ... -- QUESTION</code> writes the fork into the note of the task the
+agent is working, tags it <code>tags.heads_up</code>, logs &quot;went ahead: QUESTION: O&quot;
+and returns; the agent keeps working on O.</p>
+<pre><code class="language-markdown">## Went ahead 2026-11-29: Pick the rounding rule
+
+- Round half to even (pick)
+- Give the odd cent to the largest line
+
+Why: the ledger already rounds that way.
+</code></pre>
+<p>A heads-up blocks nothing and does not light the lamp. Each read fills in
+<code>heads_ups</code> on tagged cards: the ones with no closing line, filed in the
+last <code>SETTLE_DAYS</code>. The Desk lists them under &quot;Picks to look over&quot;, the
+card pane under &quot;Went ahead&quot;, and the roster's line counts them. The user:</p>
+<ul>
+<li><strong>keeps</strong> them (<code>k</code> in the card pane, <code>keep</code> on the <code>/</code> line, <code>waybill keep ID</code>): each gets &quot;Kept <date>.&quot; and a ruling &quot;Nate: kept O for
+QUESTION (the pick)&quot;;</li>
+<li>or <strong>overturns</strong> one (<code>overturn &lt;option&gt;</code>, <code>waybill overturn ID OPTION</code>;
+<code>OPTION :: QUESTION</code> when two forks on the card offer the same option, as
+the buttons always say): it gets &quot;Overturned <date>: OPTION.&quot;, a ruling marked &quot;(not the pick:
+O)&quot;, and a new task &quot;Rework: QUESTION&quot; in the same project, with a note
+saying what to redo. While the card is still open the rework waits on
+it, so it starts once the first pass is done.</li>
+</ul>
+<p>The tag comes off once nothing on the card waits. One nobody looks at for
+three days settles itself at the next <code>waybill next</code>.</p>
+<p><code>note::choices</code> reads the section; each read of the list fills in
+<code>pick</code> (and <code>left_open</code>) on open decision cards from their notes, so the
+roster, the board, the drawer and the phone all know the pick. Every screen
+shows it first and set apart, the card pane binds it to Enter and shows the
+why, and a Take picks tile on the roster rules every decision of that
+project with its pick in one click.</p>
+<p>A ruling (<code>waybill rule</code>, an option button, or <code>o</code> in the card pane):</p>
+<ol>
+<li>logs a visit &quot;Nate: <choice>&quot;;</li>
+<li>appends <code>## Decided &lt;date&gt;</code> with the choice to the note;</li>
+<li>removes the decision and hands tags, so the task returns to the Ready
+lane for an agent to act on.</li>
+</ol>
+<h3 id="edit">Edit</h3>
+<p><code>waybill edit ID [--priority P] [--tag T]... [--untag T]... [--project P] [--title TEXT] [--ref R]</code> changes an open task through <code>act::modify</code>. Each
+change is judged on its own field (<code>lint::change</code>), so a card that already
+breaks a rule elsewhere can still be edited; <code>--force</code> skips the check. It
+logs a visit, &quot;edited: priority H, +bug&quot;, and touches the claim. A title goes
+to Taskwarrior after <code>--</code>, so words like <code>+bug</code> or <code>project:x</code> in it stay
+words.</p>
+<h3 id="note">Note</h3>
+<p><code>waybill note ID</code> prints the note's path without creating it (<code>--json</code> adds
+the text). <code>--set TEXT</code> or <code>--set-file F</code> replaces the note and <code>--append TEXT</code> adds a section to its end. A note that does not open with a heading
+gets the card title as one, as <code>add</code> does. <code>--set</code> refuses to drop what
+still waits on the user: an open heads-up, or an open decision's options.
+Writing touches the claim but logs
+no visit: the note is the state, visits are the history.</p>
+<h3 id="find">Find</h3>
+<p><code>waybill find [--project P] [--all] WORDS...</code> searches before adding. Every
+word must appear, case aside, in the title, the ref, the project, a visit or
+the note; the result names where they turned up. Open tasks come first by
+urgency, then with <code>--all</code> closed ones, finished and dropped, latest first,
+each with its outcome. One export feeds the search and the lane each hit reports.</p>
+<h3 id="lint">Lint</h3>
+<p><code>waybill lint</code> checks every open task: <code>title-long</code> (over <code>lint.title</code>
+characters), <code>title-period</code>, <code>tag-unknown</code> (not a hands tag, the decision
+tag or one of <code>lint.tags</code>), <code>no-project</code>, <code>project-unknown</code> (when
+<code>lint.projects</code> is set; a dotted project passes if its family is listed) and
+<code>no-priority</code> (the hands, decision, alarm and heads-up tags are always
+allowed). It flags <code>ask-no-pick</code> on an open decision whose note
+neither marks a pick nor says <code>Open:</code> why. It also reads the closing line of every task closed as done in
+the last 14 days and flags <code>done-as-drop</code> when it reads like a drop
+(&quot;superseded&quot;, &quot;won't do&quot;, &quot;already fixed&quot;, &quot;duplicate of&quot; and the like),
+naming the <code>waybill drop</code> that fixes it. <code>waybill add</code> and <code>waybill ask</code> hold a new task to the same
+rules (<code>lint::new_task</code>) and refuse it unless <code>--force</code> is given. The board's
+own add form does not: the person typing there decides.</p>
+<h2 id="acting-from-the-board">Acting from the board</h2>
+<p>The card pane has a button for every action, each with its key printed on
+it; the keys work while the pane is open and nothing is being typed.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>s</code></td>
+<td>Start (claimed as &quot;Nate, at the board&quot;) or stop</td>
+</tr>
+<tr>
+<td><code>d</code></td>
+<td>Finish, after an optional closing line</td>
+</tr>
+<tr>
+<td><code>x</code></td>
+<td>Drop: opens the three reasons, then asks for a closing line. <code>w</code> won't do, <code>i</code> invalid, <code>u</code> duplicate of (the other card's id, then why). While the reasons are open their keys win, so <code>w</code> is &quot;won't do&quot; there and not Park</td>
+</tr>
+<tr>
+<td><code>v</code></td>
+<td>Log a visit</td>
+</tr>
+<tr>
+<td><code>w</code></td>
+<td>Park until a date, or unpark</td>
+</tr>
+<tr>
+<td><code>h</code> <code>m</code> <code>l</code></td>
+<td>Priority</td>
+</tr>
+<tr>
+<td><code>t</code></td>
+<td>Add the hands tag, or drop it. Handing over an open decision hands over the choice: the decision tag goes too, with a visit that says so</td>
+</tr>
+<tr>
+<td><code>e</code></td>
+<td>Edit the note in place</td>
+</tr>
+<tr>
+<td><code>y</code></td>
+<td>Copy the short uuid</td>
+</tr>
+<tr>
+<td>Enter</td>
+<td>On a decision with a pick: take the pick. On a button: press it</td>
+</tr>
+<tr>
+<td><code>k</code></td>
+<td>On a card with heads-ups: keep its agent's picks</td>
+</tr>
+<tr>
+<td><code>a</code> <code>b</code> <code>c</code>, <code>o</code></td>
+<td>On a decision: rule with that option, or in your own words</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>n</code> opens the pane as a new-task form. A lane is a drop target:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Drop on</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Doing</td>
+<td>Start</td>
+</tr>
+<tr>
+<td>Done today</td>
+<td>Finish</td>
+</tr>
+<tr>
+<td>Needs you</td>
+<td>Take it</td>
+</tr>
+<tr>
+<td>Ready</td>
+<td>Stop a started card, unpark a parked one, hand off one of yours</td>
+</tr>
+<tr>
+<td>Held</td>
+<td>Refused: a task is held by what it waits on</td>
+</tr>
+</tbody>
+</table></div>
+<p>A finished card in the pane still offers Drop, for a close that turns out
+not to have been work; a dropped card offers nothing and shows a stamp with
+its reason, its closing line and, for a duplicate, the card that covers it.
+The Log has a row of filters to read one outcome at a time.</p>
+<p>The <code>/</code> line at the bottom finds cards as you type (every word must match
+the title, project, a tag or the start of the uuid) and, with a card open,
+reads a few plain words as actions: <code>start</code>, <code>stop</code>, <code>done [line]</code>,
+<code>visit &lt;line&gt;</code>, <code>rule &lt;line&gt;</code>, <code>high</code>, <code>medium</code>, <code>low</code>, <code>mine</code>,
+<code>hand to agent</code>, <code>park</code>, <code>unpark</code>, <code>wait until &lt;date&gt;</code>, and the drops:
+<code>won't do [line]</code>, <code>invalid [line]</code>, <code>duplicate of &lt;id&gt; [line]</code> (each may
+start with <code>drop</code>). A view's name goes
+to it and <code>new &lt;title&gt;</code> opens the form.</p>
+<p>The buttons, the words and the drops all live in <code>say.rs</code> in the core:
+<code>offers</code> lists the buttons a card shows (label, key, the words they send),
+<code>parse</code> reads the words and <code>perform</code> runs the action. Every screen that
+acts on the list calls these, so a new button or word is added once.</p>
+<p>Actions run on a worker thread and come back as one line in the footer; the
+list is reread at once. While the user is typing in the pane, or Drop's
+reasons are open, a reread does not rebuild it. What was typed (a prompt, the
+note, a new task) stays until the action it was sent with has gone through,
+and any other action leaves it alone. A note saved over one that changed
+meanwhile keeps what was added to its end and refuses anything else. The
+demo list and a saved snapshot are read-only.</p>
+<h2 id="the-bar-and-the-drawer">The bar and the drawer</h2>
+<p><code>waybill bar</code> is the waybar module. It stays running: it reads the
+list, prints one JSON line (<code>text</code>, <code>tooltip</code>, <code>class</code>), then checks the
+modification times of the database files and the claims every 2 seconds and
+reads again when they change, or after a minute, leaving out the files that
+reading touches. It
+prints only when the line changes and exits when waybar is gone.</p>
+<p>The lamp follows one rule, shared with the window's header (<code>lamp.rs</code>):
+<code>error</code> when the list cannot be read; <code>alarm</code> while any open task carries the
+alarm tag, with the alarms' titles in the tooltip; <code>needs-you</code> when a task of
+the user's frees anything or a decision is open; <code>calm</code> otherwise.</p>
+<p>An alarm is for something that broke and should be looked at before
+anything else, such as a nightly job that failed. Whatever files it (a
+script, a hook) adds the tag and closes the task when the thing works
+again; Waybill only shows it. It is not a hands tag: an agent may pick an
+alarm up, find the cause and refile it under the right project.</p>
+<p>The tooltip ends with the projects an agent can be sent to (&quot;Send Claude:
+atlas, android, homelab&quot;), the first three and a count when there are more
+than four.</p>
+<p><code>waybill toggle</code> asks the compositor where the pointer is (<code>bar-anchor</code>, a
+copy of Tablet's) and sends <code>{&quot;toggle&quot;: &lt;anchor&gt;}</code> to
+<code>$XDG_RUNTIME_DIR/waybill/drawer.sock</code>. If nothing answers it starts
+<code>waybill-board --drawer</code> and tries again for 4 seconds. The drawer holds the
+lock beside that socket (bar-anchor's <code>control</code>), so a second
+<code>waybill-board --drawer</code> finds it held and exits. A SIGTERM or SIGINT gives
+the compositor its mouse binds back before the drawer exits.</p>
+<p>The drawer is a layer-shell overlay (namespace <code>waybill</code>) holding one panel,
+placed at the anchor and opened out of the icon by bar-anchor's
+<code>drawer::Drawer</code>, which every drawer in the suite shares (along with its
+<code>scale</code>, <code>auto_width</code>, <code>scrim</code>, and <code>panel_alpha</code> settings). Its header carries the roster's tally (&quot;3 to send · 1
+running&quot;), with the projects to send in its tooltip, and an <code>Open board</code> button (<code>b</code>). Open alarms come first, under a red &quot;Something broke.&quot; in the
+headline, then decisions with their rationale (<code>Why the pick:</code> or <code>Left to you:</code>) and up to three option buttons (stacked when labels are long or there are three), then the
+user's tasks by what they free, each with a recessed mark badge and a one-line <code>then:</code> summary of what it unblocks. The shared footer shows key hints (<code>b</code> open board, <code>Esc</code> close) and action toasts. A click on a row opens the
+board on that card (<code>waybill-board --card &lt;uuid&gt;</code>). Esc closes it and <code>b</code> opens the board.
+Under a compositor without layer-shell it opens as a plain window.</p>
+<p>A click anywhere outside the panel, on any monitor, closes the drawer and
+still lands where it was aimed (<code>bar_anchor::outside</code>). The surface takes the
+pointer on the panel only; while the drawer is open Hyprland binds the mouse
+buttons to a non-consuming event, which reports presses elsewhere, and closing
+gives up the keyboard and the pointer before the close animation. A press on
+the bar icon closes the drawer, and the toggle the bar then sends for that
+press is dropped. Without Hyprland's Lua config (0.55), or with a touch
+screen, the surface takes the pointer everywhere: a click on its own monitor
+closes it and is spent.</p>
+<h2 id="the-phone">The phone</h2>
+<p>The phone app is a second screen for the same model. It never reads
+Taskwarrior and decides nothing: <code>waybill serve</code> sends it what the board
+would draw, and it sends back the words the board's <code>/</code> line reads.</p>
+<pre><code class="language-mermaid">flowchart LR
+  C[&quot;waybill-core&lt;br/&gt;model, plan, say, theme&quot;] --&gt; W[&quot;wire.rs&lt;br/&gt;Screen, Glance, Page&quot;]
+  W --&gt; S[&quot;waybill serve&quot;]
+  S -- &quot;JSON over HTTP(S)&quot; --&gt; P[&quot;Android app&quot;]
+  P -- &quot;words: rule Keep 4 s&quot; --&gt; S
+  S -- &quot;say::perform&quot; --&gt; T[&quot;task commands&quot;]
+</code></pre>
+<p>Three things moved into the core so every screen shares them:</p>
+<ul>
+<li><strong><code>say.rs</code></strong>: the actions, <code>offers</code> (the buttons a card shows, each with
+its label, its key on the board and the words it sends), <code>parse</code> (the
+<code>/</code> line), <code>dropped</code> (what a drop on a lane means) and <code>perform</code>.</li>
+<li><strong><code>plan.rs</code></strong>: where each view puts its cards: the lanes in board order,
+the Desk's three sections, what fits in the drawer, the headline, the
+roster's order and each row's line.</li>
+<li><strong><code>theme.rs</code></strong>: the palette, the drawers' shared one, each
+project's color and each outcome's.</li>
+</ul>
+<p><code>wire.rs</code> builds what goes over the wire from those:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Payload</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Screen</code></td>
+<td>The snapshot, the lamp, the headline, the columns, the Desk, the drawer, the views, every open decision's options, the palette, each project's color, each outcome's name, mark and color, and the roster: each project's verdict, counts, chip name, line and, for Send, its go line. The phone shows the roster at the top of the Desk.</td>
+</tr>
+<tr>
+<td><code>Glance</code></td>
+<td>Every alarm and open decision in full (a missing one means it is settled), the drawer's other cards, the lamp, the lane counts, the week's finished and dropped and two weeks of finished tasks: what the widget, the tile and notifications need.</td>
+</tr>
+<tr>
+<td><code>Page</code></td>
+<td>One card's note, laid out by <code>note.rs</code> into blocks of spans, and the buttons it offers (Drop with its three reasons as <code>choices</code>).</td>
+</tr>
+</tbody>
+</table></div>
+<p>Every field the outcomes added is optional on the phone's side, so an older
+phone reads a newer server; the <code>wire</code> number did not move.</p>
+<p>A <code>wire</code> number in each payload goes up when a change would break an
+older phone.</p>
+<h3 id="waybill-serve"><code>waybill serve</code></h3>
+<p>A small HTTP/1.1 server in the <code>waybill</code> binary, one thread per request.
+Every request carries <code>Authorization: Bearer &lt;token&gt;</code>; the token is made on
+first use and kept in <code>phone.token</code> beside the config (mode 0600), and read
+from there for each request, so a new one counts at once. A request's head is
+at most 16 KiB, it has 20 seconds to arrive, and 48 are served at a time.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /v1/hello</code></td>
+<td>The wire version, the list's version, who the user is, whether it is the read-only demo.</td>
+</tr>
+<tr>
+<td><code>GET /v1/screen?after=N</code></td>
+<td>The <code>Screen</code>. With <code>after</code>, it waits up to 25 seconds for a version other than <code>N</code>, so an open app follows the list without polling.</td>
+</tr>
+<tr>
+<td><code>GET /v1/glance</code></td>
+<td>The <code>Glance</code>.</td>
+</tr>
+<tr>
+<td><code>GET /v1/card/&lt;uuid&gt;</code></td>
+<td>The card's <code>Page</code>.</td>
+</tr>
+<tr>
+<td><code>POST /v1/say</code></td>
+<td><code>{&quot;text&quot;, &quot;card&quot;, &quot;id&quot;}</code>: the words go through <code>say::parse</code>; an action runs through <code>say::perform</code> and the answer says what happened. A view's name answers with the view. The optional <code>id</code> names the request: one that went through is answered the same when it is sent again, and not done twice.</td>
+</tr>
+<tr>
+<td><code>POST /v1/add</code></td>
+<td><code>{&quot;title&quot;, &quot;project&quot;, &quot;priority&quot;, &quot;mine&quot;, &quot;note&quot;, &quot;id&quot;}</code>: a new task.</td>
+</tr>
+</tbody>
+</table></div>
+<p>It rereads the list the way the bar module does: when a file under
+<code>data.location</code>, the notes folder or the claims changes (checked every 2
+seconds), after each write it runs, and every minute. A reread that finds
+nothing new keeps the version, so a waiting phone is not woken for
+nothing; the phone moves the desk's time on by itself between readings. The
+version starts from the clock, so a number from before a restart is never
+this run's.</p>
+<p>With <code>serve.cert</code> and <code>serve.key</code> it speaks HTTPS (rustls). Without them
+it is plain HTTP, which anyone on the network can read; <code>waybill pair</code> says
+so. <code>--demo</code> serves the made-up list read-only, for screenshots.</p>
+<p><code>waybill pair</code> prints <code>waybill://pair?url=&lt;url&gt;&amp;token=&lt;token&gt;</code> and, when
+<code>qrencode</code> is installed, a QR code of it. The phone's camera opens the
+link in the app, which says which desk it is for and pairs on a yes: any
+page or app can open such a link. <code>--new</code> makes a new token, which unpairs
+the old phone.</p>
+<h2 id="command-line">Command line</h2>
+<p><code>waybill --help</code> lists every command. Those that work a task or look at the
+list take <code>--json</code>; <code>snapshot</code>, <code>lanes</code>, <code>glance</code>, <code>go</code>, <code>bar</code> and <code>serve</code>
+also take <code>--demo</code>. Each command lists what it takes (<code>COMMANDS</code> in
+<code>main.rs</code>) and refuses any other flag before it touches the list; <code>--help</code>
+anywhere only prints the help. A value may be written <code>--project=P</code>, and text
+that starts with <code>--</code> goes after a bare <code>--</code>. A failed command prints one
+line to stderr and exits 1.</p>
+<p><code>waybill glance</code> prints the roster: the tally, then a line per project with
+its verdict, what it counts and the card the verdict is about.
+<code>waybill keep ID</code> and <code>waybill overturn ID OPTION</code> record what the user
+said about a heads-up, the way <code>waybill rule</code> records a ruling.
+<code>waybill go PROJECT</code> prints the go line, for a launcher or a shell alias
+(<code>claude &quot;$(waybill go waybill)&quot;</code>).</p>
+<p><code>waybill doctor</code> checks the setup, one <code>ok</code>, <code>fail</code> or <code>info</code> line each:
+the config, <code>task _version</code> (3 or newer), <code>data.location</code>, an export, the
+<code>ref</code> UDA, the drop fields (<code>resolution</code>, <code>dupof</code>), the notes folder, the waybar config and the <code>waybill bar</code> process
+under waybar, the compositor, <code>waybill-board</code> beside <code>waybill</code>, GTK 4 and
+gtk4-layer-shell, the launcher entry (and that a launcher, running with
+the systemd user manager's <code>PATH</code>, can find what its <code>Exec</code> names), and the phone (paired or not, and
+whether the HTTPS certificate loads). It only reads, and exits 1 when a
+check fails.</p>
+<p><code>waybill-board</code> takes <code>--demo</code>, <code>--card &lt;uuid&gt;</code>, <code>--fullscreen</code>, <code>--windowed</code>
+and <code>--drawer</code>, and for
+screenshots <code>--snapshot &lt;file&gt;</code>, <code>--shot &lt;png&gt;</code>, <code>--tab &lt;view&gt;</code>,
+<code>--open &lt;title text&gt;</code>, <code>--do &lt;words&gt;</code> (type on the <code>/</code> line and press Enter),
+<code>--press &lt;keys&gt;</code> (press the open card's keys one by one, as <code>--press xu</code>
+opens Drop's reasons and the duplicate's prompt) and <code>--size &lt;w&gt;x&lt;h&gt;</code>. <code>--shot</code> draws every chart fully grown, forces the
+size on the page (a headless display may be smaller than the window) and
+exits after one frame.</p>
+</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#goals">Goals</a></li><li class="l2"><a href="#non-goals">Non-goals</a></li><li class="l2"><a href="#vocabulary">Vocabulary</a></li><li class="l2"><a href="#architecture">Architecture</a></li><li class="l3"><a href="#reading-the-list">Reading the list</a></li><li class="l3"><a href="#staying-current">Staying current</a></li><li class="l2"><a href="#the-model">The model</a></li><li class="l3"><a href="#lanes">Lanes</a></li><li class="l3"><a href="#outcomes">Outcomes</a></li><li class="l3"><a href="#the-roster">The roster</a></li><li class="l3"><a href="#what-a-card-frees">What a card frees</a></li><li class="l3"><a href="#lines">Lines</a></li><li class="l3"><a href="#the-log">The log</a></li><li class="l3"><a href="#the-pulse">The pulse</a></li><li class="l2"><a href="#the-board">The board</a></li><li class="l3"><a href="#one-board-wherever-it-lives">One board, wherever it lives</a></li><li class="l3"><a href="#drawing">Drawing</a></li><li class="l3"><a href="#theme">Theme</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#changing-the-list">Changing the list</a></li><li class="l2"><a href="#claims">Claims</a></li><li class="l2"><a href="#the-agent-protocol">The agent protocol</a></li><li class="l3"><a href="#decisions">Decisions</a></li><li class="l3"><a href="#edit">Edit</a></li><li class="l3"><a href="#note">Note</a></li><li class="l3"><a href="#find">Find</a></li><li class="l3"><a href="#lint">Lint</a></li><li class="l2"><a href="#acting-from-the-board">Acting from the board</a></li><li class="l2"><a href="#the-bar-and-the-drawer">The bar and the drawer</a></li><li class="l2"><a href="#the-phone">The phone</a></li><li class="l3"><a href="#waybill-serve">waybill serve</a></li><li class="l2"><a href="#command-line">Command line</a></li></ol></aside></main></div>
+<footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
+</body>
+</html>

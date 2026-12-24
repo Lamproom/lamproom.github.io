@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gantry: Lamproom docs</title>
+<meta name="description" content="One native GTK4 bar built for every Lamproom lamp.">
+<link rel="canonical" href="https://lamproom.github.io/gantry/">
+<meta property="og:title" content="Gantry: Lamproom docs">
+<meta property="og:description" content="One native GTK4 bar built for every Lamproom lamp.">
+<meta property="og:image" content="https://lamproom.github.io/social.png">
+<link rel="icon" href="../favicon.ico">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="top"><div class="bar">
+  <a class="brand" href="../"><img src="../marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
+  <a href="../commands/">Commands</a><a href="../config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
+</div></div>
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/" class="on" aria-current="page"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
+  <img src="../marks/gantry.svg" alt="" width="56" height="56">
+  <div><h1 id="gantry">Gantry</h1><p>One native GTK4 bar built for every Lamproom lamp.</p></div>
+  <p class="meta"><span>Version 0.5.1</span><span><code>paru -S lamproom-gantry-bin</code></span><span><a href="https://github.com/Lamproom/gantry">Source on GitHub</a></span></p>
+</header><article><p align="center">
+  <img src="../gantry/assets/docs/assets/hero.svg" alt="A dark Hyprland desktop under a floating 38 px Gantry bar of frosted Nord pills, with Neovide open on ~/Sites/gantry and a kitty terminal showing gantry status with 16 supervised lamp processes. On the left, scrolling-tape workspaces display AppShape icons beside Tannoy's animated 3-bar equalizer, rounded cover art, and continuous progress underline. In the lamps pill, Switchyard switches to pulsing amber with three step bars, Roundhouse's three concentric gauge rings turn red, Waybill counts one open decision, Signal Box's draining grant ring pulses amber, and Logbook's 5-bar VU meter turns red while lighting a matching mic pip on workspace 4. The view pans right to Points' inline volume fader moving to the headset, Coupler's battery gauge turning amber with a warm yellow Kelvin dot for the key lights, the desk chevron expanding Gantry's native quiet drawer to reveal Layover, Daypress, Concourse, and Power, Layover promoting out into the bar in red with 1h, and Timetable's clock and day-strip ribbon turning amber then red beside the Steam and tray icons." width="100%">
+</p>
+<p>Gantry (<code>LR-19</code>) is a native Rust + GTK4 layer-shell bar built for the <a href="https://github.com/Lamproom">Lamproom</a> suite on Wayland (Hyprland, sway, niri). It keeps every existing Waybar JSON <code>bar</code> stream working unchanged while unlocking capabilities a generic bar cannot provide:</p>
+<ul>
+<li><strong>Single-exec supervision:</strong> one child process per lamp shared across every monitor, with PID/RSS/latency tracking and 0 ms downtime hot reloads when unchanged lamps stay running.</li>
+<li><strong>Native quiet-drawer promotion:</strong> replaces <code>lamp.sh</code> + <code>jq</code> wrappers with a Pango-safe <code>gtk::Revealer</code> accordion that slides out smoothly without CSS transform scaling.</li>
+<li><strong>Exact <code>bar-anchor</code> handoff:</strong> writes exact widget bounds through <code>BAR_ANCHOR_JSON</code> and <code>bar-click.json</code> on every click.</li>
+<li><strong>Damped-spring 0 Hz frame clock:</strong> sliding workspace focus pill, FLIP reflow on promotion, urgent vertical nudge kicks, and Fresnel bloom rings driven by GTK4 <code>add_tick_callback</code> (auto-pauses at 0 Hz when idle).</li>
+<li><strong>6 compositor-native workspace modes:</strong> <code>tape</code> (Hyprland scrolling column widths), <code>rail</code> (siding branches with WS 10 playpen), <code>shapes</code> (app-class shape grammar), <code>blueprint</code> (2D scaled window floorplan), <code>heat</code> (activity bars), and <code>text</code>, plus Points mute and Logbook mic pips.</li>
+<li><strong>3 lamp rendering styles:</strong> <code>instruments</code> (Cairo micro-gauges, 3-aspect Fresnel signal, draining grant pies, 5-bar VU, continuous Tannoy progress underline + cached cover art, 4-tank Tender fuel bars, inline Points fader, Coupler battery + Kelvin dot, Timetable day-strip ribbon), <code>waybar</code>, and <code>fresnel</code>.</li>
+<li><strong>Native SNI tray &amp; Steam:</strong> <code>zbus</code> <code>StatusNotifierWatcher</code> (including Electron &gt;= 43.4 combined registration), <code>com.canonical.dbusmenu</code> GTK4 popover menus, <code>xdg_activation_v1</code> + <code>focus_map</code> fallback (<code>slack = 2</code>, <code>discord = 3</code>), and built-in Steam Friends toggle and menu.</li>
+<li><strong>Live hover-peeks, <code>gantry edit</code> &amp; Day 2 push bus:</strong> structured non-focus-stealing popovers with keybind chips, live layout/theme/style inspector, and <code>$XDG_RUNTIME_DIR/gantry/lamps.sock</code> for zero-child daemon pushes.</li>
+</ul>
+<h2 id="install">Install</h2>
+<p>On Arch Linux via <a href="https://github.com/Lamproom/pkgbuilds#install">Lamproom/pkgbuilds</a>:</p>
+<pre><code class="language-sh">paru -Sy --pkgbuilds &amp;&amp; paru -S lamproom-gantry-bin
+gantry init --write
+systemctl --user enable --now gantry.service
+</code></pre>
+<h2 id="cli">CLI</h2>
+<pre><code class="language-sh">gantry run                    # start gantry-bar
+gantry init --dry-run         # auto-discover installed Lamproom apps
+gantry doctor                 # check compositor, GTK4, config and apps
+gantry status [--json]        # live PID, RSS and latency per lamp
+gantry reload                 # hot-reload gantry.toml (0 ms downtime)
+gantry theme &lt;name&gt;           # nord | gruvbox | catppuccin | paper | daypress
+gantry ws-style &lt;mode&gt;        # tape | rail | shapes | blueprint | heat | text
+gantry lamp-style &lt;mode&gt;      # instruments | waybar | fresnel
+gantry edit                   # toggle live bar inspector and editor
+gantry push &lt;id&gt; '&lt;json&gt;'     # push a frame onto lamps.sock
+gantry toggle                 # show or hide the bar
+gantry shoot out.png --demo   # render headless screenshot via Broadway
+</code></pre>
+<h2 id="build-from-source">Build from source</h2>
+<pre><code class="language-sh">cargo build --release --locked -p gantry -p gantry-bar
+cargo test --workspace --locked
+</code></pre>
+<h2 id="license">License</h2>
+<p><a href="https://github.com/Lamproom/gantry/blob/main/LICENSE">MIT</a></p>
+<h2 id="command-reference">Command reference</h2>
+<p class="note">Every command, as <code>gantry --help</code> prints it in 0.5.1.</p>
+
+<pre class="help"><span class="e">gantry 0.5.1 - GTK4 layer-shell bar for Lamproom
+</span><span class="e">
+</span><span class="e">Commands:
+</span><span class="e">  run [args...]       Start gantry-bar
+</span><span class="e">  init [--dry-run] [--write] [--force] [--path &lt;file&gt;]
+                      Detect Lamproom apps and generate gantry.toml
+</span><span class="e">  doctor              Check compositor, GTK4, config and installed apps
+</span><span class="e">  status [--json]     Query running gantry instance
+</span><span class="e">  reload              Hot-reload gantry.toml (0 ms lamp downtime)
+</span><span class="e">  theme &lt;name&gt;        Switch palette (nord, gruvbox, catppuccin, paper, daypress, lamproom)
+</span><span class="e">  ws-style &lt;mode&gt;     Switch workspace mode (tape, rail, shapes, blueprint, heat, text)
+</span><span class="e">  lamp-style &lt;mode&gt;   Switch lamp style (instruments, waybar, fresnel)
+</span><span class="e">  edit                Toggle live bar inspector and layout editor
+</span><span class="e">  push &lt;id&gt; &lt;json&gt;    Push a frame onto lamps.sock (Day 2 push bus)
+</span><span class="e">  demo-pulse [id]     Preview escalation and drain animations live
+</span><span class="e">  toggle              Show or hide the bar
+</span><span class="e">  shoot &lt;out.png&gt; ... Render headless screenshot via gantry-bar
+</span></pre>
+<h2 id="example-files">Example files</h2>
+<p class="note">Shipped with the package in <code>/usr/share/doc/lamproom-gantry-bin/examples</code>, and in the repo under <a href="https://github.com/Lamproom/gantry/tree/main/packaging/examples">packaging/examples</a>.</p>
+<h3 id="example-gantrytoml"><code>gantry.toml</code></h3><pre># Example ~/.config/gantry/gantry.toml
+# Run `gantry init --write` to detect installed Lamproom apps automatically.
+
+suite = &quot;auto&quot;
+theme = &quot;nord&quot;          # nord, gruvbox, catppuccin, paper, or daypress
+position = &quot;bottom&quot;     # top or bottom
+form = &quot;pills&quot;          # pills, rail, or island
+height = 34
+margins = [0, 6, 6, 6]
+spacing = 6
+font = &quot;PragmataPro Liga&quot;
+font_size = 14
+
+[layout]
+left = [&quot;launcher&quot;, &quot;workspaces&quot;, &quot;window&quot;]
+center = []
+right = [&quot;tannoy&quot;, &quot;group:lamps&quot;, &quot;group:audio&quot;, &quot;group:desk&quot;, &quot;timetable&quot;, &quot;tray&quot;]
+
+# Named pill groups, used as &quot;group:&lt;name&gt;&quot; above. These are the defaults.
+[layout.groups]
+lamps = [&quot;roundhouse&quot;, &quot;switchyard&quot;, &quot;waybill&quot;, &quot;broker&quot;, &quot;tablet&quot;, &quot;logbook&quot;, &quot;tender&quot;]
+audio = [&quot;points&quot;, &quot;coupler&quot;]
+desk = [&quot;telegraph&quot;, &quot;lineside&quot;, &quot;layover&quot;, &quot;daypress&quot;, &quot;depot&quot;, &quot;concourse&quot;, &quot;power&quot;]
+
+[workspaces]
+style = &quot;tape&quot;          # tape, rail, shapes, blueprint, heat, or text
+# Accepted but not applied yet in 0.5.1:
+# ignore_workspaces = [&quot;^1[1-9]$&quot;, &quot;^[2-9][0-9]+$&quot;]   # workspaces to leave off the bar
+# show_window_icons = true                            # app icons on each workspace
+
+[lamps]
+style = &quot;instruments&quot;   # instruments, waybar, or fresnel
+show_values = true      # show numeric readouts and counts beside lamps
+restart_interval_secs = 5   # longest wait before restarting a lamp command that exited
+
+# Per-lamp overrides merge onto auto-discovered defaults when suite = &quot;auto&quot;.
+# Every key is optional; set one to change only that.
+# [lamp.telegraph]
+# show_value = true            # overrides [lamps].show_values for this lamp
+#
+# A lamp of your own: any command that prints waybar-style JSON lines.
+# [lamp.weather]
+# exec = &quot;~/.local/bin/weather-bar&quot;   # its stream; empty for a plain button
+# icon = &quot;&quot;                         # the glyph shown before it has said anything
+# tooltip = &quot;Weather&quot;                # a fixed tooltip, for a button with no exec
+# max_length = 24                    # cut its text to this many characters
+# on_click = &quot;weather-drawer toggle&quot; # shell commands for each click and scroll
+# on_click_right = &quot;&quot;
+# on_click_middle = &quot;&quot;
+# on_scroll_up = &quot;&quot;
+# on_scroll_down = &quot;&quot;
+# quiet_in = &quot;desk&quot;                  # wait in this group&#x27;s quiet drawer while quiet
+# quiet_classes = [&quot;idle&quot;]           # it counts as quiet with one of these classes and
+#                                    # no letters or digits in its text; none: never quiet
+
+[tray]
+xdg_activation = true
+steam_friends = true
+focus_map = { slack = 2, discord = 3 }
+
+[overflow]
+shrink = [&quot;window&quot;, &quot;tannoy.text&quot;, &quot;timetable.event&quot;]
+
+# Per monitor, by connector name.
+# [monitors.DP-3]
+# hide = [&quot;tray&quot;, &quot;timetable&quot;]   # module ids (or group members) to leave off this monitor
+# show_tray = false              # accepted but not applied yet in 0.5.1
+</pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#install">Install</a></li><li class="l2"><a href="#cli">CLI</a></li><li class="l2"><a href="#build-from-source">Build from source</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li><li class="l2"><a href="#example-files">Example files</a></li><li class="l3"><a href="#example-gantrytoml">gantry.toml</a></li></ol></aside></main></div>
+<footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
+</body>
+</html>

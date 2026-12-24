@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tannoy design: Tannoy: Lamproom docs</title>
+<meta name="description" content="Tannoy: Tannoy design">
+<link rel="canonical" href="https://lamproom.github.io/tannoy/design/">
+<meta property="og:title" content="Tannoy design: Tannoy: Lamproom docs">
+<meta property="og:description" content="Tannoy: Tannoy design">
+<meta property="og:image" content="https://lamproom.github.io/social.png">
+<link rel="icon" href="../../favicon.ico">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="top"><div class="bar">
+  <a class="brand" href="../../"><img src="../../marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
+  <a href="../../commands/">Commands</a><a href="../../config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
+</div></div>
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../../">Overview</a><a class="home" href="../../commands/">Every command</a><a class="home" href="../../config/">Every config file</a><p>The bar</p><a href="../../gantry/"><img src="../../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../../depot/"><img src="../../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../../roundhouse/"><img src="../../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../../switchyard/"><img src="../../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../../waybill/"><img src="../../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../../credential-broker/"><img src="../../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../../tablet/"><img src="../../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../../logbook/"><img src="../../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../../layover/"><img src="../../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../../daypress/"><img src="../../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../../tender/"><img src="../../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../../timetable/"><img src="../../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../../tannoy/" class="on" aria-current="page"><img src="../../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../../telegraph/"><img src="../../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../../coupler/"><img src="../../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../../points/"><img src="../../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../../lineside/"><img src="../../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../../concourse/"><img src="../../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><p class="crumb"><a href="../"><img src="../../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a> <span aria-hidden="true">/</span> <a href="https://github.com/Lamproom/tannoy/blob/main/docs/design.md">docs/design.md</a></p><article><h1 id="tannoy-design">Tannoy design</h1>
+<p>Tannoy is a now-playing widget for a Wayland bar. The bar shows the cover
+and <code>artist · title</code>; clicking it opens a drawer that springs out of that
+icon with the cover, a scrub bar, the controls and the players. This
+document is the reference for how it works and why. The README is the tour;
+this is the spec.</p>
+<h2 id="goals">Goals</h2>
+<ol>
+<li><strong>Signals, not polling.</strong> Metadata, state, players and do not disturb all
+arrive as signals. Nothing samples on a timer while the drawer is
+closed. (After a screen share the daemon wakes a few times to learn
+whether it is over; see Screen share.)</li>
+<li><strong>The player you meant.</strong> Commands and the bar follow the user's pick,
+else the most recently playing player, so two open players never fight
+over the media keys.</li>
+<li><strong>Private by default.</strong> Do not disturb and screen shares hide the title
+and the cover everywhere they would show on screen.</li>
+<li><strong>Zero setup.</strong> Every MPRIS player is found on its own, and the drawer
+has the look every drawer in the suite shares.</li>
+<li><strong>Hands off.</strong> Tannoy reads other programs (players, the notification
+daemon, Hyprland,
+waybar's config) and changes none of them except through the player
+controls the user presses. One exception: while the drawer is open it has
+three mouse binds in Hyprland (see Anchoring), which go when it closes.</li>
+</ol>
+<h2 id="non-goals">Non-goals</h2>
+<ul>
+<li><strong>Not a player.</strong> Tannoy controls players over MPRIS. It never plays
+audio, keeps a library or a queue.</li>
+<li><strong>Not a mixer.</strong> The output row names the default device and runs your
+own switcher. Volume stays with the bar's audio module.</li>
+<li><strong>No lyrics, no scrobbling.</strong> Both need network services Tannoy does not
+talk to.</li>
+</ul>
+<h2 id="architecture">Architecture</h2>
+<pre><code class="language-mermaid">flowchart LR
+  P[&quot;MPRIS players&quot;] -- &quot;PropertiesChanged, Seeked&quot; --&gt; D[&quot;tannoy daemon&quot;]
+  S[&quot;swaync, Telegraph, dunst or mako&quot;] -- &quot;SubscribeV2, PropertiesChanged&quot; --&gt; D
+  Y[&quot;Hyprland event socket&quot;] -- &quot;screencast&quot; --&gt; D
+  N[&quot;dbus-daemon&quot;] -- &quot;NameOwnerChanged&quot; --&gt; D
+  D &lt;-- &quot;local socket, JSON lines&quot; --&gt; B[&quot;tannoy-board (GTK4 layer-shell)&quot;]
+  D -- socket --&gt; W[&quot;tannoy bar&lt;br/&gt;waybar custom module&quot;]
+  D -- &quot;SIGRTMIN+12&quot; --&gt; I[&quot;waybar image module&lt;br/&gt;runs tannoy art&quot;]
+  D &lt;-- socket --&gt; C[&quot;tannoy CLI, media keys&quot;]
+  C -. &quot;anchor from&quot; .-&gt; H[&quot;Hyprland, sway or niri IPC&quot;]
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Crate</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/Lamproom/bar-anchor"><code>bar-anchor</code></a></td>
+<td>Anchoring and panel placement, shared by the waybar apps and pinned by tag in the root <code>Cargo.toml</code>.</td>
+</tr>
+<tr>
+<td><code>tannoy-core</code></td>
+<td>The model, MPRIS parsing, the player pick, the daemon's state (<code>state::Model</code>: events in, effects out), the bar line, config, cover art, the socket protocol, the waybar reader and the swaync, Telegraph, dunst, mako and wpctl parsers. No D-Bus, no UI.</td>
+</tr>
+<tr>
+<td><code>tannoy</code></td>
+<td>The <code>tannoy</code> binary: daemon, CLI and waybar module. Owns the threads, the sockets and the platform's player source (<code>source.rs</code>: MPRIS over zbus on Linux, SMTC on Windows, Music and Spotify on macOS), and carries out the model's effects (fetch a cover, send a bar line, signal waybar).</td>
+</tr>
+<tr>
+<td><code>tannoy-board</code></td>
+<td>The Linux drawer: GTK4 on <code>gtk4-layer-shell</code>, overlay layer, namespace <code>tannoy</code>, holds the keyboard while open (<code>bar_anchor::outside</code>).</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="paths">Paths</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Where</th>
+<th>Override</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Config</td>
+<td><code>~/.config/tannoy/config.toml</code></td>
+<td><code>TANNOY_CONFIG_DIR</code></td>
+</tr>
+<tr>
+<td>User stylesheet</td>
+<td><code>~/.config/tannoy/style.css</code> (and <code>~/.config/bar-anchor/style.css</code> for every drawer)</td>
+<td><code>TANNOY_CONFIG_DIR</code></td>
+</tr>
+<tr>
+<td>Picked player</td>
+<td><code>$XDG_STATE_HOME/tannoy/state.json</code></td>
+<td><code>TANNOY_STATE_DIR</code></td>
+</tr>
+<tr>
+<td>Logs</td>
+<td><code>$XDG_STATE_HOME/tannoy/daemon.log</code>, <code>board.log</code> (over 1 MB, moved to <code>.1</code> when next opened)</td>
+<td><code>TANNOY_STATE_DIR</code></td>
+</tr>
+<tr>
+<td>Cover cache</td>
+<td><code>$XDG_CACHE_HOME/tannoy/art/</code></td>
+<td><code>TANNOY_CACHE_DIR</code></td>
+</tr>
+<tr>
+<td>Socket</td>
+<td><code>$XDG_RUNTIME_DIR/tannoy/tannoy.sock</code></td>
+<td><code>TANNOY_RUNTIME_DIR</code></td>
+</tr>
+<tr>
+<td>Daemon lock</td>
+<td><code>$XDG_RUNTIME_DIR/tannoy/daemon.lock</code></td>
+<td><code>TANNOY_RUNTIME_DIR</code></td>
+</tr>
+<tr>
+<td>The share now running</td>
+<td><code>$XDG_RUNTIME_DIR/tannoy/share</code></td>
+<td><code>TANNOY_RUNTIME_DIR</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The runtime, state and cover directories are mode 0700, the socket and the
+logs 0600. With <code>TANNOY_RUNTIME_DIR</code> set the drawer also keeps its part of
+what the drawers share (<code>BAR_ANCHOR_RUNTIME_DIR</code>) there, so a development
+drawer neither closes the installed ones nor clears their mouse binds. The
+daemon holds an
+<code>flock</code> on the lock file for its lifetime: the bar module and a media key can
+both start a daemon at the same moment, and the loser exits instead of
+unlinking the winner's socket.</p>
+<p>A <code>tannoy daemon</code> that finds the lock taken exits with status 75, not 1:
+<code>packaging/systemd/tannoy.service</code> uses <code>Restart=always</code> with
+<code>RestartPreventExitStatus=75</code> and <code>SuccessExitStatus=75</code>, so whichever
+daemon starts first (the unit, the bar, a media key) is the one, and the
+unit neither loops nor reports a failure when it is not.</p>
+<h2 id="platforms">Platforms</h2>
+<p>Linux is what Tannoy is made for. The Windows and macOS builds are
+<strong>experimental and frozen</strong>: a daemon and a CLI that CI builds and tests and
+nobody has run on a real desktop. They stay as long as they cost nothing;
+no bar or drawer is planned for them.</p>
+<p>Players reach the daemon through one trait, <code>Source</code> (<code>crates/tannoy/src/source.rs</code>):
+it starts the watchers, reads the players there are, reads a position on
+request and carries out a control (play/pause, next, previous, raise,
+shuffle, loop, go to a position). The daemon, the model, the pick, the
+bar line, the cover cache, the protocol and the CLI are the same
+everywhere.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Linux</th>
+<th>Windows</th>
+<th>macOS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Players</td>
+<td>every MPRIS player (<code>mpris.rs</code>)</td>
+<td>every app in the system media transport controls (<code>smtc.rs</code>)</td>
+<td>Music and Spotify (<code>macos.rs</code>)</td>
+</tr>
+<tr>
+<td>Changes from</td>
+<td>D-Bus signals</td>
+<td>SMTC events (sessions, media properties, playback info, timeline)</td>
+<td>each app's distributed notification</td>
+</tr>
+<tr>
+<td>Controls</td>
+<td>MPRIS methods</td>
+<td>SMTC <code>Try...Async</code> calls</td>
+<td>AppleScript</td>
+</tr>
+<tr>
+<td>Cover</td>
+<td><code>mpris:artUrl</code>, copied or downloaded</td>
+<td>the session's thumbnail, cached under <code>smtc:&lt;app, title, artist, album&gt;</code></td>
+<td>Spotify's <code>artwork url</code> (downloaded); Music's artwork data, cached under <code>com.apple.Music:&lt;persistent ID&gt;</code></td>
+</tr>
+<tr>
+<td>Raise</td>
+<td><code>Raise</code> where the player has it</td>
+<td>no</td>
+<td>AppleScript <code>activate</code></td>
+</tr>
+<tr>
+<td>Socket</td>
+<td>Unix socket, 0600</td>
+<td>localhost TCP port and a random token in <code>%LOCALAPPDATA%\tannoy\run\tannoy.port</code>; a client's first line is <code>AUTH &lt;token&gt;</code></td>
+<td>Unix socket, 0600</td>
+</tr>
+<tr>
+<td>Lock</td>
+<td><code>flock</code></td>
+<td>the lock file opened with no sharing</td>
+<td><code>flock</code></td>
+</tr>
+<tr>
+<td>Do not disturb, screen shares</td>
+<td>swaync, Telegraph, dunst, mako; Hyprland</td>
+<td>not yet</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>Bar and drawer</td>
+<td>waybar module, layer-shell drawer</td>
+<td>not yet: <code>tannoy status</code> and the media commands</td>
+<td>not yet: <code>tannoy status</code> and the media commands</td>
+</tr>
+<tr>
+<td>Config reload</td>
+<td>inotify</td>
+<td><code>tannoy restart</code></td>
+<td><code>tannoy restart</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Windows keeps its files under <code>%APPDATA%\tannoy</code> (config) and
+<code>%LOCALAPPDATA%\tannoy</code> (<code>state</code>, <code>cache</code>, <code>run</code>); macOS uses the XDG
+layout, like Linux, with the socket under <code>$TMPDIR</code>.</p>
+<p>macOS's own Now Playing (the private MediaRemote framework) would see every
+player, browsers included, but since macOS 15.4 it answers only Apple's
+own processes. Working around that means a helper run through a
+system binary that still has access, which is a subprocess and a
+private-API dependency for the daemon. Tannoy instead follows the two
+players that publish their state: Music and Spotify post a distributed
+notification on every change, so the bar still updates from signals.
+AppleScript runs on the main thread, gives up after 3 seconds, and is only
+sent to an app that is running (AppleScript would launch one that is not).
+The first control asks for Automation permission.</p>
+<p>The Windows source keeps the WinRT callbacks small: each queues a message
+for one worker thread, which reads the session and reports it. Every WinRT
+call waits at most 3 seconds.</p>
+<h2 id="mpris">MPRIS</h2>
+<p>The daemon keeps one session-bus connection (zbus 6, each call and each
+signal read driven on its own thread with <code>zbus::block_on</code>, every
+method call limited to 3 seconds) and six signal streams:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Match</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NameOwnerChanged</code></td>
+<td><code>org.freedesktop.DBus</code></td>
+<td>A name under <code>org.mpris.MediaPlayer2.</code> gaining an owner is loaded; losing one forgets the player. <code>org.erikreider.swaync.cc</code> or <code>org.freedesktop.Notifications</code> coming or going rereads do not disturb.</td>
+</tr>
+<tr>
+<td><code>PropertiesChanged</code></td>
+<td>path <code>/org/mpris/MediaPlayer2</code></td>
+<td><code>Metadata</code>, <code>PlaybackStatus</code>, <code>Rate</code>, <code>Shuffle</code>, <code>LoopStatus</code>, <code>Can*</code> on the Player interface; <code>Identity</code>, <code>DesktopEntry</code> and <code>CanRaise</code> on the root interface. An invalidated property makes the daemon read the player again.</td>
+</tr>
+<tr>
+<td><code>Seeked</code></td>
+<td><code>org.mpris.MediaPlayer2.Player</code></td>
+<td>The new position.</td>
+</tr>
+<tr>
+<td><code>SubscribeV2</code>, <code>Subscribe</code></td>
+<td><code>org.erikreider.swaync.cc</code></td>
+<td>swaync's do not disturb (the second argument).</td>
+</tr>
+<tr>
+<td><code>PropertiesChanged</code></td>
+<td>path <code>/org/freedesktop/Notifications</code></td>
+<td>Telegraph's <code>DoNotDisturb</code> on <code>io.github.nathanielinman.Telegraph</code>, or dunst's <code>paused</code> on <code>org.dunstproject.cmd0</code>.</td>
+</tr>
+<tr>
+<td><code>PropertiesChanged</code></td>
+<td>path <code>/fr/emersion/Mako</code></td>
+<td>mako's <code>Modes</code> invalidated: read again on a helper thread.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Signals carry the sender's unique name (<code>:1.39</code>), so loading a player first
+asks <code>GetNameOwner</code> and records the mapping, then calls <code>GetAll</code> on both
+interfaces. Loading runs on a helper thread: a hung player costs a thread,
+never the bar. <code>org.mpris.MediaPlayer2.playerctld</code> is always ignored because
+it mirrors another player. A connection may own several player names; its
+signals go to all of them.</p>
+<p>A reply can be older than a signal that arrived while it was on its way, so
+each player has a generation that every signal from it (and its name changing
+hands) moves on. <code>loaded</code> applies a reply only if the generation is the one
+it was asked at, and the player is read again otherwise (up to 5 times, then
+the last answer counts). One read of a player runs at a time. A player that
+does not answer within 3 seconds stays tracked but not loaded: it is tried
+again after 2, 5, 15 and 60 seconds and whenever it signals, and commands
+other than play and pause say it is not answering.</p>
+<p>Everything a player sends is untrusted: through a browser, any web page
+writes it. Text is cleaned as it is parsed (<code>text::clean</code>: control characters
+and line breaks become spaces, bidirectional overrides go, 500 characters at
+most), lists keep 32 entries, a length of a week or more is a live stream's
+and counts as none, and an art URL that cannot be fetched (<code>data:</code>) or is over
+4 KB is dropped.</p>
+<p>A signal stream that ends is opened again after 2 seconds. If the bus itself
+no longer answers (<code>GetId</code> fails: the session ended and left the daemon
+behind), the daemon tells the drawer to quit and exits instead of retrying
+forever; the next session's bar starts a new one.</p>
+<p>MPRIS never signals the position. While the drawer reports it is visible
+(<code>board_visible</code>), the daemon reads <code>Position</code> from the active player about
+once a second; the drawer extrapolates between readings from <code>position</code>,
+<code>position_at</code> and <code>rate</code>. With the drawer closed the position is only what
+the last status change, <code>Seeked</code> or command left behind, and <code>bar.progress</code>
+extrapolates from that too. It has one read of its own: when the wall clock
+jumped by more than 2 seconds against the time really waited (the machine
+slept, the player with it), the daemon reads <code>Position</code> once.</p>
+<p>The parsers in <code>tannoy_core::mpris</code> take plain values (<code>MValue</code>), not zbus
+types, and are tested against <code>GetAll</code> dumps recorded with
+<code>busctl --json=pretty</code> (see <code>crates/tannoy-core/fixtures/</code>).</p>
+<p>A track reads as a <strong>podcast</strong> when its <code>mpris:trackid</code> contains <code>episode</code>
+or <code>podcast</code> (Spotify episodes are <code>/com/spotify/episode/...</code>), a genre
+contains &quot;podcast&quot;, or it is longer than 20 minutes and has no album (a
+podcast or a talk in a browser tab).</p>
+<h2 id="player-pick">Player pick</h2>
+<p><code>tannoy_core::pick::choose</code>:</p>
+<ol>
+<li>The <strong>pick</strong>, stored by key, wins while any player with that key exists,
+whatever its state. The key is the bus name after the prefix, up to
+<code>.instance</code> and lowercased: <code>chromium.instance910</code> is <code>chromium</code>, so the
+pick survives a restart.
+When two running players share a key, picking one by its whole suffix (or
+its chip) stores the suffix; once that one is gone it counts for the key.</li>
+<li>Otherwise a playing player: the first in <code>players.prefer</code>, else the one
+that most recently started playing (a player that repeats <code>Playing</code> with
+each track has not).</li>
+<li>Otherwise, among the rest: the first in <code>players.prefer</code>, then the one
+that stopped playing most recently, then paused over stopped, then
+bus-name order.</li>
+</ol>
+<p><code>tannoy pick &lt;query&gt;</code> matches a key, a bus-name suffix or an <code>Identity</code>
+(&quot;Chrome&quot;), exactly or as a prefix, case-insensitively. <code>auto</code> (or <code>none</code>)
+clears the pick. The pick is saved to <code>state.json</code> as <code>{&quot;picked&quot;: &quot;spotify&quot;}</code>.</p>
+<p>Every command goes to the active player. Seeking reads <code>Position</code> fresh
+first, for a relative and an absolute target alike, clamps the target to the track (one second short of the end, since
+seeking past it skips the track in most players) and uses <code>SetPosition</code> when
+the track id is usable, else <code>Seek</code> with the difference. The new position is
+kept only if the player still plays that track. A change of <code>Rate</code> first
+settles the position at the old rate.</p>
+<h2 id="the-bar">The bar</h2>
+<p><code>tannoy bar</code> subscribes to the daemon and prints a waybar JSON line whenever
+it changes. If the daemon is not running it starts one (detached, in its own
+session), at most every 10 seconds, so a crash heals itself; while it
+cannot connect it prints an empty <code>offline</code> line and retries every 2
+seconds.</p>
+<h2 id="upgrades">Upgrades</h2>
+<p>Installing a new <code>tannoy</code> replaces the file (<code>install</code> and <code>cargo install</code>
+write a new one), and Linux then shows a running copy's <code>/proc/self/exe</code> as
+<code>&lt;path&gt; (deleted)</code>. That is how each process knows it runs old code, and
+<code>tannoy_core::paths::exe</code> strips the suffix to find the new binary:</p>
+<ul>
+<li>The daemon checks before every refresh, so the next player event after an
+install makes it send the drawer <code>quit</code> and exit. Nothing polls for it.</li>
+<li><code>ping</code> replies <code>stale: true</code> from a replaced daemon. Commands (media keys,
+clicks) ping first and swap a stale daemon for the new one before they
+send, so the first key after an install already reaches new code.</li>
+<li><code>tannoy bar</code> re-executes itself in the same process (waybar keeps its
+pipe) when its stream ends and its own binary was replaced, and the new
+bar starts the new daemon.</li>
+<li>The drawer exits on <code>quit</code>; the daemon starts the new one on the next
+click.</li>
+</ul>
+<p><code>tannoy --version</code>, <code>ping</code> and the drawer's subscription each carry their
+build (the version and the commit), and <code>tannoy doctor</code> fails when the
+command, the daemon and the drawer are not the same one.</p>
+<p><code>tannoy restart</code> does the same by hand: it sends <code>quit</code>, waits for that
+daemon's end of the socket to close, and starts a new one. A 0.1 daemon does
+not know <code>quit</code> and has to be stopped once with <code>pkill -f 'tannoy daemon'</code>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>State</th>
+<th>Text</th>
+<th>Class</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No player, a stopped player, or an empty track</td>
+<td>empty (waybar hides the module)</td>
+<td><code>stopped</code></td>
+</tr>
+<tr>
+<td>Do not disturb is on and <code>dnd.hide</code></td>
+<td><code>bar.icon_hidden</code>, then <code>dnd.text</code></td>
+<td><code>hidden</code></td>
+</tr>
+<tr>
+<td>Playing</td>
+<td><code>bar.icon_playing</code>, then <code>artist · title</code></td>
+<td><code>playing</code></td>
+</tr>
+<tr>
+<td>Paused</td>
+<td><code>bar.icon_paused</code>, then <code>artist · title</code></td>
+<td><code>paused</code></td>
+</tr>
+<tr>
+<td>Daemon unreachable</td>
+<td>empty</td>
+<td><code>offline</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>The class is a list: the state, then <code>with-art</code> while <code>tannoy art</code> prints a
+cover. Waybar cannot style a group by what its modules show (a group of
+empty modules keeps its padding and border), so a bar that wants the cover
+and text in one pill draws the pill on the modules and uses <code>with-art</code> to
+join them.</p>
+<p>With <code>bar.progress = true</code> (off by default) a playing or paused track of known
+length also has the classes <code>progress</code> and <code>progress-N</code>, N the percentage
+played rounded down to a step of 2. They are never there with <code>hidden</code>.
+Waybar has no progress bar for a custom module and no way to hand CSS a
+number, so each step is a class and
+<code>packaging/examples/waybar-progress.css</code> has a <code>background-size</code> rule for each
+(a test holds the two together); a CSS transition covers the jump between
+steps. One daemon thread sleeps until the next step is due, from the
+position, the length and the rate (at least 1 second, so a short clip skips
+steps), and sends only the bar line: the drawer and the cover are not touched.
+Every refresh wakes it to work that out again. It sleeps until then while
+there is no next step: paused, hidden, no length, at the end, or off.</p>
+<p>With <code>bar.cover = true</code> (off by default) every text that is not empty starts
+with the cover in waybar's icon notation, <code>\0icon\1f&lt;path&gt;\n</code> with literal
+backslashes, which a custom module with <code>&quot;icon&quot;: true</code> shows before its text
+(waybar 0.16). It is the path <code>tannoy art</code> prints, so never a cover while
+hidden. Without one it is <code>blank.png</code> in the cache directory, clear and 1 by
+64 pixels, written when the daemon starts: waybar keeps showing the last
+picture when a text names none. A path with a character that markup or the
+notation would misread counts as no cover. Since a web page writes titles,
+<code>\0icon</code> in one is broken up, whether or not <code>bar.cover</code> is on.</p>
+<p>The text is <code>artist</code>, <code>bar.separator</code> and <code>title</code> (or whichever exists),
+shortened by <code>tannoy_core::text::ellipsize</code>: at most <code>bar.max_chars</code>
+characters, cut at the last word boundary with <code>…</code>, with a dangling
+separator dropped. Only a single word longer than the limit is cut inside
+itself. The tooltip is the full title, artist, album and player; while
+hidden it only says why: do not disturb or a screen share. Text and tooltip
+are escaped for Pango markup.</p>
+<h2 id="do-not-disturb">Do not disturb</h2>
+<p>The rule from the script Tannoy replaced: while do not disturb is on, the
+title stays off screen. With <code>dnd.hide = true</code> (the default):</p>
+<ul>
+<li>the bar shows only the hidden glyph, with no title in the tooltip;</li>
+<li><code>tannoy art</code> prints no cover, so the image module hides;</li>
+<li>the drawer shows a &quot;Hidden&quot; card instead of the cover and title, and keeps
+the controls, players and output row;</li>
+<li><code>tannoy status</code> prints &quot;hidden while do not disturb is on&quot; and no track,
+and <code>tannoy status --json</code> has no tracks (<code>Snapshot::redacted</code>). The socket
+itself still carries them, to the drawer.</li>
+</ul>
+<p>The drawer leaves the track page at once, without its crossfade, and empties
+it. When the daemon goes away the drawer shows no track until the next one
+says what may be shown.</p>
+<p>Tannoy only reads do not disturb; it never sets it.</p>
+<p>Do not disturb comes from whichever notification daemon runs; they all own
+<code>org.freedesktop.Notifications</code>, so only one does at a time, and each is
+told apart by its own interface (<code>tannoy_core::swaync</code>, <code>tannoy_core::dnd</code>):</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Daemon</th>
+<th>Read at startup and when it appears</th>
+<th>Then follows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>swaync</td>
+<td><code>GetDnd</code> on <code>org.erikreider.swaync.cc</code></td>
+<td><code>SubscribeV2</code> (or <code>Subscribe</code>), the second argument</td>
+</tr>
+<tr>
+<td>Telegraph</td>
+<td><code>DoNotDisturb</code> on <code>io.github.nathanielinman.Telegraph</code></td>
+<td>PropertiesChanged with <code>DoNotDisturb</code></td>
+</tr>
+<tr>
+<td>dunst</td>
+<td><code>paused</code> on <code>org.dunstproject.cmd0</code></td>
+<td>PropertiesChanged with <code>paused</code></td>
+</tr>
+<tr>
+<td>mako</td>
+<td><code>Modes</code> on <code>fr.emersion.Mako</code>: on when it has <code>dnd.mako_mode</code></td>
+<td>PropertiesChanged invalidating <code>Modes</code>, then <code>Modes</code> again</td>
+</tr>
+</tbody>
+</table></div>
+<p>Before calling any of them the daemon asks <code>NameHasOwner</code>: a call to a name
+nobody owns can make the bus start that service, and Tannoy never starts
+other programs. With none running, do not disturb is off. One that runs and
+does not answer is not &quot;off&quot;: do not disturb stays as it was (at the start:
+on), and it is asked again after 2, 10 and 30 seconds.</p>
+<h2 id="screen-share">Screen share</h2>
+<p>Under Hyprland the daemon also reads Hyprland's event socket
+(<code>.socket2.sock</code> beside the IPC socket), on its own thread, for the line
+<code>screencast&gt;&gt;STATE,KIND</code>. With <code>dnd.screen_share = true</code> (the default), a
+share hides titles exactly as do not disturb does (the bar, <code>tannoy art</code>, the
+drawer and <code>tannoy status</code>). The snapshot's <code>sharing</code> says whether a share is
+running, and <code>hidden</code> covers both reasons. The bar's tooltip, the drawer's
+card and <code>tannoy status</code> say which one is hiding the title. Notifications are
+left to the notification daemon: Tannoy does not turn on do not disturb for a
+share.</p>
+<p><strong>A stop is not the end.</strong> Hyprland sends state 1 when a client's session
+copies its first frame, and 0 when the session ends or has copied no frame
+for 500 ms. Clients wait for something to change on screen before they copy,
+so a slide that stands still &quot;stops&quot; half a second after it appears, and some
+recorders (wf-recorder, and grim for its one picture) open a session per
+frame. <code>tannoy_core::screencast::Shares</code> counts starts and stops by kind, and
+after the last stop:</p>
+<ol>
+<li>keeps titles hidden for 0.5 seconds;</li>
+<li>asks the bar to redraw with nothing new to see (the hidden glyph gains a
+zero-width space) and waits 1.2 seconds. A client copying that monitor
+copies the redraw, and Hyprland sends 1: the share is alive, and the next
+wait is twice as long, up to 30 seconds;</li>
+<li>shows titles only when nothing copied the redraw. The frame that shows a
+title is therefore never what wakes the share.</li>
+</ol>
+<p>So titles come back about 2 seconds after a share that kept moving, and up to
+half a minute after one that stood still. A screenshot hides them for about 2
+seconds. The bar and the probe only run while something is copying, so this
+costs nothing otherwise.</p>
+<p><code>screencastv2</code> adds the target, which for a window is its title and can
+change between its start and its stop, so it is ignored. Lines are read as
+bytes: Hyprland cuts them at 1024 bytes, inside a character or not.</p>
+<p>The daemon outlives the compositor and can start before its environment names
+one, so it looks for a socket that accepts: this session's signature first,
+then every directory in <code>$XDG_RUNTIME_DIR/hypr</code>, newest first. When the socket
+closes it looks again, and with none it sleeps in inotify until a directory
+appears. <code>share_watch</code> in the snapshot says whether a socket is open;
+<code>tannoy doctor</code> reports that and not its own environment.</p>
+<p>While a share runs its Hyprland's name is in <code>$XDG_RUNTIME_DIR/tannoy/share</code>,
+so a daemon that starts in the middle of it (<code>tannoy restart</code>, an upgrade, a
+crash) hides from its first snapshot, until a stop arrives or at most 30
+minutes (2 minutes after a start, which is most likely that share again).</p>
+<p>What this cannot do: Hyprland reports a share once the client is already
+copying, so its first frames can show the title; a share that began before
+the first daemon of the session is not known until its next start; a probe
+cannot be seen while a fullscreen window covers the bar; and other compositors
+report nothing. Hyprland's own <code>no_screen_share</code> layer rule on the <code>waybar</code> and
+<code>tannoy</code> namespaces keeps both out of every capture, and is what to use when
+it must never happen.</p>
+<h2 id="cover-art">Cover art</h2>
+<p>The active track's <code>mpris:artUrl</code> is cached into <code>$XDG_CACHE_HOME/tannoy/art/</code>
+on a helper thread:</p>
+<ul>
+<li><code>file://</code> (Chrome writes a temporary file per cover; local players point at
+the album folder): copied, under a name made from its contents. Chrome
+writing the same picture to a new file gives the same path, so nothing
+redraws; a player writing a new picture over the same file gives a new one.
+Only a regular file is opened (never a FIFO or a device). A file that is not
+readable yet gets three more tries 300 ms apart.</li>
+<li><code>https://</code> and <code>http://</code> (Spotify's <code>i.scdn.co</code>): downloaded with ureq and
+rustls, <code>art.timeout</code> seconds, at most 5 redirects, named after the URL. A
+redirect from the internet to this machine or its network is refused; a
+cover that is on the network in the first place (a media server) is not.</li>
+</ul>
+<p>A cover is wanted again when the URL, the track id or the title changes. The
+old one stays up until the fetch ends when the URL or the track is the same,
+and goes at once otherwise. Nothing under the daemon's lock touches the
+player's file, which may be on a mount that hangs; at most 4 fetches run at
+once.</p>
+<p>Only PNG, JPEG, WebP, GIF and BMP are kept (by their first bytes), of at most
+10 MB, 8192 pixels a side and 25 megapixels by their own header: gdk-pixbuf,
+which waybar draws with, aborts on a huge one. The newest 200 files stay, at
+most 100 MB; older ones are pruned after each fetch.</p>
+<p><code>tannoy art</code> asks the daemon (400 ms deadline, never starts it, since waybar
+runs it on its main thread) and prints the cover's path, or with no cover
+<code>$XDG_CACHE_HOME/tannoy/art/none</code>, which is never created: waybar hides an
+image module whose path does not exist, but an empty line leaves the
+previous image up. There is no cover with no active track, a stopped
+player, do not disturb hiding titles, or <code>art.enabled = false</code>. With no cover, <code>art.fallback = &quot;player&quot;</code>
+prints the player's app icon from the hicolor theme or <code>/usr/share/pixmaps</code>,
+and any other value is an image path.</p>
+<p>When what <code>tannoy art</code> would print changes, the daemon sends
+<code>SIGRTMIN+art.signal</code> to each waybar process of the same user that catches
+it (read from <code>SigCgt</code> in <code>/proc/&lt;pid&gt;/status</code>, since an uncaught real-time
+signal kills the process). Waybar catches <code>SIGRTMIN+1</code> and up.</p>
+<h2 id="anchoring">Anchoring</h2>
+<p>As in Roundhouse: <code>tannoy toggle</code> asks Hyprland's IPC socket for the cursor,
+its monitor and the bar's layer surface (<code>bar.namespace</code>) while the cursor
+is still on the icon, and sends the <code>Anchor</code> with the request. The drawer
+covers the monitor with a transparent overlay surface, places the panel
+next to the bar centered on the click (<code>bar_anchor::place</code>), and unfolds it
+from the click point, coming in from the bar's side (<code>bar_anchor::drawer</code>;
+nothing is drawn scaled). Under another compositor, or with <code>--center</code>, it
+opens centered.</p>
+<p>A click anywhere outside the panel, on any monitor, closes the drawer and
+still lands where it was aimed (<code>bar_anchor::outside</code>). The surface takes the
+pointer on the panel only; while the drawer is open Hyprland binds the mouse
+buttons to a non-consuming event, which reports presses elsewhere, and closing
+gives up the keyboard and the pointer before the close animation. A press on
+the bar icon closes the drawer, and the toggle the bar then sends for that
+press is dropped. Without Hyprland's Lua config (0.55) the surface takes the
+pointer everywhere: a click on its own monitor closes it and is spent. The
+same with a touch screen attached, since Hyprland reports mouse presses only.
+The binds are Hyprland's and outlive the process, so a drawer that is told to
+quit removes them before it exits.</p>
+<p>Sway and niri do not tell a client where the cursor is, or where layer
+surfaces are, so there the anchor is coarser (<code>bar_anchor::anchor</code> picks the
+compositor from <code>HYPRLAND_INSTANCE_SIGNATURE</code>, <code>NIRI_SOCKET</code> or <code>SWAYSOCK</code>):</p>
+<ul>
+<li>The monitor is the focused output. Moving onto a bar focuses its output
+under sway's default <code>focus_follows_mouse yes</code>, and a click focuses it
+under niri, before waybar runs <code>on-click</code>.</li>
+<li>The edge is waybar's <code>position</code> (<code>top</code> when unset). Sway also reports the
+space bars take from the visible workspace, so its edge and size come from
+there when the config has none.</li>
+<li>The click point is a stand-in: the middle of the bar's thickness, at the
+start, middle or end of the bar for a module in <code>modules-left</code>,
+<code>modules-center</code> or <code>modules-right</code> (<code>waybar::BarLayout::hint</code>, which
+finds the bar whose module runs <code>tannoy bar</code>, inside a <code>group/</code> too).</li>
+</ul>
+<p><code>docs/research/compositor-anchoring.md</code> has the sources, and a probe that
+could find the exact icon on both.</p>
+<h2 id="look">Look</h2>
+<p>The drawer has the look every drawer in the suite shares
+(<code>bar_anchor::look</code>): its palette as <code>@ba_</code> CSS tokens and a base
+stylesheet for the panel, header, notice line, footer, section labels and
+scrollbars. It does not follow waybar's colors or font. Tannoy's own
+<code>style.css</code> styles only its own widgets (the cover, the scrub bar, the
+controls, the cards and the player chips) and uses the tokens: the lamp is
+<code>go</code> while playing, <code>frost</code> while paused, <code>caution</code> while hidden and <code>idle</code>
+with nothing playing. Layers, lowest first: the tokens and the base,
+Tannoy's <code>style.css</code>, <code>theme.font</code>, then <code>~/.config/bar-anchor/style.css</code>
+(every drawer) and <code>~/.config/tannoy/style.css</code> (this one). An edit to
+either override file applies at once (<code>bar_anchor::look</code> watches them), and
+so does a new <code>theme.font</code> (the drawer watches the config).</p>
+<h2 id="output-device">Output device</h2>
+<p>The drawer, not the daemon, runs <code>wpctl inspect @DEFAULT_AUDIO_SINK@</code> and
+<code>wpctl get-volume @DEFAULT_AUDIO_SINK@</code> on a helper thread when it opens,
+and shows <code>node.description</code> (else <code>node.nick</code>, else <code>node.name</code>), the
+volume and a Bluetooth glyph when <code>device.api</code> is <code>bluez5</code>. The Change
+button closes the drawer (the switcher usually needs the keyboard), runs
+<code>output.command</code> with <code>sh -c</code>, and reads the device again when it exits. The
+button is there when the command's program is (a bare name is taken on trust;
+the default names a script of one waybar setup).</p>
+<h2 id="protocol">Protocol</h2>
+<p>Newline-delimited JSON on the socket, one request per line, one reply per
+request. Shapes follow Roundhouse's and Switchyard's.</p>
+<pre><code class="language-json">{&quot;cmd&quot;:&quot;ping&quot;}
+{&quot;cmd&quot;:&quot;snapshot&quot;}
+{&quot;cmd&quot;:&quot;art&quot;}
+{&quot;cmd&quot;:&quot;subscribe&quot;,&quot;kind&quot;:&quot;bar&quot;}
+{&quot;cmd&quot;:&quot;subscribe&quot;,&quot;kind&quot;:&quot;board&quot;}
+{&quot;cmd&quot;:&quot;toggle&quot;,&quot;anchor&quot;:{&quot;monitor&quot;:&quot;DP-2&quot;,&quot;edge&quot;:&quot;bottom&quot;,&quot;x&quot;:1720,&quot;y&quot;:1417,&quot;width&quot;:2560,&quot;height&quot;:1440,&quot;reserved&quot;:[0,0,0,40],&quot;center&quot;:false}}
+{&quot;cmd&quot;:&quot;show&quot;,&quot;anchor&quot;:null}
+{&quot;cmd&quot;:&quot;hide&quot;}
+{&quot;cmd&quot;:&quot;board_visible&quot;,&quot;visible&quot;:true}
+{&quot;cmd&quot;:&quot;play_pause&quot;}
+{&quot;cmd&quot;:&quot;next&quot;}
+{&quot;cmd&quot;:&quot;previous&quot;}
+{&quot;cmd&quot;:&quot;raise&quot;}
+{&quot;cmd&quot;:&quot;shuffle&quot;,&quot;on&quot;:null}
+{&quot;cmd&quot;:&quot;loop&quot;,&quot;status&quot;:&quot;Playlist&quot;}
+{&quot;cmd&quot;:&quot;seek&quot;,&quot;offset&quot;:-15.0}
+{&quot;cmd&quot;:&quot;set_position&quot;,&quot;position&quot;:90.0}
+{&quot;cmd&quot;:&quot;pick&quot;,&quot;player&quot;:&quot;spotify&quot;}
+{&quot;cmd&quot;:&quot;pick&quot;,&quot;player&quot;:null}
+{&quot;cmd&quot;:&quot;quit&quot;}
+</code></pre>
+<p><code>toggle</code> and <code>show</code> may carry <code>session</code> (<code>wayland_display</code>, <code>hyprland</code>,
+<code>sway</code>, <code>niri</code>), the desktop session of the click: a drawer is started in that
+one, not in the one the daemon started in. <code>subscribe</code> may carry the
+subscriber's <code>version</code>.</p>
+<p>Replies are <code>{&quot;ok&quot;:true}</code> with optional <code>snapshot</code>, <code>version</code>, <code>art</code>,
+<code>error</code>, or <code>stale</code> and <code>board</code> (the drawer's version) in a <code>ping</code> reply (see
+Upgrades). A client waits 12 seconds for one: the daemon may spend 3 on its
+first scan, 3 on reading a position and 3 on the command. The drawer shows the
+<code>error</code> of a command the user gave in its notice line for 4 seconds, over a
+config problem, which comes back after. Commands wait up to 3 seconds for the daemon's first scan of the
+bus, so a media key that starts the daemon still reaches a player.</p>
+<p>A <code>board</code> subscription receives <code>{&quot;event&quot;:&quot;snapshot&quot;,&quot;snapshot&quot;:{...}}</code> on
+every change, plus <code>{&quot;event&quot;:&quot;show&quot;,...}</code>, <code>{&quot;event&quot;:&quot;toggle&quot;,...}</code>,
+<code>{&quot;event&quot;:&quot;hide&quot;}</code> and <code>{&quot;event&quot;:&quot;quit&quot;}</code> (the drawer exits). The drawer
+follows its subscription with <code>bar_anchor::link</code>: it skips a line it cannot
+read (a newer daemon's event) instead of dropping the link, tries again every
+0.8 s while the daemon is away, and says <code>board_visible</code> again when the link
+comes back with the drawer open. A quit event, SIGTERM and SIGINT all leave
+through <code>bar_anchor::drawer</code>, which gives the mouse binds back first. A <code>bar</code> subscription receives waybar JSON lines, already
+formatted, only when they change. Each subscriber has its own writer
+thread and a queue of 64 lines, so a reader that stops reading never holds
+up the daemon or the other subscribers; one that falls that far behind is
+dropped (a bar reconnects). The daemon reads each subscriber's end too, so one
+that goes away is dropped at once, and with the last drawer goes the reading
+of positions. When a toggle arrives and no drawer is
+subscribed, the daemon starts <code>tannoy-board</code> (next to <code>tannoy</code>, else on
+<code>PATH</code>) and holds the show until it subscribes.</p>
+<p>The snapshot (<code>tannoy status --json</code>) is <code>version</code>, <code>now</code>, <code>players</code> (each
+with <code>bus</code>, <code>key</code>, <code>name</code>, <code>desktop_entry</code>, <code>status</code>, <code>track</code>, <code>position</code>,
+<code>shuffle</code> and <code>loop_status</code> (null when the player has neither),
+<code>position_at</code>, <code>rate</code>, the <code>can_*</code> flags and <code>last_playing</code>), <code>active</code>,
+<code>picked</code>, <code>dnd</code>, <code>hidden</code>, <code>sharing</code>, <code>share_watch</code>, <code>art</code> and
+<code>config_error</code>. Positions and lengths
+are microseconds, times are Unix seconds.</p>
+<h2 id="config-keys">Config keys</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bar.max_chars</code></td>
+<td><code>40</code></td>
+<td>Longest bar text in characters</td>
+</tr>
+<tr>
+<td><code>bar.separator</code></td>
+<td><code>&quot; · &quot;</code></td>
+<td>Between artist and title</td>
+</tr>
+<tr>
+<td><code>bar.icon_playing</code></td>
+<td><code>&quot;&quot;</code></td>
+<td>Glyph before the text while playing</td>
+</tr>
+<tr>
+<td><code>bar.icon_paused</code></td>
+<td><code>&quot;&quot;</code></td>
+<td>Glyph before the text while paused</td>
+</tr>
+<tr>
+<td><code>bar.icon_hidden</code></td>
+<td><code>&quot;\U000F075A&quot;</code></td>
+<td>What do not disturb leaves in the bar</td>
+</tr>
+<tr>
+<td><code>bar.namespace</code></td>
+<td><code>&quot;waybar&quot;</code></td>
+<td>The bar's layer-shell namespace, for anchoring</td>
+</tr>
+<tr>
+<td><code>dnd.hide</code></td>
+<td><code>true</code></td>
+<td>Hide title and cover while do not disturb is on</td>
+</tr>
+<tr>
+<td><code>dnd.text</code></td>
+<td><code>&quot;&quot;</code></td>
+<td>Text after <code>icon_hidden</code> while hidden</td>
+</tr>
+<tr>
+<td><code>dnd.screen_share</code></td>
+<td><code>true</code></td>
+<td>Hide title and cover while the screen is shared (Hyprland)</td>
+</tr>
+<tr>
+<td><code>dnd.mako_mode</code></td>
+<td><code>&quot;do-not-disturb&quot;</code></td>
+<td>The mako mode that means do not disturb</td>
+</tr>
+<tr>
+<td><code>art.enabled</code></td>
+<td><code>true</code></td>
+<td>Cache covers for <code>tannoy art</code> and the drawer</td>
+</tr>
+<tr>
+<td><code>bar.cover</code></td>
+<td><code>false</code></td>
+<td>the cover at the front of the bar text, for a waybar module with <code>&quot;icon&quot;: true</code></td>
+</tr>
+<tr>
+<td><code>bar.progress</code></td>
+<td><code>false</code></td>
+<td>the <code>progress</code> and <code>progress-N</code> classes</td>
+</tr>
+<tr>
+<td><code>art.signal</code></td>
+<td><code>12</code></td>
+<td><code>SIGRTMIN+N</code> sent to waybar on a cover change; <code>0</code> sends nothing</td>
+</tr>
+<tr>
+<td><code>art.fallback</code></td>
+<td><code>&quot;none&quot;</code></td>
+<td>No cover: <code>none</code>, <code>player</code> (app icon) or an image path</td>
+</tr>
+<tr>
+<td><code>art.timeout</code></td>
+<td><code>5</code></td>
+<td>Seconds for an https download</td>
+</tr>
+<tr>
+<td><code>players.ignore</code></td>
+<td><code>[]</code></td>
+<td>Keys or bus-name suffixes never tracked (<code>playerctld</code> always is)</td>
+</tr>
+<tr>
+<td><code>players.prefer</code></td>
+<td><code>[]</code></td>
+<td>Keys that win when nothing is picked, first listed first, within playing and then within the rest</td>
+</tr>
+<tr>
+<td><code>drawer.width</code></td>
+<td><code>400</code></td>
+<td>Panel width in logical pixels</td>
+</tr>
+<tr>
+<td><code>drawer.max_height</code></td>
+<td><code>0.85</code></td>
+<td>Largest height as a fraction of the monitor</td>
+</tr>
+<tr>
+<td><code>drawer.gap</code></td>
+<td><code>8</code></td>
+<td>Gap between the bar and the panel</td>
+</tr>
+<tr>
+<td><code>drawer.skip</code></td>
+<td><code>15</code></td>
+<td>Seconds the podcast buttons jump</td>
+</tr>
+<tr>
+<td><code>drawer.skips</code></td>
+<td><code>&quot;auto&quot;</code></td>
+<td>Skip buttons: <code>auto</code> (podcasts), <code>always</code>, <code>never</code></td>
+</tr>
+<tr>
+<td><code>output.command</code></td>
+<td><code>&quot;~/.config/waybar/scripts/audio-switch.sh output&quot;</code></td>
+<td>Run by the Change button; empty hides it</td>
+</tr>
+<tr>
+<td><code>theme.font</code></td>
+<td>none</td>
+<td>The drawer's font family; none keeps the suite's</td>
+</tr>
+</tbody>
+</table></div>
+<p>Unknown keys are errors, and so is a file that cannot be read: the drawer and
+<code>tannoy doctor</code> say what is wrong, and the last config that parsed stays in
+use (at the start, the defaults). The daemon rereads the config when
+inotify reports a change in its directory (the directory, not the file, so
+an editor that saves by renaming a new file over the old one is seen; for a
+symbolic link, the target's directory too), and
+applies it only if it parses to something different. If the directory does
+not exist yet, the daemon waits for it to be created.</p>
+<h2 id="keyboard">Keyboard</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Action</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><kbd>Space</kbd>, <kbd>k</kbd></td>
+<td>Play or pause</td>
+</tr>
+<tr>
+<td><kbd>←</kbd>, <kbd>j</kbd></td>
+<td>Back 5 seconds</td>
+</tr>
+<tr>
+<td><kbd>→</kbd>, <kbd>l</kbd></td>
+<td>Forward 5 seconds</td>
+</tr>
+<tr>
+<td><kbd>n</kbd>, <kbd>p</kbd></td>
+<td>Next, previous</td>
+</tr>
+<tr>
+<td><kbd>Esc</kbd></td>
+<td>Close</td>
+</tr>
+</tbody>
+</table></div>
+<p>These come before whatever has the focus, so the arrows always seek 5 seconds
+and Space always plays or pauses; <kbd>Tab</kbd> and <kbd>Enter</kbd> reach
+the buttons. They follow the keyboard every drawer in the suite shares
+(<code>bar_anchor::keys</code>): Esc closes, the letters and Space never fire with
+Ctrl, Alt, Super, Meta or Hyper held and act once per press (holding one does
+not repeat it), and the arrows repeat while held.</p>
+</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#goals">Goals</a></li><li class="l2"><a href="#non-goals">Non-goals</a></li><li class="l2"><a href="#architecture">Architecture</a></li><li class="l2"><a href="#paths">Paths</a></li><li class="l2"><a href="#platforms">Platforms</a></li><li class="l2"><a href="#mpris">MPRIS</a></li><li class="l2"><a href="#player-pick">Player pick</a></li><li class="l2"><a href="#the-bar">The bar</a></li><li class="l2"><a href="#upgrades">Upgrades</a></li><li class="l2"><a href="#do-not-disturb">Do not disturb</a></li><li class="l2"><a href="#screen-share">Screen share</a></li><li class="l2"><a href="#cover-art">Cover art</a></li><li class="l2"><a href="#anchoring">Anchoring</a></li><li class="l2"><a href="#look">Look</a></li><li class="l2"><a href="#output-device">Output device</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#config-keys">Config keys</a></li><li class="l2"><a href="#keyboard">Keyboard</a></li></ol></aside></main></div>
+<footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
+</body>
+</html>

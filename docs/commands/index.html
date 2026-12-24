@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Every command: Lamproom docs</title>
+<meta name="description" content="The --help of every Lamproom app on one page.">
+<link rel="canonical" href="https://lamproom.github.io/commands/">
+<meta property="og:title" content="Every command: Lamproom docs">
+<meta property="og:description" content="The --help of every Lamproom app on one page.">
+<meta property="og:image" content="https://lamproom.github.io/social.png">
+<link rel="icon" href="../favicon.ico">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="top"><div class="bar">
+  <a class="brand" href="../"><img src="../marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
+  <a href="../commands/">Commands</a><a href="../config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
+</div></div>
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home on" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc wide"><h1>Every command</h1>
+<p>Each app's <code>--help</code>, as its current release prints it. Type to keep only the commands that match.</p>
+<form class="find" role="search" onsubmit="return false"><label for="q">Filter commands</label><input id="q" type="search" placeholder="doctor, toggle, --json…" autocomplete="off"></form>
+<section class="cmds" id="gantry"><h2><img src="../marks/gantry.svg" alt="" width="28" height="28"><a href="../gantry/#command-reference">Gantry</a> <code>gantry</code></h2><pre class="help"><span class="e">gantry 0.5.1 - GTK4 layer-shell bar for Lamproom
+</span><span class="e">
+</span><span class="e">Commands:
+</span><span class="e">  run [args...]       Start gantry-bar
+</span><span class="e">  init [--dry-run] [--write] [--force] [--path &lt;file&gt;]
+                      Detect Lamproom apps and generate gantry.toml
+</span><span class="e">  doctor              Check compositor, GTK4, config and installed apps
+</span><span class="e">  status [--json]     Query running gantry instance
+</span><span class="e">  reload              Hot-reload gantry.toml (0 ms lamp downtime)
+</span><span class="e">  theme &lt;name&gt;        Switch palette (nord, gruvbox, catppuccin, paper, daypress, lamproom)
+</span><span class="e">  ws-style &lt;mode&gt;     Switch workspace mode (tape, rail, shapes, blueprint, heat, text)
+</span><span class="e">  lamp-style &lt;mode&gt;   Switch lamp style (instruments, waybar, fresnel)
+</span><span class="e">  edit                Toggle live bar inspector and layout editor
+</span><span class="e">  push &lt;id&gt; &lt;json&gt;    Push a frame onto lamps.sock (Day 2 push bus)
+</span><span class="e">  demo-pulse [id]     Preview escalation and drain animations live
+</span><span class="e">  toggle              Show or hide the bar
+</span><span class="e">  shoot &lt;out.png&gt; ... Render headless screenshot via gantry-bar
+</span></pre></section><section class="cmds" id="depot"><h2><img src="../marks/depot.svg" alt="" width="28" height="28"><a href="../depot/#command-reference">Depot</a> <code>lamproom</code></h2><pre class="help"><span class="e">lamproom 0.3.0 - meta-CLI and theme lamp for the Lamproom suite
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  lamproom bar        Waybar/Gantry JSON stream for the theme lamp
+</span><span class="e">  lamproom toggle [--center]
+                      Open or close the lamproom-board theme drawer
+</span><span class="e">  lamproom doctor [--json] [--fast] [--app &lt;id&gt;]
+                      Run shared suite checks and parallel per-app doctors
+</span><span class="e">  lamproom status [--json]
+                      Show active theme, bar host, drawers, daemons, and RSS
+</span><span class="e">  lamproom theme [&lt;name|next|flip|daypress&gt;] [--no-wallpaper] [--json]
+                      Print or sync suite palette (nord, gruvbox, catppuccin,
+                      tokyo-night, rose-pine, kanagawa, paper, latte)
+</span><span class="e">  lamproom scale [&lt;default|comfort|large|next|0.8..1.6&gt;] [--auto-width|--no-auto-width] [--json]
+                      Print or set suite drawer font/layout scale and auto-width
+</span><span class="e">  lamproom scrim [&lt;off|subtle|strong|next&gt;] [--json]
+                      Print or set suite drawer backdrop scrim intensity
+</span><span class="e">  lamproom setup [--apply] [--app &lt;id&gt;]
+                      Inspect or enable suite user services and print manual steps
+</span><span class="e">  lamproom --version  Print version
+</span></pre></section><section class="cmds" id="roundhouse"><h2><img src="../marks/roundhouse.svg" alt="" width="28" height="28"><a href="../roundhouse/#command-reference">Roundhouse</a> <code>rh</code></h2><pre class="help"><span class="e">rh: Roundhouse, a system drawer that opens from your bar
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  rh toggle [--tab NAME] [--host NAME] [--center]
+                                      open or close the drawer from the clicked icon
+</span><span class="e">  rh show [--tab NAME] [--host NAME] [--center]
+                                      open the drawer
+</span><span class="e">  rh hide                             close the drawer
+</span><span class="e">  rh bar                              the waybar module (prints JSON lines)
+</span><span class="e">  rh session [on|off|toggle]          a recording session: audio dropouts and loud
+                                      fans light the lamp (no argument: show it)
+</span><span class="e">  rh ack [WHAT|all] [--for 7d]        stop a reason lighting the lamp until it
+                                      clears or gets worse (no argument: list)
+</span><span class="e">  rh unack WHAT|all                   light the lamp for it again
+</span><span class="e">  rh status [--host NAME] [--json] [--show-ip]
+                                      print what the drawer shows (the public
+                                      IP stays hidden without --show-ip)
+</span><span class="e">  rh fleet [--json]                   list this machine and connected fleet peers
+</span><span class="e">  rh updates [check]                  what waits to be installed, and whether a
+                                      reboot is due; check asks the repositories,
+                                      the AUR and Arch news (run it from a timer)
+</span><span class="e">  rh history [--since 24h] [--json]   what the lamp said, and when
+</span><span class="e">  rh doctor [--audio]                 check the setup (--audio: is it fit to record?)
+</span><span class="e">  rh daemon                           run the daemon in the foreground
+</span><span class="e">  rh restart                          restart the daemon and the drawer (after an
+                                      upgrade they do it on their own)
+</span><span class="e">  rh --version
+</span><span class="e">
+</span><span class="e">Tabs: machine, storage, network, ports, updates.
+</span><span class="e">Config: ~/.config/roundhouse/config.toml
+</span></pre></section><section class="cmds" id="switchyard"><h2><img src="../marks/switchyard.svg" alt="" width="28" height="28"><a href="../switchyard/#command-reference">Switchyard</a> <code>yard</code></h2><pre class="help"><span class="e">yard: a dispatch board for the scripts you keep writing
+</span><span class="e">
+</span><span class="e">usage: yard &lt;command&gt; [args]
+</span><span class="e">
+</span><span class="e">  toggle [--center]        show or hide the board (what the bar click runs)
+</span><span class="e">  show [--center] | hide   show or hide the board explicitly
+</span><span class="e">  ls [--json]              list tasks with their state
+</span><span class="e">  run &lt;id&gt; [-p k=v]... [--variant name] [--clean] [--at when]
+                           run a task, now or once later (--at 18:00,
+                           tomorrow 08:00, fri 17:30, in 30m). A guarded
+                           one asks first, or takes --confirm &lt;id&gt;
+</span><span class="e">  stop &lt;id&gt;                stop a task, take it out of the queue or
+                           cancel its --at run
+</span><span class="e">  log &lt;id&gt; [-f] [-n N]     print or follow a task&#x27;s log
+</span><span class="e">  ack [id]                 acknowledge failures and missed runs
+</span><span class="e">  approve [id]             let a repo&#x27;s schedule run unattended; without an
+                           id, list the ones that wait and what they run
+</span><span class="e">  exec [--mem 16G] [--on &lt;place&gt; | --here] -- &lt;command&gt;
+                           run a command on the main line (queued, memory
+                           checked, capped) with its output here and its
+                           exit code; kept in History. From a repo with
+                           [remote] it runs on a place, in Docker
+</span><span class="e">  places [--json]          each place: up or down and why, its jobs, cores
+                           and memory
+</span><span class="e">  probes [--json]          each probe ([probe.&lt;id&gt;] in tasks.d): up, down
+                           or held behind another, since when and why
+</span><span class="e">  summary                  the read-only summary [summary] serves, as JSON:
+                           lamps, failing, jobs and their runs, probes by hour
+</span><span class="e">  peers [--json]           each other machine this one links to: linked or
+                           unreachable since when, and its own lamp
+</span><span class="e">  link [--attended]        the far end of a link from another machine&#x27;s
+                           daemon (an ssh key&#x27;s forced command): JSON lines
+                           on stdin and stdout, read-only unless --attended
+</span><span class="e">  mark &lt;id&gt; [--commit sha] [--failed reason]
+                           record a run done outside Switchyard (a deploy
+                           by hand): ok at head or sha, or failed
+</span><span class="e">  where [--json]           what each task&#x27;s target has: at head, behind or
+                           failed, by repo
+</span><span class="e">  status                   one-line summary
+</span><span class="e">  history [id] [--json]    what ran, folded into episodes by day
+</span><span class="e">  inspect [repo] [--tag t] [--json] [--refresh]
+                           what each repo needs from you (needs [inspection])
+</span><span class="e">  inspect &lt;repo&gt; --remove-worktrees | --delete-branches
+                           clear merged worktrees or branches
+</span><span class="e">  add [dir]                scaffold a .yard.toml for a repo
+</span><span class="e">  adopt cron [--from file] [--print]
+                           turn your crontab into scheduled tasks
+</span><span class="e">  reload                   re-read config and manifests now
+</span><span class="e">  bar                      waybar module: stream the aggregate state
+</span><span class="e">  setup [--uninstall]      start Switchyard at login, write a starter config
+</span><span class="e">  doctor                   check the setup
+</span><span class="e">  daemon                   run the daemon (the user unit does this)
+</span><span class="e">  version
+</span></pre></section><section class="cmds" id="waybill"><h2><img src="../marks/waybill.svg" alt="" width="28" height="28"><a href="../waybill/#command-reference">Waybill</a> <code>waybill</code></h2><pre class="help"><span class="e">waybill: a board for Taskwarrior
+</span><span class="e">
+</span><span class="e">Working a task (add --json to any of these, or to a Looking command, for JSON):
+</span><span class="e">  waybill next [--project P] [--peek]   Clear abandoned starts, pick the most urgent
+                                        ready task and start it under a claim
+</span><span class="e">  waybill start ID [--take]             Start a named task under a claim
+</span><span class="e">  waybill visit ID TEXT...              Log what happened and what is next
+</span><span class="e">  waybill done ID [TEXT...]             Finish it; prints what that freed
+</span><span class="e">  waybill drop ID --wont|--invalid|--dup-of ID [TEXT...]
+                                        Close it without doing it, saying why;
+                                        works on a task closed as done too
+</span><span class="e">  waybill stop ID [WHY...]              Put it back, unfinished
+</span><span class="e">  waybill show ID                       A task in full: note path, visits, ties
+</span><span class="e">  waybill find [--project P] [--all] WORDS...
+                                        Tasks whose title, ref, visits or note
+                                        hold every word; --all adds closed ones
+</span><span class="e">
+</span><span class="e">Changing the list:
+</span><span class="e">  waybill add [--project P] [--priority H|M|L] [--tag T]... [--ref R]
+              [--after ID]... [--note TEXT | --note-file F] [--force] -- TITLE
+                                        Add a task; refuses what lint would flag
+                                        unless --force
+</span><span class="e">  waybill edit ID [--priority H|M|L] [--tag T]... [--untag T]... [--project P]
+              [--title TEXT] [--ref R] [--force]
+                                        Change a task; refuses what lint would flag
+</span><span class="e">  waybill note ID [--set TEXT | --set-file F | --append TEXT]
+                                        Print a note&#x27;s path, or replace or add to it
+</span><span class="e">  waybill ask [ID] [--project P] [--priority P] (--pick O [--why TEXT] | --open --why TEXT)
+              --option O... [--context TEXT] [-- TITLE]
+                                        File a decision for the user: the option you
+                                        would take and why, or why it is theirs alone
+</span><span class="e">  waybill ask ID --proceed --pick O [--why TEXT] --option O... -- QUESTION
+                                        Note a fork you settled with your pick on
+                                        the task you are working, for the user to
+                                        look over; keep working
+</span><span class="e">  waybill rule ID TEXT...               Record the user&#x27;s ruling on a decision
+</span><span class="e">  waybill keep ID                       Keep every heads-up waiting on a task
+</span><span class="e">  waybill overturn ID OPTION...         Overturn a heads-up: file a task to redo
+                                        the work with OPTION
+</span><span class="e">
+</span><span class="e">Looking:
+</span><span class="e">  waybill glance                        Each project&#x27;s verdict: send an agent,
+                                        your call, your hands, running, waiting
+</span><span class="e">  waybill go PROJECT                    The line that sets a session to work
+                                        through a project&#x27;s ready lane
+</span><span class="e">  waybill lanes                         Each lane&#x27;s count and its first cards
+</span><span class="e">  waybill lint [--strict]               Open tasks that break the house rules,
+                                        and recent drops closed as done
+</span><span class="e">  waybill snapshot                      Everything the board draws, as JSON
+</span><span class="e">  waybill whoami                        Who a claim made here would name
+</span><span class="e">  waybill doctor                        Check Taskwarrior, the config, waybar,
+                                        the drawer and the launcher; exits 1
+                                        when something is broken
+</span><span class="e">
+</span><span class="e">The bar:
+</span><span class="e">  waybill bar                           The waybar module (prints a line per change)
+</span><span class="e">  waybill toggle                        Open or close the Desk drawer
+</span><span class="e">
+</span><span class="e">The phone:
+</span><span class="e">  waybill serve [--listen ADDR]         Serve the list to the phone app (serve.* in
+                                        the config sets the address and HTTPS)
+</span><span class="e">  waybill pair [--url URL] [--new]      Show the link and QR code that pair a
+                                        phone; --new unpairs the old one
+</span><span class="e">
+</span><span class="e">ID is a task&#x27;s uuid or its first 8 characters. A value may be written
+</span><span class="e">--project=P. Text that starts with -- goes after a bare --: everything from
+</span><span class="e">there on is words. --demo makes glance, go, lanes, snapshot, bar and serve
+</span><span class="e">read a made-up list. The board itself is `waybill-board`.
+</span></pre></section><section class="cmds" id="credential-broker"><h2><img src="../marks/credential-broker.svg" alt="" width="28" height="28"><a href="../credential-broker/#command-reference">Signal Box</a> <code>broker</code></h2><pre class="help"><span class="e">broker keeps secrets in age-encrypted files. Humans authorize with a
+</span><span class="e">hardware touch; agents run commands with secrets without seeing them.
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker [flags]
+</span><span class="e">  broker [command]
+</span><span class="e">
+</span><span class="e">Human commands:
+</span><span class="e">  backup      Write a passphrase-encrypted copy of the vault
+</span><span class="e">  bar         Print Signal Box&#x27;s lamp for waybar, one JSON line per change
+</span><span class="e">  board       Open or close the Signal Box panel from the bar icon
+</span><span class="e">  doctor      Check vault, binaries, keyring, pcscd, and bar integration
+</span><span class="e">  forget-copy Stop listing a copy that exec --copy-to recorded
+</span><span class="e">  get         Print a secret (private needs a fresh touch)
+</span><span class="e">  grant       Let exec use private secrets for a while (one touch)
+</span><span class="e">  import      Move NAME=value lines from a shell env file into the vault
+</span><span class="e">  init        Create the vault, wrapped to one or more unlock identities
+</span><span class="e">  log         Show the audit log
+</span><span class="e">  phone       Approve requests on a phone, with a security key plugged into it
+</span><span class="e">  restore     Rebuild the vault from a backup
+</span><span class="e">  revoke      Drop grants before they expire
+</span><span class="e">  rm          Delete a secret
+</span><span class="e">  set         Store a secret from a hidden prompt or stdin
+</span><span class="e">
+</span><span class="e">Agent commands (never prompt in the terminal):
+</span><span class="e">  exec        Run CMD with secrets in its environment, redacting its output
+</span><span class="e">  ls          List secrets, tiers, descriptions, grants, and copies (never values)
+</span><span class="e">  request     Ask the human for a grant in a window on their desktop
+</span><span class="e">
+</span><span class="e">Additional Commands:
+</span><span class="e">  help        Help about any command
+</span><span class="e">
+</span><span class="e">Flags:
+</span><span class="e">  -h, --help      help for broker
+</span><span class="e">  -v, --version   version for broker
+</span><span class="e">
+</span><span class="e">Use &quot;broker [command] --help&quot; for more information about a command.
+</span></pre><pre class="help"><span class="e">backup writes the whole vault, with the private tier identity unwrapped
+</span><span class="e">(one touch), to FILE encrypted with a passphrase alone. The passphrase is
+</span><span class="e">all it takes to restore it, and all that protects it.
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker backup -o FILE [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+      --generate-passphrase   generate a 7 word diceware passphrase
+</span><span class="e">  -h, --help                  help for backup
+      --include-log           include the audit log
+</span><span class="e">  -o, --output string         backup file to write
+</span></pre><pre class="help"><span class="e">bar is waybar&#x27;s custom module for Signal Box: it prints the lamp as
+</span><span class="e">JSON whenever it changes (glyph, live count, class, tooltip) and runs
+</span><span class="e">until waybar stops it. It never sees a secret&#x27;s value. With
+</span><span class="e">lock.on_screen_lock = &quot;revoke&quot; in board.toml it also drops every grant
+</span><span class="e">when the screen locks.
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker bar [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+</span><span class="e">  -h, --help   help for bar
+      --once   print one line and exit
+</span></pre><pre class="help"><span class="e">board toggles Signal Box, the panel behind the lamp in your bar: what is
+</span><span class="e">live, the requests open or missed, the day&#x27;s activity, and the vault&#x27;s
+</span><span class="e">loose ends. On Hyprland it springs out of the icon you clicked; elsewhere
+</span><span class="e">it opens centered. --json prints what it shows instead, for scripts.
+</span><span class="e">Settings are in board.toml beside config.json.
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker board [--tab TAB] [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+      --center       open in the middle of the screen instead of at the icon
+</span><span class="e">  -h, --help         help for board
+      --json         print what the panel shows as JSON and exit
+      --tab string   open on this tab: live, asks, register, vault
+</span></pre><pre class="help"><span class="e">Check vault, binaries, keyring, pcscd, and bar integration
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker doctor [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+</span><span class="e">  -h, --help   help for doctor
+      --json   machine-readable output
+</span></pre><pre class="help"><span class="e">exec runs CMD with each NAME added to its environment. Public secrets
+</span><span class="e">come from disk; private ones need a live grant. When stdout or stderr is
+</span><span class="e">not a terminal, private values in it are replaced with [REDACTED:NAME].
+</span><span class="e">stdin, signals, and the exit status pass through.
+</span><span class="e">
+</span><span class="e">With --request, missing grants are asked for in a window on the human&#x27;s
+</span><span class="e">desktop (see broker request), showing CMD, and CMD runs once granted.
+</span><span class="e">
+</span><span class="e">--copy-to DEST records, in this exec&#x27;s audit log line, that CMD copies
+</span><span class="e">the secrets to DEST (free text, such as host:/path). Broker does not copy
+</span><span class="e">anything; broker ls lists the copies, and set names them when the value
+</span><span class="e">changes.
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker exec NAME... -- CMD [ARGS...] [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+      --copy-to stringArray   record that CMD copies the secrets to DEST, e.g. host:/path (repeatable)
+</span><span class="e">  -h, --help                  help for exec
+      --reason string         why you need them: logged, and shown to the human with --request
+      --request               ask the human for missing grants in a desktop window, then run
+</span></pre><pre class="help"><span class="e">forget-copy drops DEST from the copies broker ls lists, for each NAME or,
+</span><span class="e">without names, for every secret copied there. Use it once the copy is
+</span><span class="e">deleted. The audit log keeps the exec that made it.
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker forget-copy DEST [NAME...] [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+</span><span class="e">  -h, --help   help for forget-copy
+</span></pre><pre class="help"><span class="e">get prints a secret&#x27;s value and a newline. Public secrets print at once.
+</span><span class="e">Private secrets always need a fresh touch; a grant does not count, since
+</span><span class="e">grants are for exec only.
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker get NAME [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+</span><span class="e">  -h, --help   help for get
+</span></pre><pre class="help"><span class="e">Let exec use private secrets for a while (one touch)
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker grant NAME... | --all [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+      --all            grant every private secret
+      --for duration   grant duration (default from config, max 24h)
+      --force          allow a duration over 24h
+</span><span class="e">  -h, --help           help for grant
+</span></pre><pre class="help"><span class="e">import reads export NAME=value and NAME=value lines from a shell env file
+</span><span class="e">such as ~/.zshenv, stores each value, and prints the lines that can now
+</span><span class="e">be deleted. It never prints values and never edits FILE. Values the shell
+</span><span class="e">would have to work out ($VAR, $(cmd), ~) are skipped and reported, as are
+</span><span class="e">names already in the vault (unless --overwrite) and invalid names.
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker import FILE [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+      --dry-run     report what would be imported without storing anything
+</span><span class="e">  -h, --help        help for import
+      --overwrite   replace secrets already in the vault
+      --public      store imported secrets in the public tier
+</span></pre><pre class="help"><span class="e">Create the vault, wrapped to one or more unlock identities
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker init --identity FILE... [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+</span><span class="e">  -h, --help                      help for init
+      --identity stringArray      age identity file that unlocks the private tier (repeatable)
+      --insecure-plain-identity   allow plain AGE-SECRET-KEY identities (tests only: they protect nothing)
+</span></pre><pre class="help"><span class="e">Show the audit log
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker log [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+</span><span class="e">  -h, --help             help for log
+      --json             print raw JSON lines
+      --name string      only entries for this secret
+      --since duration   only entries newer than this (e.g. 24h)
+</span></pre><pre class="help"><span class="e">List secrets, tiers, descriptions, grants, and copies (never values)
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker ls [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+</span><span class="e">  -h, --help   help for ls
+      --json   machine-readable output
+</span></pre><pre class="help"><span class="e">A phone enrolled here shows requests on broker&#x27;s phone page (an HTTPS
+</span><span class="e">page this machine serves on the local network while a request is open)
+</span><span class="e">or in broker&#x27;s Android app, and gets a notification for each. Approving
+</span><span class="e">takes a touch of a security key plugged into the phone, whose PRF output
+</span><span class="e">(hmac-secret) unlocks the vault. The app needs no PIN for the key, and
+</span><span class="e">its notifications come through Firebase (broker phone fcm).
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker phone [flags]
+</span><span class="e">  broker phone [command]
+</span><span class="e">
+</span><span class="e">Available Commands:
+</span><span class="e">  enroll      Enroll a phone and the security key plugged into it
+</span><span class="e">  fcm         Set up the Firebase project the Android app&#x27;s notifications come through
+</span><span class="e">  ls          List enrolled phones
+</span><span class="e">  rm          Remove a phone: the vault no longer opens with its key (one touch)
+</span><span class="e">
+</span><span class="e">Flags:
+</span><span class="e">  -h, --help   help for phone
+</span><span class="e">
+</span><span class="e">Use &quot;broker phone [command] --help&quot; for more information about a command.
+</span></pre><pre class="help"><span class="e">request opens a window on the human&#x27;s desktop asking them to grant the
+</span><span class="e">private NAMEs, and waits (up to --timeout) for them to approve with a
+</span><span class="e">touch, their passphrase, or a click, depending on the vault. --reason is
+</span><span class="e">shown to them as your words. Names already granted need nothing, unless
+</span><span class="e">--for asks for longer than their grant has left: then the window offers
+</span><span class="e">to extend it.
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker request NAME... [--for DUR] [--reason TEXT] [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+      --for duration       grant duration to ask for (default from config, max 24h)
+</span><span class="e">  -h, --help               help for request
+      --reason string      why you need them, shown to the human
+      --timeout duration   how long to wait for the human (default 2m0s)
+</span></pre><pre class="help"><span class="e">restore rebuilds the vault from a backup and wraps the private tier to the
+</span><span class="e">--identity files, or to the unlock identities in the backup (the same
+</span><span class="e">YubiKey). The local audit log is kept; the backup&#x27;s log, if any, becomes
+</span><span class="e">the log only where there is none, and is saved beside it otherwise.
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker restore FILE [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+      --force                     replace an existing vault
+</span><span class="e">  -h, --help                      help for restore
+      --identity stringArray      wrap the private tier to this identity instead of the backup&#x27;s (repeatable)
+      --insecure-plain-identity   allow plain AGE-SECRET-KEY identities (tests only: they protect nothing)
+</span></pre><pre class="help"><span class="e">Drop grants before they expire
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker revoke NAME... | --all [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+      --all    revoke every grant
+</span><span class="e">  -h, --help   help for revoke
+</span></pre><pre class="help"><span class="e">Delete a secret
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker rm NAME [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+</span><span class="e">  -h, --help   help for rm
+</span></pre><pre class="help"><span class="e">Store a secret from a hidden prompt or stdin
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  broker set NAME [flags]
+</span><span class="e">
+</span><span class="e">Flags:
+      --desc string   one-line description of what the secret is for
+</span><span class="e">  -h, --help          help for set
+      --private       move an existing public secret to the private tier
+      --public        store in the public tier (no touch, not redacted)
+      --stdin         read the value from stdin instead of a prompt
+</span></pre></section><section class="cmds" id="tablet"><h2><img src="../marks/tablet.svg" alt="" width="28" height="28"><a href="../tablet/#command-reference">Tablet</a> <code>tablet</code></h2><pre class="help"><span class="e">tablet: the VPN lamp for waybar, around openvpn3
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  tablet connect [profile] [--wait]
+                                    start a session (no profile: the default one;
+                                    --wait: until it works, exit 75 if it fails)
+</span><span class="e">  tablet disconnect [profile|--all]  end a profile&#x27;s session, or every session
+</span><span class="e">  tablet reconnect [profile] [--wait]
+                                    end the session and start a new one
+</span><span class="e">  tablet ack [profile]              dismiss a dropped or failed profile
+</span><span class="e">  tablet signin [profile]           open the waiting sign-in page again
+</span><span class="e">  tablet check [profile]            check now: probes, DNS and traffic (exit 75
+                                    when a tunnel does not work)
+</span><span class="e">  tablet why &lt;host|url&gt;             which profile a host needs and whether it
+                                    is up (exit 75 when it is down)
+</span><span class="e">  tablet need [profile] [--reason &lt;text&gt;] [--timeout &lt;secs&gt;] -- &lt;command&gt;...
+                                    run a command once the profile is
+                                    connected, asking you on the bar first
+                                    (exit 75 when it is not)
+</span><span class="e">  tablet status [--json]            every profile and session
+</span><span class="e">  tablet history [--count &lt;n&gt;]      what happened, newest first
+</span><span class="e">  tablet doctor [--repair]          check openvpn3, the config and the bar
+</span><span class="e">  tablet toggle [--tab &lt;name&gt;] [--center]
+                                    open or close the drawer from the clicked icon
+                                    (a tab: now, checks, doctor or history)
+</span><span class="e">  tablet show [--tab &lt;name&gt;] [--center]
+                                    open the drawer
+</span><span class="e">  tablet hide                       close the drawer
+</span><span class="e">  tablet help [command]             this, or one command&#x27;s part of it
+</span><span class="e">  tablet bar                        the waybar module (prints JSON lines)
+</span><span class="e">  tablet daemon                     run the daemon in the foreground
+</span><span class="e">  tablet restart [--force]          restart the daemon and the drawer (with
+                                    --force, one that does not answer)
+</span><span class="e">  tablet --version
+</span><span class="e">
+</span><span class="e">Config: ~/.config/tablet/config.toml
+</span></pre></section><section class="cmds" id="logbook"><h2><img src="../marks/logbook.svg" alt="" width="28" height="28"><a href="../logbook/#command-reference">Logbook</a> <code>logbook</code></h2><pre class="help"><span class="e">logbook: an On Air lamp for waybar, with meetings, screen captures,
+</span><span class="e">dictation and transcripts behind it
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  logbook toggle [--center]           open or close the drawer from the clicked icon
+</span><span class="e">  logbook show [--center] | hide      open or close the drawer
+</span><span class="e">  logbook toggle meeting|screen       start or stop a recording (screen asks
+                                      Lineside, else slurp, for a region)
+</span><span class="e">  logbook start meeting|screen        start a recording
+</span><span class="e">  logbook stop [meeting|screen]       stop one recording, or everything
+</span><span class="e">  logbook mark                        mark this moment in the meeting; the
+                                      transcript gets a heading here
+</span><span class="e">  logbook dictate                     start or stop voxtype dictation
+</span><span class="e">  logbook queue &lt;dir&gt;                 queue a meeting folder for a transcript
+</span><span class="e">  logbook transcribe &lt;dir&gt;            transcribe a meeting folder now (what the
+                                      queue runs)
+</span><span class="e">  logbook list [--json]               recent recordings
+</span><span class="e">  logbook copy [dir]                  copy a transcript (default: the newest)
+</span><span class="e">  logbook bar                         the waybar module (prints JSON lines)
+</span><span class="e">  logbook status [--json]             what is recording and who has the mic
+</span><span class="e">  logbook doctor                      check the setup
+</span><span class="e">  logbook setup [--systemd]           add the transcribe task to Switchyard, and
+                                      with --systemd a user service
+</span><span class="e">  logbook daemon                      run the daemon in the foreground
+</span><span class="e">  logbook --version
+</span><span class="e">
+</span><span class="e">Config: ~/.config/logbook/config.toml
+</span></pre></section><section class="cmds" id="layover"><h2><img src="../marks/layover.svg" alt="" width="28" height="28"><a href="../layover/#command-reference">Layover</a> <code>layover</code></h2><pre class="help"><span class="e">layover: a screensaver for Wayland that looks after your monitor
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  layover daemon                 run the idle line (start it from your compositor)
+</span><span class="e">  layover bar                    the waybar module: one JSON line per change
+</span><span class="e">  layover toggle [--center]      open or close the drawer from the clicked moon
+</span><span class="e">  layover show [--center]        open the drawer
+</span><span class="e">  layover menu [--center]        the quick menu: holds, start, Audition (the lamp&#x27;s right click)
+</span><span class="e">  layover status                 what the idle line is doing, and why (exits 1 when the
+                                 daemon isn&#x27;t running)
+</span><span class="e">  layover now                    start the saver now
+</span><span class="e">  layover stop                   stop the saver
+</span><span class="e">  layover hold &lt;duration&gt;        hold the saver, the lock and the dark (&quot;1h&quot;, &quot;30m&quot;);
+                                 &quot;+15m&quot; or &quot;-15m&quot; lengthens or shortens a hold
+</span><span class="e">  layover next [&lt;id&gt;]            start the next run with a hack, or skip the one up next
+</span><span class="e">  layover release                end a hold
+</span><span class="e">  layover check                  check the config and list every value looser than shipped
+</span><span class="e">  layover doctor                 check the setup: the daemon, the compositor, Vulkan,
+                                 pactl, the lock, waybar and the drawer
+</span><span class="e">  layover hacks                  list the hacks (* in the rotation, ** starred)
+</span><span class="e">  layover rotation &lt;id&gt; never|sometimes|often
+                                 take a hack out of the rotation, put it back, or star it
+</span><span class="e">  layover audition [--from &lt;id&gt;] step through every hack on the screen: arrows step,
+                                 k keeps one in the rotation or leaves it out, s stars it,
+                                 space pauses, Esc or a click ends it
+</span><span class="e">  layover saver [--hack &lt;id&gt;]... [--for &lt;duration&gt;]
+                                 show hacks now, without the daemon
+</span><span class="e">  layover wear [&lt;id&gt;...] [--minutes &lt;n&gt;] [--out &lt;dir&gt;] [--canvas &lt;W&gt;x&lt;H&gt;]
+                                 run the wear test against your config, on your desk or a
+                                 canvas of that size, and write heat maps
+</span><span class="e">  layover thumbs [&lt;id&gt;...] [--force] [--first=&lt;id&gt;,&lt;id&gt;] [--gentle]
+                                 draw the drawer&#x27;s thumbnails (only stale ones unless --force),
+                                 some of them first, with a pause between
+</span><span class="e">  layover --version
+</span><span class="e">
+</span><span class="e">The config is ~/.config/layover/layover.toml; `layover check` explains it.
+</span></pre></section><section class="cmds" id="daypress"><h2><img src="../marks/daypress.svg" alt="" width="28" height="28"><a href="../daypress/#command-reference">Daypress</a> <code>daypress</code></h2><pre class="help"><span class="e">daypress: daily botanical vector wallpapers for Wayland
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  daypress bar                    Waybar custom module (prints JSON lines on changes)
+</span><span class="e">  daypress toggle [--center]      Open or close the daypress-board drawer
+</span><span class="e">  daypress show [--center]        Open the daypress-board drawer
+</span><span class="e">  daypress apply [opts]           Render and apply today&#x27;s wallpaper via awww
+                                  (--plate keeps it for the day; --dry-run only renders)
+     [--date YYYY-MM-DD] [--plate &lt;id&gt;] [--theme &lt;name&gt;] [--no-card] [--dry-run]
+</span><span class="e">  daypress next                   Swap today to the next in-season plate and apply
+</span><span class="e">  daypress pin [&lt;id&gt;|off]         Pin today (or &lt;id&gt;), or release an active pin
+</span><span class="e">  daypress ban [&lt;id&gt;] [--reason &lt;text&gt;]
+                                  Flag a defective plate and swap away immediately
+</span><span class="e">  daypress unban &lt;id&gt;             Clear a flag on a plate
+</span><span class="e">  daypress pick &lt;id&gt; [--day MM-DD]
+                                  Assign a plate to today (or MM-DD) every year
+</span><span class="e">  daypress unpick [MM-DD]         Clear today&#x27;s (or that day&#x27;s) pick and swap
+</span><span class="e">  daypress bias &lt;cat&gt; &lt;0|1|2&gt;     Set representation weight (conifer|fern|fungi|cactus|berry|leaf)
+</span><span class="e">  daypress theme &lt;name&gt;           Set theme (nord, nord0, gruvbox, catppuccin, tokyo-night, rose-pine, kanagawa, warm-paper, latte, raw, #rrggbb, default)
+</span><span class="e">  daypress card &lt;on|off&gt;          Toggle the left-side Species Info Card on desktop renders
+</span><span class="e">  daypress render &lt;id&gt; --out &lt;png&gt; [--theme &lt;name&gt;] [--width W] [--height H] [--no-card] [--no-matte]
+</span><span class="e">  daypress trace &lt;raster&gt; --out &lt;svg&gt; [--max-k 12] [--k N] [--no-demat] [--turdsize N]
+                                  [--json|--toml]   (--toml prints the almanac.toml colors)
+</span><span class="e">  daypress status                 Print active wallpaper and pool summary
+</span><span class="e">  daypress list [--cat &lt;cat&gt;]     List cataloged plates
+</span><span class="e">  daypress calendar [--month N]   Show themed calendar slots (1..12)
+</span><span class="e">  daypress stock-check [--min-days N]
+                                  Exit non-zero with error line when unseen stock runs low
+</span><span class="e">  daypress doctor                 Verify config, plates, potrace, and awww setup
+</span><span class="e">  daypress --version
+</span></pre></section><section class="cmds" id="tender"><h2><img src="../marks/tender.svg" alt="" width="28" height="28"><a href="../tender/#command-reference">Tender</a> <code>tender</code></h2><pre class="help"><span class="e">tender: generation fuel gauge (Nano Banana quota, Prepay, monthly credits) and Prepay API dispenser
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  tender bar                      Waybar custom module (prints JSON lines on changes)
+</span><span class="e">  tender toggle [--center]        Open or close the tender-board drawer
+</span><span class="e">  tender show [--center]          Open the tender-board drawer
+</span><span class="e">  tender gen [-p|--prompt] &lt;text&gt; -o|--out &lt;path&gt; [--model &lt;id&gt;] [--ref &lt;img_path&gt;]...
+             [--aspect 1:1] [--size 1K] [--tag &lt;label&gt;] [--allow-paid] [--overwrite]
+             [--dry-run] [--json]
+                                  Generate one image via paid Gemini Prepay API (`broker`)
+</span><span class="e">  tender batch submit &lt;manifest.jsonl|-&gt; [--model &lt;id&gt;] [--size 1K] [--aspect 1:1]
+                      [--tag &lt;label&gt;] [--name &lt;display&gt;] [--file-mode] [--wait]
+                      [--poll-secs 15] [--max-wait-mins 1440] [--allow-paid]
+                      [--overwrite] [--dry-run] [--json]
+                                  Submit async batch image generation (50% off NB 2.1 / Lite)
+</span><span class="e">  tender batch status [&lt;id&gt;] [--local] [--json]
+                                  Check batch jobs remotely (or locally with --local)
+</span><span class="e">  tender batch collect [&lt;id&gt;|--all] [--json]
+                                  Save finished batch images and log their cost (default: all)
+</span><span class="e">  tender batch cancel &lt;id&gt;... [--json]
+                                  Ask the API to stop batches and report what happened
+</span><span class="e">  tender batch recover [&lt;id&gt;]     Find batches whose submit was interrupted
+</span><span class="e">  tender batch discard &lt;id&gt; [--force]
+                                  Stop tracking a batch
+</span><span class="e">  tender status [--json]          Print Antigravity 5h bucket and Prepay wallet status
+</span><span class="e">  tender credits [--json]         Show monthly credit services ([credits.*] in config.toml)
+</span><span class="e">  tender credits read [&lt;service&gt;...] [--if-granted] [--quiet]
+                                  Read balances from the APIs (keys through broker, which asks
+                                  for a grant; --if-granted only uses one that is already live)
+</span><span class="e">  tender credits login &lt;service&gt; [--no-browser]
+                                  Sign in once in a browser so tender can read it (Suno)
+</span><span class="e">  tender credits logout &lt;service&gt; Forget that sign-in
+</span><span class="e">  tender credits set &lt;service&gt; --left N [--limit N] [--dl-left N] [--dl-limit N]
+                     [--next-reset &lt;RFC 3339&gt;] [--plan &lt;name&gt;]
+                                  Record a balance someone checked (manual readers)
+</span><span class="e">  tender credits spend &lt;service&gt; &lt;credits&gt; [--downloads N] [--what &lt;text&gt;] [--tag &lt;label&gt;]
+                                  Record credits spent, so the balance drops before the next read
+</span><span class="e">  tender credits open &lt;service&gt;   Open the service&#x27;s usage page (`url` in its config)
+</span><span class="e">  tender lock                     Lock paid API calls (kill-switch)
+</span><span class="e">  tender unlock                   Unlock paid API calls
+</span><span class="e">  tender lock-toggle              Toggle paid API lock state
+</span><span class="e">  tender deposit &lt;usd&gt; [--reset-spent]
+                                  Set Prepay deposit limit (and optionally start new cycle)
+</span><span class="e">  tender topup &lt;usd&gt;              Add USD to Prepay deposit limit and clear 402 block
+</span><span class="e">  tender cloud-credit [list] [--json]
+                                  Show active Google Cloud / Developer Program credits
+</span><span class="e">  tender cloud-credit add &lt;usd&gt; [--months N] [--note &lt;text&gt;]
+                                  Record a Cloud credit grant (burns before Prepay cash)
+</span><span class="e">  tender cloud-credit set &lt;usd&gt; [--months N] [--note &lt;text&gt;]
+                                  Set active Cloud credit balance without skewing history
+</span><span class="e">  tender cloud-credit clear       Expire active unspent Cloud credits
+</span><span class="e">  tender record-spend &lt;usd&gt; --model &lt;id&gt; [--tag &lt;label&gt;] [--tokens-in N]
+             [--tokens-img N] [--tokens-txt N] [--tier standard|batch] [--mark-active]
+                                  Append an external/manual API call to ledger.jsonl
+</span><span class="e">  tender ledger [--limit N] [--all] [--json]
+                                  Show recent API calls in the ledger
+</span><span class="e">  tender ledger --repair          Drop unreadable ledger lines (keeps the original)
+</span><span class="e">  tender open-billing             Open Google AI Studio billing in default browser
+</span><span class="e">  tender doctor                   Verify config, state, ledger, batches, broker and board
+</span><span class="e">  tender --version
+</span><span class="e">
+</span><span class="e">Exit codes:
+</span><span class="e">  0 done   1 failed, nothing bought   2 bad arguments
+</span><span class="e">  3 bought, but an image was refused or not saved
+</span><span class="e">  4 outcome unknown, may have been bought: do not retry blindly
+</span><span class="e">  5 refused by tender (locked, capped, 402, included quota first)   6 rate limited
+</span></pre></section><section class="cmds" id="timetable"><h2><img src="../marks/timetable.svg" alt="" width="28" height="28"><a href="../timetable/#command-reference">Timetable</a> <code>timetable</code></h2><pre class="help"><span class="e">timetable: your calendar in the waybar clock
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  timetable bar                     the waybar module (prints JSON lines)
+</span><span class="e">  timetable toggle [--center] [--month]
+                                    open or close the drawer from the clicked clock;
+                                    --month opens it on the month
+</span><span class="e">  timetable show [--center] [--month] | hide
+                                    open or close the drawer
+</span><span class="e">  timetable join [--dry-run]        switch to the meeting workspace and open the
+                                    current or next meeting&#x27;s link
+</span><span class="e">  timetable calendar [--dry-run]    open today in Google Calendar
+</span><span class="e">  timetable focus start|stop|toggle a focus block until just before the next event
+</span><span class="e">  timetable focus status            the running block
+</span><span class="e">  timetable quiet [on|off|auto|toggle|status] [--for SPAN | --until WHEN]
+                                    silence reminders and bar alerts
+</span><span class="e">  timetable agenda [--days N] [--json]
+                                    today&#x27;s events (and N-1 more days) as text
+</span><span class="e">  timetable refresh                 read the calendar again now
+</span><span class="e">  timetable status [--json]         where the calendar stands
+</span><span class="e">  timetable doctor                  check the setup; fails when something is broken
+</span><span class="e">  timetable restart                 start the installed daemon and drawer afresh
+                                    (after an upgrade)
+</span><span class="e">  timetable daemon                  run the daemon in the foreground
+</span><span class="e">  timetable --version
+</span><span class="e">
+</span><span class="e">Config: ~/.config/timetable/config.toml
+</span></pre></section><section class="cmds" id="tannoy"><h2><img src="../marks/tannoy.svg" alt="" width="28" height="28"><a href="../tannoy/#command-reference">Tannoy</a> <code>tannoy</code></h2><pre class="help"><span class="e">tannoy: now playing for waybar, with cover art and a drawer
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  tannoy play-pause                 play or pause the picked player
+</span><span class="e">  tannoy next | previous            skip
+</span><span class="e">  tannoy seek &lt;+secs|-secs|secs&gt;    seek relative (+5, -15) or to a position (90)
+</span><span class="e">  tannoy raise                      bring the picked player&#x27;s window forward
+</span><span class="e">  tannoy shuffle [on|off]           shuffle the picked player (no argument: flip it)
+</span><span class="e">  tannoy loop [none|track|playlist]
+                                    what the picked player repeats (no
+                                    argument: the next setting)
+</span><span class="e">  tannoy pick &lt;player|auto&gt;         send commands to this player (auto: the
+                                    one that most recently started playing)
+</span><span class="e">  tannoy toggle [--center]          open or close the drawer from the clicked icon
+</span><span class="e">  tannoy show [--center] | hide     open or close the drawer
+</span><span class="e">  tannoy bar                        the waybar module (prints JSON lines)
+</span><span class="e">  tannoy art                        the cover&#x27;s path, for a waybar image module
+</span><span class="e">  tannoy status [--json]            what is playing, on which players
+</span><span class="e">  tannoy doctor                     check the setup
+</span><span class="e">  tannoy daemon                     run the daemon in the foreground
+</span><span class="e">  tannoy restart                    restart the daemon and the drawer
+</span><span class="e">  tannoy --version
+</span><span class="e">
+</span><span class="e">Config: ~/.config/tannoy/config.toml
+</span></pre></section><section class="cmds" id="telegraph"><h2><img src="../marks/telegraph.svg" alt="" width="28" height="28"><a href="../telegraph/#command-reference">Telegraph</a> <code>telegraph</code></h2><pre class="help"><span class="e">telegraph: notifications for waybar, with a lamp, popups and a drawer
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  telegraph toggle [--center]       open or close the drawer from the clicked lamp
+</span><span class="e">  telegraph show [--center] | hide  open or close the drawer
+</span><span class="e">  telegraph dnd [on|off|toggle]     do not disturb (no argument: whether it is on)
+</span><span class="e">  telegraph ls [--app NAME] [--since SPAN] [--unread] [--limit N] [--json]
+                                    the history, newest first; SPAN is 45s, 30m,
+                                    2h, 1d or 2w
+</span><span class="e">  telegraph clear [--all]           dismiss routine unread notifications (--all includes waiting/critical)
+</span><span class="e">  telegraph status [--json]         unread counts and do not disturb
+</span><span class="e">  telegraph doctor [--json]         check config, daemon, unread count and DND
+</span><span class="e">  telegraph bar                     the waybar module (prints JSON lines)
+</span><span class="e">  telegraph daemon [--replace]      run the daemon in the foreground
+</span><span class="e">  telegraph restart                 restart the daemon and the drawer
+</span><span class="e">  telegraph --version
+</span><span class="e">
+</span><span class="e">Config: ~/.config/telegraph/config.toml
+</span><span class="e">History: ~/.local/state/telegraph/history.db
+</span></pre></section><section class="cmds" id="coupler"><h2><img src="../marks/coupler.svg" alt="" width="28" height="28"><a href="../coupler/#command-reference">Coupler</a> <code>coupler</code></h2><pre class="help"><span class="e">coupler: batteries, Bluetooth and key lights for waybar, with a lamp and a drawer
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  coupler devices [--kind KIND] [--json]
+                                    every device: battery, charging, connected
+                                    (ls is the same); KIND is mouse, headset,
+                                    keyboard, controller, lights or other
+</span><span class="e">  coupler watch [--json]            every device, then a line per change
+</span><span class="e">  coupler light [on|off|toggle|PRESET]
+                                    the key lights (no argument: their state)
+</span><span class="e">  coupler connect DEVICE            connect a paired Bluetooth device, by id or
+</span><span class="e">  coupler disconnect DEVICE         name (any part of it, any case)
+</span><span class="e">  coupler log [--since SPAN] [--limit N] [--json]
+                                    connects and disconnects, newest first;
+                                    SPAN is 45s, 30m, 2h, 1d or 2w
+</span><span class="e">  coupler status [--json]           the lamp, low batteries and the lights
+</span><span class="e">  coupler doctor [--json]           check config, daemon, Bluetooth and lights
+</span><span class="e">  coupler toggle [--center]         open or close the drawer from the clicked lamp
+</span><span class="e">  coupler show [--center] | hide    open or close the drawer
+</span><span class="e">  coupler bar [--lights [on|off]]   a waybar module (prints JSON lines): the
+                                    devices lamp, or the key lights lamp
+</span><span class="e">  coupler daemon                    run the daemon in the foreground
+</span><span class="e">  coupler restart                   restart the daemon and the drawer
+</span><span class="e">  coupler --version
+</span><span class="e">
+</span><span class="e">Config: ~/.config/coupler/config.toml
+</span><span class="e">History: ~/.local/state/coupler/history.db
+</span></pre></section><section class="cmds" id="points"><h2><img src="../marks/points.svg" alt="" width="28" height="28"><a href="../points/#command-reference">Points</a> <code>points</code></h2><pre class="help"><span class="e">points: where sound goes, with a lamp, a mixer drawer and a volume pop-up
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  points toggle [--center] [--view V]  open or close the drawer from the clicked
+                                    lamp; V is mixer, devices or log
+</span><span class="e">  points show [--center] [--view V] | hide
+</span><span class="e">  points vol [up|down|+N|-N|N] [--input] [--quiet]
+                                    change the output (or input) volume and
+                                    show the pop-up (--quiet: no pop-up)
+</span><span class="e">  points mute [on|off|toggle] [--input] [--quiet]
+                                    mute the output (or the mic)
+</span><span class="e">  points pick [NAME] [--input]      make a device the default by any part of its
+                                    name; no NAME opens the drawer&#x27;s devices
+</span><span class="e">  points next [--input]             switch to the next device that is on
+</span><span class="e">  points mute-workspace [WS]        mute or unmute the apps on a workspace
+                                    (the focused one by default)
+</span><span class="e">  points ls [--json]                outputs, inputs and the apps playing
+</span><span class="e">  points why [N] [--json]           the route log: what moved, and why
+</span><span class="e">  points status [--json]            the daemon, the lamp and the headset&#x27;s source
+</span><span class="e">  points doctor [--json]            check config, daemon, PipeWire and status
+</span><span class="e">  points bar                        the waybar module (prints JSON lines)
+</span><span class="e">  points daemon                     run the daemon in the foreground
+</span><span class="e">  points restart                    restart the daemon and the drawer
+</span><span class="e">  points --version
+</span><span class="e">
+</span><span class="e">Config: ~/.config/points/config.toml
+</span><span class="e">Route log: ~/.local/state/points/route.log
+</span></pre></section><section class="cmds" id="lineside"><h2><img src="../marks/lineside.svg" alt="" width="28" height="28"><a href="../lineside/#command-reference">Lineside</a> <code>lineside</code></h2><pre class="help"><span class="e">lineside: screenshots for waybar, with a lamp, a picker and a shelf
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  lineside region [--delay SECS] [--json]  pick a region with two clicks (Space: the
+                                    window under the pointer, Tab: window or monitor
+                                    mode, Esc: cancel) and keep it; prints its path.
+                                    A, C or D before the second click: draw an arrow,
+                                    a circle or a line on it, then Space
+</span><span class="e">  lineside window [--active] [--delay SECS] [--json]
+                                    one click on a window; --active takes the window
+                                    with focus without asking
+</span><span class="e">  lineside monitor [--focused] [--delay SECS] [--json]
+                                    one click on a monitor; --focused takes the one
+                                    with focus without asking
+</span><span class="e">  lineside colour [--notify]        pick a pixel: its hex (copied) and the nearest
+                                    suite token
+</span><span class="e">  lineside last [N] [--path | --json]
+                                    the Nth newest shot (1, the default, is the last)
+</span><span class="e">  lineside ls [--since SPAN] [--app NAME] [--limit N] [--json]
+                                    the shelf, newest first; SPAN is 45s, 30m, 2h,
+                                    1d or 2w
+</span><span class="e">  lineside request WHAT [--timeout SPAN] [--json]
+                                    ask for a shot and wait: the lamp turns amber,
+                                    the next shot (or one sent from the drawer)
+                                    answers, and its path is printed
+</span><span class="e">  lineside pick [--mode MODE] [--prompt TEXT] [--json]
+                                    a selection on the live screen, no shot: prints
+                                    X,Y WxH like slurp (MODE: region, window, monitor);
+                                    TEXT tops the picker&#x27;s banner
+</span><span class="e">  lineside share-pick [--allow-token]
+                                    the screen-share picker for
+                                    xdg-desktop-portal-hyprland (custom_picker_binary)
+</span><span class="e">  lineside toggle [--center]        open or close the drawer from the clicked lamp
+</span><span class="e">  lineside show [--center] | hide   open or close the drawer
+</span><span class="e">  lineside status [--json]          today&#x27;s count, the shelf and waiting asks
+</span><span class="e">  lineside doctor [--json]          check config, daemon, shots and tools
+</span><span class="e">  lineside bar                      the waybar module (prints JSON lines)
+</span><span class="e">  lineside daemon                   run the daemon in the foreground
+</span><span class="e">  lineside restart                  restart the daemon and the board
+</span><span class="e">  lineside --version
+</span><span class="e">
+</span><span class="e">A cancelled pick or a declined request exits 1 with nothing on stdout.
+</span><span class="e">Config: ~/.config/lineside/config.toml
+</span><span class="e">Shelf: ~/Pictures/Screenshots, indexed in ~/.local/state/lineside/shelf.db
+</span></pre></section><section class="cmds" id="concourse"><h2><img src="../marks/concourse.svg" alt="" width="28" height="28"><a href="../concourse/#command-reference">Concourse</a> <code>concourse</code></h2><pre class="help"><span class="e">concourse: one box for apps, binds, tasks, files, windows and the clipboard
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  concourse [MODE] [--query TEXT]   open the box (closes it when it is open on that mode)
+                                    MODE: all, apps, files, clip, windows, symbols, power,
+                                    yard, notes, transcripts, add, calc, run
+</span><span class="e">  concourse toggle [MODE] [--alt-tab]
+                                    the same; --alt-tab: releasing Alt picks (windows)
+</span><span class="e">  concourse open [MODE] [--query TEXT]
+                                    open it, never close
+</span><span class="e">  concourse hide                    close the box
+</span><span class="e">  concourse --dmenu [--index] [--placeholder TEXT]
+                                    pick one line of stdin; prints it as it was sent
+                                    (--index: its number from 0); exit 1 when closed
+</span><span class="e">  concourse clip pause [SPAN]       stop recording clipboard history (30m, 2h; none: until resumed)
+</span><span class="e">  concourse clip resume             record again
+</span><span class="e">  concourse clip toggle             pause for 30 min, or resume (the lamp&#x27;s right click)
+</span><span class="e">  concourse clip ls [--json]        what history holds, newest first
+</span><span class="e">  concourse clip clear              forget everything that is not pinned
+</span><span class="e">  concourse reindex                 rebuild the file index now
+</span><span class="e">  concourse status [--json]         the daemon&#x27;s state
+</span><span class="e">  concourse doctor                  check the setup (exits 1 when something is broken)
+</span><span class="e">  concourse restart                 restart the daemon and the box (after an upgrade)
+</span><span class="e">  concourse bar                     the waybar module (prints JSON lines)
+</span><span class="e">  concourse daemon                  run the daemon in the foreground
+</span><span class="e">  concourse --version
+</span><span class="e">
+</span><span class="e">In the box: : clipboard  / files  . symbols  $ windows  ! notifications
+</span><span class="e">  ? transcripts  + new task  = math  &gt; shell line  @TIME after a task runs it then
+</span></pre></section>
+<script>
+{const q=document.getElementById('q'),secs=[...document.querySelectorAll('.cmds')];
+q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();for(const s of secs){let n=0;for(const e of s.querySelectorAll('.e')){const ok=!v||e.textContent.toLowerCase().includes(v);e.hidden=!ok;n+=ok}s.hidden=v&&!n}});}
+</script></div></main></div>
+<footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
+</body>
+</html>

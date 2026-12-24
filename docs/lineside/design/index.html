@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lineside design: Lineside: Lamproom docs</title>
+<meta name="description" content="Lineside: Lineside design">
+<link rel="canonical" href="https://lamproom.github.io/lineside/design/">
+<meta property="og:title" content="Lineside design: Lineside: Lamproom docs">
+<meta property="og:description" content="Lineside: Lineside design">
+<meta property="og:image" content="https://lamproom.github.io/social.png">
+<link rel="icon" href="../../favicon.ico">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="top"><div class="bar">
+  <a class="brand" href="../../"><img src="../../marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
+  <a href="../../commands/">Commands</a><a href="../../config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
+</div></div>
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../../">Overview</a><a class="home" href="../../commands/">Every command</a><a class="home" href="../../config/">Every config file</a><p>The bar</p><a href="../../gantry/"><img src="../../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../../depot/"><img src="../../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../../roundhouse/"><img src="../../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../../switchyard/"><img src="../../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../../waybill/"><img src="../../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../../credential-broker/"><img src="../../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../../tablet/"><img src="../../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../../logbook/"><img src="../../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../../layover/"><img src="../../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../../daypress/"><img src="../../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../../tender/"><img src="../../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../../timetable/"><img src="../../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../../tannoy/"><img src="../../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../../telegraph/"><img src="../../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../../coupler/"><img src="../../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../../points/"><img src="../../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../../lineside/" class="on" aria-current="page"><img src="../../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../../concourse/"><img src="../../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><p class="crumb"><a href="../"><img src="../../marks/lineside.svg" alt="" width="22" height="22">Lineside</a> <span aria-hidden="true">/</span> <a href="https://github.com/Lamproom/lineside/blob/main/docs/design.md">docs/design.md</a></p><article><h1 id="lineside-design">Lineside design</h1>
+<p>The spec. The README is the tour; this is what the code promises. Change it
+in the same commit as the behavior.</p>
+<h2 id="pieces">Pieces</h2>
+<ul>
+<li><code>lineside daemon</code> holds the shelf's index, the asks that wait and the
+lamp. It serves a Unix socket, <code>$XDG_RUNTIME_DIR/lineside/lineside.sock</code>,
+to everything else. A second daemon finds the lock (<code>daemon.lock</code>, flock)
+held and exits 75, which the systemd unit treats as success.</li>
+<li><code>lineside-board</code> is one GTK4 layer-shell process holding the picker
+(one overlay per monitor, namespace <code>lineside-picker</code>, exclusive
+keyboard) and the drawer (namespace <code>lineside</code>, anchored at the lamp you
+clicked by <code>bar_anchor::drawer</code>). The daemon starts it when it has
+something to show and no board is listening.</li>
+<li><code>lineside bar</code> is the waybar module: it subscribes to the socket and
+prints the daemon's lines.</li>
+<li>The CLI talks to the socket and starts the daemon when none runs. A
+daemon whose binary an upgrade replaced is swapped for the new one by
+the next command.</li>
+</ul>
+<p><code>lineside-core</code> has the desk, the picker's rules, the frame, naming, the
+shelf, the share picker's format, the bar line, config and the protocol. It
+runs no processes and has no GTK, so every rule below has a test there.</p>
+<h2 id="a-shot">A shot</h2>
+<ol>
+<li><strong>Hide.</strong> If the drawer is open, the daemon closes it and waits 350 ms
+for it to leave the screen. <code>--delay</code> waits after that.</li>
+<li><strong>Read the desk.</strong> Monitors and windows from Hyprland's socket
+(<code>j/monitors</code>, <code>j/clients</code>), topmost first. <code>LINESIDE_DESK</code> (a file
+with both lists) stands in for tests.</li>
+<li><strong>Freeze.</strong> <code>grim -t ppm</code> of the whole desk into
+<code>$XDG_RUNTIME_DIR/lineside/frame.ppm</code>. The board shows each monitor's
+slice of it as a texture under the picker, so whatever was on screen
+(menus, tooltips, the cursor's hover) stays while you pick.</li>
+<li><strong>Pick.</strong> The daemon sends the board a <code>Pick</code> with the desk, the frame
+and a prompt, and waits for <code>Picked</code>: the selection or nothing. A board
+that does not connect within 6 s fails the shot with &quot;the picker did not
+start; see board.log&quot;. A pick open for 10 minutes is cancelled.
+<code>--active</code> and <code>--focused</code> skip the picker.</li>
+<li><strong>Keep.</strong> The daemon crops the frame, draws the marks on it, writes the PNG (to <code>.png.part</code>,
+then renamed), describes it, indexes it, answers an ask, starts the
+frost, makes the thumbnail, moves the links and copies it. Only the
+crop and the PNG can fail the shot.</li>
+</ol>
+<h3 id="the-pickers-rules">The picker's rules</h3>
+<p><code>pick.rs</code>, a state machine from inputs to an outcome:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Region</th>
+<th>Window</th>
+<th>Monitor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Press</td>
+<td>first corner, then the second</td>
+<td>the window under it</td>
+<td>the monitor under it</td>
+</tr>
+<tr>
+<td>Press within 6 px of the first corner</td>
+<td>ignored (a bouncing switch)</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Drag of more than 6 px, release</td>
+<td>the dragged rectangle</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Space</td>
+<td>the window under the pointer</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>A, C, D</td>
+<td>arm the pen (arrow, circle, draw); the same letter again puts it away</td>
+<td>the same</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>Right-click, Backspace</td>
+<td>forget the first corner, else cancel</td>
+<td>cancel</td>
+<td>cancel</td>
+</tr>
+<tr>
+<td>Tab</td>
+<td>next mode of those offered</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>1 to 9</td>
+<td>that monitor, in the order Hyprland lists them</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Esc</td>
+<td>cancel</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>A region includes both corners and is cut to what the monitors show; one
+that falls entirely off them is not a selection and the picker waits.
+Colour mode is one press on a pixel. A held key counts once.</p>
+<h3 id="marks">Marks</h3>
+<p>With the pen armed, whatever would finish the pick (a second corner, a
+window, a monitor, Space, a digit) keeps it open on that selection instead,
+and these rules take over. <code>mark.rs</code> has the marks and <code>pick.rs</code> the rules.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Input</th>
+<th>While marking</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Press</td>
+<td>the mark's first point, then its second: an arrow's tail and tip, two corners of the thing a circle goes around, where a drawn line starts and ends</td>
+</tr>
+<tr>
+<td>Motion</td>
+<td>shows the mark; a drawn line gets a point every 3 px</td>
+</tr>
+<tr>
+<td>Drag of more than 6 px, release</td>
+<td>the mark, from press to release</td>
+</tr>
+<tr>
+<td>A, C, D</td>
+<td>that mark from here on; one half placed is dropped</td>
+</tr>
+<tr>
+<td>Right-click, Backspace</td>
+<td>the half-placed mark, else the last one, else back to picking with the first corner kept</td>
+</tr>
+<tr>
+<td>Space</td>
+<td>takes the shot, once something is drawn</td>
+</tr>
+<tr>
+<td>Enter</td>
+<td>takes the shot, drawn on or not</td>
+</tr>
+<tr>
+<td>Esc</td>
+<td>cancel</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Points are cut to the selection, and so is what is drawn.</li>
+<li>A press within 6 px of the click that ended the last step (the second
+corner, a mark) is the switch bouncing, until the pointer has moved off it.
+After a dragged line it is a contact that dropped, and the line carries
+on. An arrow or a circle smaller than that is not placed.</li>
+<li>A circle is the ellipse through the corners of the clicked box, so it goes
+around the thing.</li>
+<li>The picker and the PNG draw the same lines (<code>mark::strokes</code>): 5 logical
+pixels in <code>marks.color</code> over a dark edge, scaled to the frame.</li>
+<li>The pen comes with the pick (<code>PickSpec.pen</code>, the color). The share picker,
+<code>lineside pick</code> and the colour picker keep no picture, so they send none
+and the letters do nothing.</li>
+<li>The shelf keeps the marks in the shot's own pixels, and <code>--json</code> prints
+them as <code>marks</code>: <code>{&quot;arrow&quot;: {&quot;from&quot;: [x, y], &quot;to&quot;: [x, y]}}</code>,
+<code>{&quot;circle&quot;: {&quot;at&quot;: [x, y], &quot;size&quot;: [w, h]}}</code> (the box, not the ellipse) and
+<code>{&quot;draw&quot;: [[x, y], ...]}</code>.</li>
+</ul>
+<h3 id="naming">Naming</h3>
+<p><code>&lt;dir&gt;/YYYY/MM/DD-HHMM-&lt;app&gt;-&lt;what&gt;.png</code>: the app is the window that covers
+at least 30% of the shot (its class, shortened: <code>google-chrome</code> is
+<code>chrome</code>), else the mode; what is the repository of the shell in that
+window (found through <code>/proc</code>, reading <code>.git</code> without running git), else
+the first four words of its title. A name already taken gets <code>-2</code>, <code>-3</code>.</p>
+<p>The index keeps the path, the time, the size, the mode, the app, the title,
+the workspace, the monitor, the shell's directory, the repository and its
+commit, every window in the shot with how much of it each covers, the marks
+drawn on it, and who the shot was sent to.</p>
+<h2 id="the-shelf">The shelf</h2>
+<p><code>~/.local/state/lineside/shelf.db</code> (SQLite) indexes the PNGs in
+<code>shots.dir</code>. When the daemon starts and each time the drawer opens, it syncs
+the index with the folder: PNGs it doesn't know join as mode <code>file</code> with
+their modification time, and rows whose file is gone are dropped. Lineside
+never deletes or renames a file you made.</p>
+<p>Thumbnails (480 by 270, cover) are made by the board on a thread of its own
+into <code>~/.cache/lineside/thumbs/&lt;id&gt;.png</code> and remade when the shot is newer.</p>
+<h2 id="asks">Asks</h2>
+<p><code>lineside request WHAT</code> sends <code>Ask</code>, and the daemon answers when a shot is
+given to it: the next shot taken (<code>Capture</code> with no <code>answer</code> goes to the
+oldest ask), one sent from the drawer (<code>Answer</code>), or a decline (<code>Decline</code>,
+exit 1). <code>--timeout</code> (default 10 minutes, at most a day) ends it the same way as a
+decline. While any ask waits the lamp is amber, the picker's banner shows
+the oldest ask, and the drawer shows each one with Take it, Send selected
+and Decline. An ask remembers the asking shell's directory, and the shot
+records it as <code>asked</code>.</p>
+<h2 id="the-lamp">The lamp</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>When</th>
+<th>Class</th>
+<th>Text</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>quiet</td>
+<td>otherwise</td>
+<td><code>quiet</code></td>
+<td>the camera and today's count</td>
+</tr>
+<tr>
+<td>frost</td>
+<td><code>lamp.fresh_minutes</code> after a shot, until the drawer opens</td>
+<td><code>frost</code></td>
+<td>the same</td>
+</tr>
+<tr>
+<td>amber</td>
+<td>an ask waits</td>
+<td><code>amber</code></td>
+<td>the camera and <code>N?</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>picking</code> is added while the picker is open, and <code>offline</code> is the class
+when no daemon answers. With <code>[bar] show_count = false</code>, only the camera
+glyph is shown. The tooltip says today's count, the shelf's size
+and where asks came from, never a title.</p>
+<h2 id="the-share-picker">The share picker</h2>
+<p><code>lineside share-pick</code> is <code>custom_picker_binary</code> for
+xdg-desktop-portal-hyprland. It reads <code>XDPH_WINDOW_SHARING_LIST</code>
+(<code>handle[HC&gt;]class[HT&gt;]title[HE&gt;]address[HA&gt;]</code> per window) and prints one
+line: <code>[SELECTION]/screen:NAME</code>, <code>[SELECTION]/window:HANDLE</code> or
+<code>[SELECTION]/region:NAME@X,Y,W,H</code> (relative to that monitor). Nothing
+printed is a cancelled share.</p>
+<p>With <code>share.ask = false</code> it prints <code>share.monitor</code> (<code>leftmost</code>, <code>focused</code>
+or a connector name) without opening anything. Otherwise it opens the
+picker with window and monitor modes. Either way the line is remembered
+for <code>share.remember_secs</code> and answers the portal's next request once:
+Chrome asks twice per share. The portal's <code>--allow-token</code> is accepted and
+ignored, so no share is restored without asking.</p>
+<h2 id="protocol">Protocol</h2>
+<p>Newline-delimited JSON over the socket, one request per connection, one
+reply line, except <code>Subscribe</code>, which keeps the connection and gets events.</p>
+<p>Requests: <code>Ping</code>, <code>Snapshot</code>, <code>Subscribe {kind: bar|board}</code>, <code>Toggle</code>,
+<code>Show</code>, <code>Hide</code>, <code>Capture {mode, now, delay_ms, answer, session}</code>,
+<code>Pick {mode, modes, prompt, session}</code>, <code>Picked {id, selection}</code>,
+<code>Ask {what, cwd, timeout_ms}</code>, <code>Answer {ask, shot}</code>, <code>Decline {ask}</code>,
+<code>Share {windows, allow_token, session}</code>, <code>Presence {open}</code>, <code>Quit</code>.</p>
+<p>A selection has its mode, rectangle, monitor, window and <code>marks</code> (in layout
+coordinates). A reply has <code>ok</code> and, as needed, <code>error</code>, <code>snapshot</code>, <code>version</code>, <code>shot</code>,
+<code>selection</code>, <code>colour</code>, <code>line</code>, <code>cancelled</code>, <code>stale</code>.</p>
+<p>Events to the board: <code>Snapshot</code>, <code>Show {anchor}</code>, <code>Toggle {anchor}</code>,
+<code>Hide</code>, <code>Pick {spec}</code>, <code>EndPick {id}</code>, <code>Quit</code>. The bar gets its line only.</p>
+<h2 id="config">Config</h2>
+<p><code>~/.config/lineside/config.toml</code>, unknown keys refused with the line that
+has them. <code>packaging/examples/config.toml</code> is every key with its default:
+<code>[shots] dir, clipboard</code>, <code>[shim] enabled, dir</code>, <code>[marks] color</code>,
+<code>[lamp] fresh_minutes</code>,
+<code>[share] ask, monitor, remember_secs</code>, <code>[edit] command</code>, <code>[bar] namespace, show_count</code>,
+<code>[drawer] width, max_height, gap</code>, <code>[theme] font</code>.</p>
+<h2 id="after-01">After 0.1</h2>
+<p>Filed as tasks in Waybill project <code>lineside</code>:</p>
+<ul>
+<li>Text in shots (OCR) and search over it, in the drawer and <code>ls</code>.</li>
+<li>Retake the last region (Super+Shift+P), and pairs: before and after of
+the same region side by side.</li>
+<li>Clean capture: Telegraph's popups and Tannoy's title hidden for the
+frame, through hooks in those apps.</li>
+<li>Redaction of secrets Signal Box knows, before a shot leaves the shelf.</li>
+<li>Pin a shot on screen above everything.</li>
+<li>Snap a region's edges to window edges with Shift.</li>
+<li>Shots Switchyard asks for at the end of a task, and frame grabs from
+Logbook's recordings.</li>
+<li>Tidy rules: archive or delete old shots by age and app.</li>
+<li>Restore tokens for the share picker.</li>
+</ul>
+</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#pieces">Pieces</a></li><li class="l2"><a href="#a-shot">A shot</a></li><li class="l3"><a href="#the-pickers-rules">The picker's rules</a></li><li class="l3"><a href="#marks">Marks</a></li><li class="l3"><a href="#naming">Naming</a></li><li class="l2"><a href="#the-shelf">The shelf</a></li><li class="l2"><a href="#asks">Asks</a></li><li class="l2"><a href="#the-lamp">The lamp</a></li><li class="l2"><a href="#the-share-picker">The share picker</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#after-01">After 0.1</a></li></ol></aside></main></div>
+<footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
+</body>
+</html>

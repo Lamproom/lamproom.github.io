@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tablet: Lamproom docs</title>
+<meta name="description" content="A VPN lamp that only says connected when the tunnel works.">
+<link rel="canonical" href="https://lamproom.github.io/tablet/">
+<meta property="og:title" content="Tablet: Lamproom docs">
+<meta property="og:description" content="A VPN lamp that only says connected when the tunnel works.">
+<meta property="og:image" content="https://lamproom.github.io/social.png">
+<link rel="icon" href="../favicon.ico">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="top"><div class="bar">
+  <a class="brand" href="../"><img src="../marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
+  <a href="../commands/">Commands</a><a href="../config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
+</div></div>
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/" class="on" aria-current="page"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
+  <img src="../marks/tablet.svg" alt="" width="56" height="56">
+  <div><h1 id="tablet">Tablet</h1><p>A VPN lamp that only says connected when the tunnel works.</p></div>
+  <p class="meta"><span>Version 0.3.2</span><span><code>paru -S lamproom-tablet-bin</code></span><span><a href="https://github.com/Lamproom/tablet">Source on GitHub</a></span></p>
+</header><article><p align="center">
+  <img src="../tablet/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, whose Tablet network lamp is dim. In a terminal an agent runs tablet need work for a Gradle build, and the lamp turns amber with the word asked. A click opens the Tablet drawer out of it: the agent&#x27;s request with its command, directory and unverified reason, Connect work and Not now, over the work profile, which is off. A click on Connect work starts openvpn3: the lamp pulses an ellipsis, then says sign in while openvpn3 waits for the web sign-in, goes plain once the tunnel is up and frost once both probes answered through it, and the drawer holds work with its traffic graph while the build runs in the terminal. The server goes quiet: the probes fail twice, the lamp says stale in orange and the drawer says openvpn3 says connected but all 2 probes failed twice in a row. A click on Reconnect brings it back. The Checks tab shows both probes, the resolvers and the routing-only zone on tun0 and openvpn3&#x27;s counters; the History tab shows connected, stale, connected, sign in and an older disconnect. A click outside closes the drawer.">
+</p>
+<p align="center">
+  <b>A VPN lamp in your bar that only says connected when the tunnel actually works.</b><br>
+  openvpn3 sessions followed over D-Bus, probes that catch a tunnel gone stale,<br>
+  a drawer that says why, and a way for your agents to ask for the VPN instead of guessing.
+</p>
+<p>On a single-line railway a driver may only enter the section while carrying
+the tablet, a metal token the signal box hands out one at a time, so two
+trains never meet in the tunnel. <a href="../switchyard/">Switchyard</a>
+dispatches your work, <a href="../roundhouse/">Roundhouse</a>
+says whether the machine is fit to run it, <a href="../credential-broker/">Signal Box</a>
+hands out secrets, and Tablet says whether you are holding the token for the
+private line.</p>
+<h2 id="why">Why</h2>
+<p>My bar had a <code>vpn.sh</code> that grepped <code>openvpn3 sessions-list</code> for <code>Path:</code> every
+30 seconds. Any session object counted as connected, so a session whose
+sign-in the server had refused sat there for more than a day with a frost
+lamp while nothing internal resolved. When an update bumped protobuf, the
+AUR build of openvpn3 could no longer load its backend and the button did
+nothing at all. When the tunnel dropped mid-session, my agents spent their
+time on an &quot;expired&quot; Grafana session before anyone looked at <code>tun0</code>.
+That script is what Tablet replaces.</p>
+<ul>
+<li><strong>The lamp tells the truth.</strong> The daemon follows every openvpn3 session
+on the system bus (its signals, plus a read of its status every few
+seconds while one exists, since openvpn3 does not promise to signal every
+change). Frost means connected and a probe answered through it. Plain
+means connected with nothing to prove it works: not checked yet, or no
+probes. Amber means it is connecting, waiting on a sign-in, an agent is
+asking, or the checks found something wrong (the word says what). Red means failed or dropped,
+and stays red (through restarts and upgrades too) until you act or the
+tunnel is back.</li>
+<li><strong>Stale is a state.</strong> openvpn3 can report <code>CONN_CONNECTED</code> for a session
+the server stopped answering long ago. A profile names a few hosts that
+must answer through the tunnel (<strong>probes</strong>); when every probe fails twice
+in a row while this machine has a network, or the server sends nothing for
+90 seconds after something went out, the tunnel is <strong>stale</strong>: orange lamp,
+the reason in the drawer, Reconnect one button away. Checks run a few
+seconds after connecting, every two minutes, right after a resume from
+suspend, and whenever you press the middle button.</li>
+<li><strong>It knows openvpn3 is broken before you click.</strong> Tablet reads the
+libraries every openvpn3 binary asks for by name (<code>DT_NEEDED</code>) and looks
+for them where the dynamic linker would. When a package update removes one,
+the lamp says <code>rebuild</code> and the drawer names the library, the binary and
+the fix; a tunnel that is up is left alone rather than ended for one that
+could not start. It also spots openvpn3 services still running a binary
+that was replaced.</li>
+<li><strong>DNS is checked, and set when you want.</strong> The tunnel's link in
+systemd-resolved must have the profile's resolvers and routing-only zones.
+With <code>apply_dns</code> Tablet adds what is missing (through polkit) when
+openvpn3's netcfg did not, leaving what it did set alone, on whatever
+interface the session reports, so a switch to kernel DCO and a new
+interface name changes nothing.</li>
+<li><strong>Agents ask instead of guessing.</strong> <code>tablet why &lt;host&gt;</code> says which profile
+a name needs and whether it is up. <code>tablet need work -- ./gradlew build</code>
+runs the command once <code>work</code> is connected, and while it is not, the lamp
+turns amber and the drawer shows the request with Connect and Not now.
+Nothing connects until you click.</li>
+<li><strong>It opens from the icon you clicked.</strong> The drawer springs out of the bar
+on whichever monitor you clicked, with the same anchoring code as the other
+lamps, and looks and behaves like every other drawer of the suite (their
+shared look is bar-anchor's). Restyle every drawer at once in
+<code>~/.config/bar-anchor/style.css</code>, or Tablet's alone in
+<code>~/.config/tablet/style.css</code>; <code>theme.font</code> sets its font.</li>
+</ul>
+<h2 id="whats-in-the-drawer">What's in the drawer</h2>
+<p><strong>Now</strong> has a card per profile, trouble first: how long it has been held (or
+stale, or since when it is down, and why), the tunnel's interface, a graph of
+the last minute of traffic, how many probes answered, and the buttons that
+fit the state: Connect, Disconnect, Reconnect, Check now, Open sign-in,
+Dismiss. An agent's request sits above the tabs with its command, directory
+and its own (unverified) reason. <strong>Checks</strong> lists each probe with its time or its error,
+the resolvers and domains on the tunnel's link, and openvpn3's counters
+(bytes in and out, keepalive timeouts, reconnects, refused sign-ins).
+<strong>Doctor</strong> is openvpn3's health and the setup. <strong>History</strong> is what happened,
+newest first, kept in <code>~/.local/state/tablet/history.jsonl</code>.</p>
+<p><kbd>Enter</kbd> presses the panel's primary button when there is one (accept
+a waiting request, connect, reconnect what is in trouble, open a sign-in
+page) and never ends a tunnel that works, <kbd>r</kbd> reconnects (twice for
+a tunnel that works), <kbd>k</kbd> checks now,
+<kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd> and <kbd>1</kbd> to
+<kbd>4</kbd> switch tabs, the arrows move among the buttons (then
+<kbd>Enter</kbd> presses the focused one), and <kbd>Esc</kbd> or a click
+outside closes it (on Hyprland 0.55 or newer with its Lua config, the click
+still lands where you aimed it). A key that is held down counts once, and a
+button that has only just appeared ignores the click that was already on its
+way. Reconnecting a tunnel that works takes a second press on the button too.</p>
+<h2 id="install">Install</h2>
+<p><strong>On Arch</strong>, add <a href="https://github.com/Lamproom/pkgbuilds#install">Lamproom/pkgbuilds</a> to your paru config once, then:</p>
+<pre><code class="language-sh">paru -Sy --pkgbuilds &amp;&amp; paru -S lamproom-tablet-bin
+tablet doctor
+</code></pre>
+<p>The polkit rule below is at <code>/usr/share/doc/lamproom-tablet-bin/polkit/50-tablet.rules</code>.</p>
+<p>Tablet is at 0.3. It runs on Linux with Wayland and drives
+<a href="https://github.com/OpenVPN/openvpn3-linux">openvpn3-linux</a> (the client for
+OpenVPN's Access Server and CloudConnexa; on Arch it is the <code>openvpn3</code> AUR
+package). Under Hyprland the drawer opens at the icon you clicked; under sway
+and niri it opens on the monitor you clicked. The
+<a href="https://github.com/Lamproom/tablet/releases">releases</a> have binaries
+for x86_64 Linux, built on Ubuntu 24.04 (the drawer needs
+gtk4-layer-shell). To build it from source, with Rust 1.92 or newer:</p>
+<pre><code class="language-sh"># Arch: a compiler and pkgconf (base-devel), git, Rust (or rustup) and the
+# drawer's libraries
+sudo pacman -S --needed base-devel git rust gtk4 gtk4-layer-shell
+
+git clone https://github.com/Lamproom/tablet
+cd tablet
+cargo build --release
+install -Dm755 target/release/tablet target/release/tablet-board -t ~/.local/bin/
+# The man page and your shell's completions (bash, zsh or fish).
+install -Dm644 packaging/man/tablet.1 -t ~/.local/share/man/man1/
+install -Dm644 packaging/completions/tablet.bash ~/.local/share/bash-completion/completions/tablet
+install -Dm644 packaging/completions/_tablet -t ~/.local/share/zsh/site-functions/  # on your fpath
+install -Dm644 packaging/completions/tablet.fish -t ~/.config/fish/completions/
+</code></pre>
+<p>Then, in this order:</p>
+<ol>
+<li>Write <code>~/.config/tablet/config.toml</code> (<a href="#config">Config</a>); a <code>name</code> and the
+path of your <code>.ovpn</code> file are enough to begin with.</li>
+<li>Run <code>tablet doctor</code>, which says what is missing.</li>
+<li>Add the module to waybar (<a href="#waybar">Waybar</a>), and click it.</li>
+</ol>
+<p>To upgrade, install the new binaries the same way. The running daemon,
+drawer and bar module notice that their binary was replaced and switch to the
+new one on the next event; <code>tablet restart</code> does it at once.</p>
+<p>To let Tablet set a tunnel's DNS (<code>apply_dns</code>), install the polkit rule. It
+lets members of <code>wheel</code> set the DNS servers and domains of a link (any link,
+not only the tunnel's) through systemd-resolved without a password, the same
+calls <code>resolvectl</code> makes:</p>
+<pre><code class="language-sh">sudo install -Dm644 packaging/polkit/50-tablet.rules /etc/polkit-1/rules.d/50-tablet.rules
+</code></pre>
+<p>The daemon starts the first time waybar runs <code>tablet bar</code>. To start it with
+your session instead, copy
+<a href="https://github.com/Lamproom/tablet/blob/main/packaging/systemd/tablet.service"><code>packaging/systemd/tablet.service</code></a> to
+<code>~/.config/systemd/user/</code>, point <code>ExecStart</code> at <code>%h/.local/bin/tablet</code>, and
+<code>systemctl --user enable --now tablet.service</code>.</p>
+<h2 id="waybar">Waybar</h2>
+<pre><code class="language-jsonc">&quot;custom/tablet&quot;: {
+  &quot;exec&quot;: &quot;~/.local/bin/tablet bar&quot;,
+  &quot;return-type&quot;: &quot;json&quot;,
+  &quot;on-click&quot;: &quot;~/.local/bin/tablet toggle&quot;,
+  &quot;on-click-right&quot;: &quot;~/.local/bin/tablet toggle --tab checks&quot;,
+  &quot;on-click-middle&quot;: &quot;~/.local/bin/tablet check&quot;
+}
+</code></pre>
+<p>Put <code>&quot;custom/tablet&quot;</code> in one of your <code>modules-left</code>, <code>-center</code> or <code>-right</code>
+lists and reload waybar (<code>pkill -SIGUSR2 waybar</code>). A click opens the drawer,
+which has the buttons that fit the state; the click itself never connects or
+disconnects anything. A right-click opens it on the Checks tab and a
+middle-click checks now. The module's classes are the lamp's state: <code>off</code>,
+<code>held</code> (a probe answered through it), <code>unchecked</code> (connected, with nothing to
+prove it works), <code>degraded</code> (connected, but some probes fail, or answer
+without going through the tunnel, or it has no interface, or the DNS is
+missing something, or there is no network; or the config is broken),
+<code>connecting</code>, <code>signin</code>, <code>asking</code>,
+<code>stale</code>, <code>failed</code>, <code>dropped</code>, <code>broken</code> (openvpn3 cannot start) and <code>offline</code>
+(no daemon), plus <code>pulse</code> while it waits on something:</p>
+<pre><code class="language-css">#custom-tablet.off, #custom-tablet.offline { color: #616e88; }
+#custom-tablet.unchecked { color: #c5c8c6; }
+#custom-tablet.held { color: #88c0d0; }
+#custom-tablet.degraded, #custom-tablet.connecting,
+#custom-tablet.signin, #custom-tablet.asking { color: #ebcb8b; }
+#custom-tablet.stale { color: #d08770; }
+#custom-tablet.failed, #custom-tablet.dropped, #custom-tablet.broken { color: #bf616a; }
+#custom-tablet.pulse { animation: tablet-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes tablet-pulse { to { opacity: 0.45; } }
+</code></pre>
+<h2 id="config">Config</h2>
+<p><code>~/.config/tablet/config.toml</code>. One <code>[[profile]]</code> per VPN; everything else
+is optional (<a href="https://github.com/Lamproom/tablet/blob/main/packaging/examples/config.toml"><code>packaging/examples/config.toml</code></a>
+has every key with its default). Commands that name no profile mean the
+default one: the one with <code>default = true</code>, else the first.</p>
+<p><strong>Zones</strong> are the domains whose names only the VPN's own resolvers know.
+Connect once and <code>resolvectl status</code> lists them with the resolvers under the
+tunnel's interface; a <code>~</code> in front marks a routing-only domain (looked up
+there, never added to a short name), and is not needed here. A tunnel for
+everything has the zone <code>~.</code>. <code>tablet why</code> goes by them too. <strong>Probes</strong> are what makes the lamp frost: without one,
+connected is all that is known.</p>
+<pre><code class="language-toml">[[profile]]
+name = &quot;work&quot;
+ovpn = &quot;~/work.ovpn&quot;
+# What the tunnel's DNS should have; checked while connected.
+dns = [&quot;10.8.0.2&quot;]
+zones = [&quot;corp.example.com&quot;]
+# Add them when openvpn3 did not (needs the polkit rule).
+apply_dns = false
+# Hosts that must answer through the tunnel; port 443 when left out.
+probes = [&quot;git.corp.example.com:22&quot;, &quot;wiki.corp.example.com&quot;]
+
+# Names that never go through this tunnel, and what to do instead.
+[[profile.outside]]
+host = &quot;*.cloud.example.com&quot;
+note = &quot;public endpoints; use the cloud gateway, not the VPN&quot;
+
+[checks]
+every = 120   # seconds between checks while connected
+silence = 90  # seconds of nothing from the server before it is stale
+grace = 90    # seconds connecting or reconnecting before it has failed
+
+[doctor]
+# What `tablet doctor --repair` and the drawer's Repair button run.
+repair = &quot;paru -S --rebuild openvpn3&quot;
+terminal = &quot;kitty --hold sh -c&quot;
+</code></pre>
+<p>A session is matched to a profile by the file it was started from, so one
+you start by hand with <code>openvpn3 session-start --config ~/work.ovpn</code> shows
+up as <code>work</code> too. Sessions no profile claims are listed apart.</p>
+<p>The config is reread within a moment of saving it. A mistake (an unknown
+key, a probe that is not <code>host:port</code>, a resolver that is not an IP address,
+two profiles with one <code>.ovpn</code>) changes nothing: the last config that worked stays in place, and the drawer
+and <code>tablet doctor</code> say what is wrong.</p>
+<h2 id="for-agents">For agents</h2>
+<p>Commands with an exit status an agent can act on (75: the VPN, or this
+machine's network, is the problem; 0: it is not; 1: something else, such as
+a profile that does not exist; 2: a command line that makes no sense, so
+nothing ran):</p>
+<pre><code class="language-sh">tablet why https://grafana.corp.example.com/d/abc
+# grafana.corp.example.com needs work (zone corp.example.com). work is stale
+# since 14:31: openvpn3 says connected, but all 2 probes failed twice in a
+# row. This is the VPN, not the service.
+
+tablet need work --reason &quot;Nexus only answers on the VPN&quot; -- ./mvnw verify
+# Runs at once when work is held; otherwise asks on the bar and waits (5
+# minutes by default, --timeout to change it).
+
+tablet check   # every probe, the DNS and the counters, right now
+tablet status --json
+</code></pre>
+<p><code>tablet need</code> never connects on its own: the request waits for you to press
+Connect in the drawer, which shows which program asked, the command, its
+directory and the reason it gave. <code>tablet connect</code> is a command like any
+other, so tell your agents to use <code>need</code> (and leave <code>connect</code> out of what
+they may run): the web sign-in is still yours to finish.</p>
+<p>A username and password, a one-time code or a smart card is openvpn3's to
+ask for, in a terminal. The drawer says so, copies <code>openvpn3 session-auth</code>,
+and runs it in <code>doctor.terminal</code> when that is set; a profile that must be
+given a password as it starts is started by hand with <code>openvpn3 session-start</code>, and Tablet follows it from there.</p>
+<h2 id="commands">Commands</h2>
+<pre><code>tablet connect [profile] [--wait] start a session (no profile: the default one)
+tablet disconnect [profile|--all] end a profile's session, or every session
+tablet reconnect [profile] [--wait]
+tablet ack [profile]              dismiss a dropped or failed profile
+tablet signin [profile]           open the waiting sign-in page again
+tablet check [profile]            check now
+tablet why &lt;host|url&gt;             which profile a host needs and whether it is up
+tablet need [profile] [--reason &lt;text&gt;] [--timeout &lt;secs&gt;] -- &lt;command&gt;...
+tablet status [--json]            every profile and session
+tablet history [--count &lt;n&gt;]      what happened, newest first
+tablet doctor [--repair]          check openvpn3, the config and the bar
+tablet toggle | show | hide       the drawer (--tab checks opens it there)
+tablet bar                        the waybar module
+tablet daemon | restart [--force]
+</code></pre>
+<p><code>man tablet</code> has the details; completions for bash, zsh and fish are in
+<code>packaging/completions</code>.</p>
+<h2 id="platforms">Platforms</h2>
+<p>Tablet is a Linux tool first: openvpn3-linux, systemd-resolved, waybar and
+a layer-shell drawer are all Linux pieces. The <code>tablet</code> binary also builds
+and runs on Windows and macOS, honestly short of a VPN:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Linux</th>
+<th>Windows</th>
+<th>macOS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Daemon and CLI</td>
+<td>yes</td>
+<td>yes (localhost port and token instead of a Unix socket)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>VPN driver</td>
+<td>openvpn3 over D-Bus</td>
+<td>not yet</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>Probes</td>
+<td>yes</td>
+<td>nothing to probe yet</td>
+<td>nothing to probe yet</td>
+</tr>
+<tr>
+<td>DNS check</td>
+<td>systemd-resolved</td>
+<td>not yet</td>
+<td>not yet</td>
+</tr>
+<tr>
+<td>Doctor</td>
+<td>openvpn3's libraries and services</td>
+<td>says there is no driver yet</td>
+<td>says there is no driver yet</td>
+</tr>
+<tr>
+<td>Waybar module, drawer</td>
+<td>yes</td>
+<td>no (Linux desktop pieces)</td>
+<td>no (Linux desktop pieces)</td>
+</tr>
+</tbody>
+</table></div>
+<p>On Windows and macOS <code>tablet status</code>, <code>history</code> and <code>doctor</code> work, <code>why</code>
+knows the zones and no tunnel, nothing is probed on its own, and <code>connect</code>
+says there is no VPN driver on that platform yet. Which client Tablet drives
+there (OpenVPN Connect, the community openvpn client or Tunnelblick) is still
+being decided.</p>
+<h2 id="how-it-works">How it works</h2>
+<p>Tablet does not speak the VPN protocol. It starts sessions with
+<code>openvpn3 session-start --config &lt;file&gt;</code> (which also opens the web sign-in
+page), ends them with the session's <code>Disconnect</code> method, and reads the rest
+from openvpn3's session manager on the system bus. It never starts openvpn3
+just to ask it something: with no session manager running there is nothing to
+read. Probes are plain TCP connects through the system resolver; Tablet also
+looks at which interface each one goes out of, since an answer that did not
+come through the tunnel proves nothing about it. The tunnel's
+DNS comes from systemd-resolved's D-Bus API. The doctor reads ELF headers
+and <code>/proc</code>; it runs no programs.</p>
+<p><code>docs/design.md</code> is the full spec: the states and what moves a profile
+between them, the protocol, every config key and why it works the way it
+does.</p>
+<p>Sign-in URLs carry one-time tokens, so the daemon keeps them to itself: they
+are in no log, no history and no <code>tablet status --json</code>. The server's name
+and address show nowhere unless <code>drawer.addresses</code> is on, and are in no log
+and no history even then.</p>
+<h2 id="license">License</h2>
+<p>MIT</p>
+<h2 id="command-reference">Command reference</h2>
+<p class="note">Every command, as <code>tablet --help</code> prints it in 0.3.2.</p>
+
+<pre class="help"><span class="e">tablet: the VPN lamp for waybar, around openvpn3
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  tablet connect [profile] [--wait]
+                                    start a session (no profile: the default one;
+                                    --wait: until it works, exit 75 if it fails)
+</span><span class="e">  tablet disconnect [profile|--all]  end a profile&#x27;s session, or every session
+</span><span class="e">  tablet reconnect [profile] [--wait]
+                                    end the session and start a new one
+</span><span class="e">  tablet ack [profile]              dismiss a dropped or failed profile
+</span><span class="e">  tablet signin [profile]           open the waiting sign-in page again
+</span><span class="e">  tablet check [profile]            check now: probes, DNS and traffic (exit 75
+                                    when a tunnel does not work)
+</span><span class="e">  tablet why &lt;host|url&gt;             which profile a host needs and whether it
+                                    is up (exit 75 when it is down)
+</span><span class="e">  tablet need [profile] [--reason &lt;text&gt;] [--timeout &lt;secs&gt;] -- &lt;command&gt;...
+                                    run a command once the profile is
+                                    connected, asking you on the bar first
+                                    (exit 75 when it is not)
+</span><span class="e">  tablet status [--json]            every profile and session
+</span><span class="e">  tablet history [--count &lt;n&gt;]      what happened, newest first
+</span><span class="e">  tablet doctor [--repair]          check openvpn3, the config and the bar
+</span><span class="e">  tablet toggle [--tab &lt;name&gt;] [--center]
+                                    open or close the drawer from the clicked icon
+                                    (a tab: now, checks, doctor or history)
+</span><span class="e">  tablet show [--tab &lt;name&gt;] [--center]
+                                    open the drawer
+</span><span class="e">  tablet hide                       close the drawer
+</span><span class="e">  tablet help [command]             this, or one command&#x27;s part of it
+</span><span class="e">  tablet bar                        the waybar module (prints JSON lines)
+</span><span class="e">  tablet daemon                     run the daemon in the foreground
+</span><span class="e">  tablet restart [--force]          restart the daemon and the drawer (with
+                                    --force, one that does not answer)
+</span><span class="e">  tablet --version
+</span><span class="e">
+</span><span class="e">Config: ~/.config/tablet/config.toml
+</span></pre>
+<h2 id="example-files">Example files</h2>
+<p class="note">Shipped with the package in <code>/usr/share/doc/lamproom-tablet-bin/examples</code>, and in the repo under <a href="https://github.com/Lamproom/tablet/tree/main/packaging/examples">packaging/examples</a>.</p>
+<h3 id="example-configtoml"><code>config.toml</code></h3><pre># ~/.config/tablet/config.toml
+#
+# One [[profile]] per VPN. Everything else is optional and shown with its
+# default.
+
+[[profile]]
+name = &quot;work&quot;
+ovpn = &quot;~/work.ovpn&quot;
+# The profile `tablet connect` and the like mean when none is named. Without
+# one, the first.
+default = false
+# Resolvers and domains the tunnel&#x27;s DNS should have. Tablet checks them
+# while connected; with apply_dns = true it adds the missing ones.
+dns = [&quot;10.8.0.2&quot;]
+zones = [&quot;corp.example.com&quot;]
+apply_dns = false
+# Hosts that must answer through the tunnel (port 443 when left out).
+probes = [&quot;git.corp.example.com:22&quot;, &quot;wiki.corp.example.com&quot;]
+
+# Names that never go through this tunnel, and what to do instead.
+[[profile.outside]]
+host = &quot;*.cloud.example.com&quot;
+note = &quot;public endpoints; use the cloud gateway, not the VPN&quot;
+
+[bar]
+icon_on = &quot;\U000F0318&quot;       # while a tunnel is up
+icon_off = &quot;\U000F0319&quot;      # otherwise
+icon_broken = &quot;\uF0AD&quot;       # while openvpn3 cannot start
+words = true                 # a word beside the glyph when it is not just on or off
+namespace = &quot;waybar&quot;
+
+[checks]
+every = 120    # seconds between checks while connected (0: only when asked)
+timeout = 4    # seconds per probe
+silence = 90   # seconds of nothing from the server before a tunnel is stale
+grace = 90     # seconds connecting or reconnecting before it has failed
+
+[openvpn3]
+command = &quot;openvpn3&quot;
+start_timeout = 300
+opener = &quot;xdg-open&quot;
+
+[doctor]
+binaries = [&quot;/usr/bin/openvpn3&quot;, &quot;/usr/lib/openvpn3-linux&quot;, &quot;/usr/libexec/openvpn3-linux&quot;]
+repair = &quot;&quot;     # e.g. &quot;paru -S --rebuild openvpn3&quot; for the AUR package
+terminal = &quot;&quot;   # e.g. &quot;kitty --hold sh -c&quot;
+
+[drawer]
+width = 400.0
+max_height = 0.85
+gap = 8.0
+addresses = false
+
+[theme]
+# font = &quot;PragmataPro&quot;   # the drawer&#x27;s font family
+# from and accent are still read but ignored: colors are bar-anchor&#x27;s palette,
+# restyled in ~/.config/bar-anchor/style.css or ~/.config/tablet/style.css.
+</pre>
+<h3 id="example-waybar-modulesjsonc"><code>waybar-modules.jsonc</code></h3><pre>// Waybar module for Tablet, from the README. Merge it into your
+// ~/.config/waybar/config.jsonc and add &quot;custom/tablet&quot; to a modules list.
+&quot;custom/tablet&quot;: {
+  &quot;exec&quot;: &quot;~/.local/bin/tablet bar&quot;,
+  &quot;return-type&quot;: &quot;json&quot;,
+  &quot;on-click&quot;: &quot;~/.local/bin/tablet toggle&quot;,
+  &quot;on-click-right&quot;: &quot;~/.local/bin/tablet toggle --tab checks&quot;,
+  &quot;on-click-middle&quot;: &quot;~/.local/bin/tablet check&quot;,
+  &quot;tooltip&quot;: true
+}
+</pre>
+<h3 id="example-waybar-stylecss"><code>waybar-style.css</code></h3><pre>/* Waybar styles for Tablet&#x27;s lamp, from the README. Merge into
+   ~/.config/waybar/style.css and adjust the colors. */
+#custom-tablet.off,
+#custom-tablet.offline { color: #616e88; }
+#custom-tablet.unchecked { color: #c5c8c6; }
+#custom-tablet.held { color: #88c0d0; }
+#custom-tablet.degraded,
+#custom-tablet.connecting,
+#custom-tablet.signin,
+#custom-tablet.asking { color: #ebcb8b; }
+#custom-tablet.stale { color: #d08770; }
+#custom-tablet.failed,
+#custom-tablet.dropped,
+#custom-tablet.broken { color: #bf616a; }
+#custom-tablet.pulse { animation: tablet-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes tablet-pulse { to { opacity: 0.45; } }
+</pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#why">Why</a></li><li class="l2"><a href="#whats-in-the-drawer">What's in the drawer</a></li><li class="l2"><a href="#install">Install</a></li><li class="l2"><a href="#waybar">Waybar</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#for-agents">For agents</a></li><li class="l2"><a href="#commands">Commands</a></li><li class="l2"><a href="#platforms">Platforms</a></li><li class="l2"><a href="#how-it-works">How it works</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li><li class="l2"><a href="#example-files">Example files</a></li><li class="l3"><a href="#example-configtoml">config.toml</a></li><li class="l3"><a href="#example-waybar-modulesjsonc">waybar-modules.jsonc</a></li><li class="l3"><a href="#example-waybar-stylecss">waybar-style.css</a></li></ol></aside></main></div>
+<footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
+</body>
+</html>

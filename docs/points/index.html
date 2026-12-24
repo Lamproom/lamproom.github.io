@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Points: Lamproom docs</title>
+<meta name="description" content="One lamp for where sound goes. Rules route it; the lamp warns when it&#x27;s wrong.">
+<link rel="canonical" href="https://lamproom.github.io/points/">
+<meta property="og:title" content="Points: Lamproom docs">
+<meta property="og:description" content="One lamp for where sound goes. Rules route it; the lamp warns when it&#x27;s wrong.">
+<meta property="og:image" content="https://lamproom.github.io/social.png">
+<link rel="icon" href="../favicon.ico">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="top"><div class="bar">
+  <a class="brand" href="../"><img src="../marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
+  <a href="../commands/">Commands</a><a href="../config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
+</div></div>
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/" class="on" aria-current="page"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
+  <img src="../marks/points.svg" alt="" width="56" height="56">
+  <div><h1 id="points">Points</h1><p>One lamp for where sound goes. Rules route it; the lamp warns when it&#x27;s wrong.</p></div>
+  <p class="meta"><span>Version 0.3.1</span><span><code>paru -S lamproom-points-bin</code></span><span><a href="https://github.com/Lamproom/points">Source on GitHub</a></span></p>
+</header><article><p align="center">
+  <img src="../points/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, with nothing in the media player. Points' inline volume fader in the audio pill reads Desk 42 with a speaker glyph. The headset comes on: the lamp turns to a headset glyph and Nova 42, and a pop-up above the bar says Nova, 42 percent, Nova on. A click on the lamp opens the Points drawer out of it, on the Mixer tab: the Nova headset and the Yeti X mic with their sliders, then the apps: Discord and Slack on workspace 2 playing to Nova, Bulwark on workspace 10 striped and muted, and Discord recording from the Yeti X. A click on Devices lists every output, Nova lit and in use, the desk speakers, the monitor and the silent Agents sink, then the mic. A click outside closes the drawer; the headset goes off, the pop-up says Nova off and the lamp goes back to Desk 42.">
+</p>
+<p align="center">
+  <b>Every sound on your desk goes where you meant it to.</b><br>
+  An audio lamp for waybar: it names the device you're hearing,<br>
+  follows the headset on and off, and mixes every app from one drawer.
+</p>
+<p>A set of points sends each train down the track the signalman chose, and
+the lamp beside it shows which way they lie. Points does that for sound:
+<a href="../tannoy/">Tannoy</a> says what is playing, Points
+says where it goes.</p>
+<h2 id="why">Why</h2>
+<p>My desk was deciding where sound went in four places, and none of them knew
+about the others. A shell script asked the headset's base station over HID
+every two seconds whether the headset was on (about 43,000 times a day, for
+one yes-or-no answer), a Python service walked <code>/proc</code> to mute the games my
+agents launch on workspace 10, another script parsed <code>wpctl status</code> with sed
+to switch outputs, and swayosd ran inside an <code>until</code> loop because it kept
+segfaulting. The waybar module said &quot;56%&quot; and never which device. Points
+replaces all four.</p>
+<ul>
+<li><strong>A lamp that names the route.</strong> &quot;Desk 50%&quot; or &quot;Arctis 40%&quot;, so you know
+where the next sound comes out before it does. Dim while muted, amber when
+sound goes somewhere you can't hear it: the Agents null sink, or the
+headset's base station with the headset off.</li>
+<li><strong>The headset, without polling it.</strong> <a href="../coupler/">Coupler</a>
+owns the headset and Points reads its <code>coupler watch --json</code> stream. When
+the headset comes on, sound moves to it; when it goes off, sound comes back
+to the desk, but only if you were on the headset. Without Coupler, Points
+asks <code>headsetcontrol</code> itself, no more than every 10 seconds, and says so.</li>
+<li><strong>Rules that act on changes, not on state.</strong> A pick you make stays until a
+device comes or goes. When WirePlumber falls back on its own because your
+device left, Points moves you to the first one in your route that is on,
+never to a silent sink.</li>
+<li><strong>Its own volume pop-up.</strong> The volume keys go to Points, and the pop-up
+names the device that changed, so +5 on the headset never lands on the
+speakers by surprise. Switching outputs shows the same pop-up, with why.</li>
+<li><strong>Workspace mutes that don't stick.</strong> Apps whose windows are all on a
+muted workspace (10 by default) play muted. WirePlumber remembers mutes
+and replays them on the next launch, so Points keeps a list of the apps it
+muted and lifts their mute when they open anywhere else. It never touches a
+mute you set yourself.</li>
+<li><strong>A route log that says why.</strong> Every change of output, input or mute is
+written down with its reason; <code>points why</code> prints the last ones.</li>
+</ul>
+<h2 id="whats-in-the-drawer">What's in the drawer</h2>
+<p>A click on the lamp opens the drawer out of it, with the same look and keys
+as every other drawer in the suite. <strong>Mixer</strong> has the output and the mic
+with their sliders, then every app playing or recording with its workspace
+and where it plays. <strong>Devices</strong> lists every output and input, the one in use
+lit; a click makes another the default. <strong>Log</strong> is the route log, newest
+first.</p>
+<p><kbd>j</kbd>/<kbd>k</kbd> move, <kbd>h</kbd>/<kbd>l</kbd> turn the selected
+row down or up, <kbd>m</kbd> mutes it, <kbd>o</kbd> switches to the next
+output, <kbd>Enter</kbd> on Devices uses the selected device, <kbd>Tab</kbd>
+or <kbd>1</kbd>-<kbd>3</kbd> switch tabs and <kbd>Esc</kbd> closes.</p>
+<h2 id="commands">Commands</h2>
+<pre><code>points toggle [--center] [--view V]  open or close the drawer (V: mixer, devices, log)
+points show [--center] [--view V] | hide
+points vol [up|down|+N|-N|N] [--input] [--quiet]   change a volume, with the pop-up
+points mute [on|off|toggle] [--input] [--quiet]    mute the output or the mic
+points pick [NAME] [--input]      make a device the default by any part of its name
+points next [--input]             switch to the next device that is on
+points mute-workspace [WS]        mute or unmute a workspace's apps (the focused one)
+points ls [--json]                outputs, inputs and the apps playing
+points why [N] [--json]           the route log
+points status [--json]            the daemon, the lamp and the headset's source
+points bar                        the waybar module (prints JSON lines)
+points daemon                     run the daemon in the foreground
+points restart                    restart the daemon and the drawer
+</code></pre>
+<p><code>points pick arctis</code> matches the short name, the description or the node
+name, any case; <code>points pick</code> with no name opens the drawer on Devices.
+<code>points ls --json</code> is what an agent reads to see where sound goes.</p>
+<h2 id="install">Install</h2>
+<p><strong>On Arch</strong>, add <a href="https://github.com/Lamproom/pkgbuilds#install">Lamproom/pkgbuilds</a> to your paru config once, then:</p>
+<pre><code class="language-sh">paru -Sy --pkgbuilds &amp;&amp; paru -S lamproom-points-bin
+systemctl --user enable --now points.service
+</code></pre>
+<p>Points is at 0.1. It runs on Linux with PipeWire and WirePlumber; the drawer
+and the pop-up need a Wayland compositor with layer shell (Hyprland, sway,
+niri), and the workspace mutes need Hyprland. Elsewhere, grab
+a tarball from the <a href="https://github.com/Lamproom/points/releases">releases</a>
+(each one carries the man page, shell completions, the systemd unit and
+example configs) or build from source:</p>
+<pre><code class="language-sh"># Arch: the drawer's libraries
+sudo pacman -S --needed gtk4 gtk4-layer-shell
+
+git clone https://github.com/Lamproom/points
+cd points
+cargo build --release
+install -Dm755 target/release/points target/release/points-board -t ~/.local/bin/
+
+mkdir -p ~/.config/systemd/user
+sed 's|^ExecStart=.*|ExecStart=%h/.local/bin/points daemon|' \
+  packaging/systemd/points.service &gt; ~/.config/systemd/user/points.service
+systemctl --user daemon-reload
+systemctl --user enable --now points.service
+</code></pre>
+<p>Then add the lamp to waybar (<code>packaging/examples/waybar-modules.jsonc</code>) and
+point the volume keys at it (<code>packaging/examples/hyprland-binds.lua</code>). If
+something else draws a volume pop-up (swayosd), stop it, or you'll get two.</p>
+<h2 id="config">Config</h2>
+<p><code>~/.config/points/config.toml</code>; every key has a default, and
+<a href="https://github.com/Lamproom/points/blob/main/packaging/examples/config.toml">packaging/examples/config.toml</a> has them
+all. With no file, Points shows every device under its own name, never
+moves the output on its own, and mutes workspace 10. Name your devices and
+give it a route to have it follow the headset:</p>
+<pre><code class="language-toml">[device.arctis]
+name = &quot;Arctis&quot;
+sink = [&quot;alsa_output.usb-SteelSeries_Arctis_Nova_Pro_Wireless*&quot;]
+present = &quot;headset&quot;   # the base station's sink stays while the headset is off
+coupler = &quot;arctis&quot;    # so Coupler says whether it is on
+
+[device.desk]
+name = &quot;Desk&quot;
+sink = [&quot;alsa_output.usb-Focusrite_*&quot;]
+
+[device.agents]
+name = &quot;Agents&quot;
+sink = [&quot;agents_mute&quot;]
+silent = true         # never a fallback; amber while it is the output
+
+[route]
+output = [&quot;arctis&quot;, &quot;desk&quot;]   # the first one that is on wins
+</code></pre>
+<h2 id="coming-next">Coming next</h2>
+<p>0.2 brings rules: TOML rules on app, media role and workspace, sending
+workspace 10 to the Agents sink with a hold-to-listen key in the drawer, a
+guard on WirePlumber's fallback list, and <code>points probe</code> so a test can ask
+whether a game made sound. 0.3 talks to the rest of the suite: the meeting
+route from <a href="../logbook/">Logbook</a>, &quot;you're muted&quot;
+when you talk into a muted mic, ducking music under a voice call, and a
+pre-flight check before a <a href="../timetable/">Timetable</a>
+meeting.</p>
+<h2 id="license">License</h2>
+<p>MIT</p>
+<h2 id="command-reference">Command reference</h2>
+<p class="note">Every command, as <code>points --help</code> prints it in 0.3.1.</p>
+
+<pre class="help"><span class="e">points: where sound goes, with a lamp, a mixer drawer and a volume pop-up
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  points toggle [--center] [--view V]  open or close the drawer from the clicked
+                                    lamp; V is mixer, devices or log
+</span><span class="e">  points show [--center] [--view V] | hide
+</span><span class="e">  points vol [up|down|+N|-N|N] [--input] [--quiet]
+                                    change the output (or input) volume and
+                                    show the pop-up (--quiet: no pop-up)
+</span><span class="e">  points mute [on|off|toggle] [--input] [--quiet]
+                                    mute the output (or the mic)
+</span><span class="e">  points pick [NAME] [--input]      make a device the default by any part of its
+                                    name; no NAME opens the drawer&#x27;s devices
+</span><span class="e">  points next [--input]             switch to the next device that is on
+</span><span class="e">  points mute-workspace [WS]        mute or unmute the apps on a workspace
+                                    (the focused one by default)
+</span><span class="e">  points ls [--json]                outputs, inputs and the apps playing
+</span><span class="e">  points why [N] [--json]           the route log: what moved, and why
+</span><span class="e">  points status [--json]            the daemon, the lamp and the headset&#x27;s source
+</span><span class="e">  points doctor [--json]            check config, daemon, PipeWire and status
+</span><span class="e">  points bar                        the waybar module (prints JSON lines)
+</span><span class="e">  points daemon                     run the daemon in the foreground
+</span><span class="e">  points restart                    restart the daemon and the drawer
+</span><span class="e">  points --version
+</span><span class="e">
+</span><span class="e">Config: ~/.config/points/config.toml
+</span><span class="e">Route log: ~/.local/state/points/route.log
+</span></pre>
+<h2 id="example-files">Example files</h2>
+<p class="note">Shipped with the package in <code>/usr/share/doc/lamproom-points-bin/examples</code>, and in the repo under <a href="https://github.com/Lamproom/points/tree/main/packaging/examples">packaging/examples</a>.</p>
+<h3 id="example-configtoml"><code>config.toml</code></h3><pre># ~/.config/points/config.toml. Every key has a default: with no file,
+# Points shows every device under its own name, never moves the output on
+# its own, and mutes the apps on workspace 10.
+
+# A device: a short name and the PipeWire node names it has (`*` is any
+# run of characters; `points ls` and `wpctl status -n` show the names).
+[device.headset]
+name = &quot;Headset&quot;
+sink = [&quot;alsa_output.usb-SteelSeries_Arctis_Nova_Pro_Wireless*&quot;]
+source = [&quot;alsa_input.usb-SteelSeries_Arctis_Nova_Pro_Wireless*&quot;]
+icon = &quot;headset&quot;                 # speaker, headphones, headset, monitor, bluetooth
+# A wireless base station&#x27;s sink stays while the headset is off, so ask
+# Coupler (or, without it, headsetcontrol) whether it is on.
+present = &quot;headset&quot;
+coupler = &quot;arctis&quot;               # matches the Coupler device&#x27;s id or name
+
+[device.speakers]
+name = &quot;Desk&quot;
+sink = [&quot;alsa_output.usb-Focusrite_*&quot;]
+
+[device.tv]
+name = &quot;Monitor&quot;
+sink = [&quot;alsa_output.pci-*hdmi*&quot;]
+icon = &quot;monitor&quot;
+
+# A null sink agents or tests play into. Never a fallback; the lamp turns
+# amber while it is the output.
+[device.agents]
+name = &quot;Agents&quot;
+sink = [&quot;agents_mute&quot;]
+silent = true
+
+[device.mic]
+name = &quot;Mic&quot;
+source = [&quot;alsa_input.usb-Blue_Microphones_Yeti*&quot;]
+
+# When a device comes on or goes off, sound goes to the first one present.
+# A pick you make stays until the next change.
+[route]
+output = [&quot;headset&quot;, &quot;speakers&quot;, &quot;tv&quot;]
+input = [&quot;mic&quot;]
+
+[presence]
+coupler = &quot;coupler&quot;              # run as `coupler watch --json`
+fallback = &quot;headsetcontrol&quot;      # when Coupler is away; &quot;&quot; for none
+every = 10                       # seconds between fallback probes (10 at least)
+
+[workspaces]
+muted = [&quot;10&quot;]                   # `points mute-workspace` changes the live set
+
+[volume]
+step = 5                         # percent per key
+max = 100                        # the most a key or slider sets
+
+[osd]
+timeout_ms = 1400
+position = &quot;bottom&quot;              # or &quot;top&quot;
+margin = 96
+
+[drawer]
+width = 440.0
+max_height = 0.8
+gap = 8.0
+
+[bar]
+namespace = &quot;waybar&quot;             # the bar&#x27;s layer namespace
+show_volume = true               # show the volume percent beside the device name
+
+[theme]
+# font = &quot;JetBrainsMono Nerd Font 10&quot;
+</pre>
+<h3 id="example-hyprland-bindslua"><code>hyprland-binds.lua</code></h3><pre>-- Points on the volume keys, for a Hyprland Lua config (binds.lua). Each
+-- key shows Points&#x27; pop-up, naming the device that changed.
+hl.bind(&quot;XF86AudioRaiseVolume&quot;, hl.dsp.exec_cmd(&quot;points vol +5&quot;), { repeating = true, description = &quot;Volume up&quot; })
+hl.bind(&quot;XF86AudioLowerVolume&quot;, hl.dsp.exec_cmd(&quot;points vol -5&quot;), { repeating = true, description = &quot;Volume down&quot; })
+hl.bind(&quot;XF86AudioMute&quot;, hl.dsp.exec_cmd(&quot;points mute&quot;), { description = &quot;Mute&quot; })
+hl.bind(&quot;XF86AudioMicMute&quot;, hl.dsp.exec_cmd(&quot;points mute --input&quot;), { description = &quot;Mute the microphone&quot; })
+hl.bind(&quot;SUPER + M&quot;, hl.dsp.exec_cmd(&quot;points mute-workspace&quot;), { description = &quot;Mute this workspace&#x27;s apps&quot; })
+</pre>
+<h3 id="example-waybar-modulesjsonc"><code>waybar-modules.jsonc</code></h3><pre>// Points&#x27; lamp for ~/.config/waybar/config.jsonc. Add &quot;custom/points&quot; to a
+// modules list. The daemon sends a line when something changes; nothing
+// polls.
+&quot;custom/points&quot;: {
+  &quot;exec&quot;: &quot;points bar&quot;,
+  &quot;return-type&quot;: &quot;json&quot;,
+  &quot;restart-interval&quot;: 5,
+  &quot;max-length&quot;: 28,
+  &quot;on-click&quot;: &quot;points toggle&quot;,
+  &quot;on-click-right&quot;: &quot;points toggle --view devices&quot;,
+  &quot;on-click-middle&quot;: &quot;points mute --quiet&quot;,
+  &quot;on-scroll-up&quot;: &quot;points vol +2 --quiet&quot;,
+  &quot;on-scroll-down&quot;: &quot;points vol -2 --quiet&quot;,
+  &quot;tooltip&quot;: true
+}
+</pre>
+<h3 id="example-waybar-stylecss"><code>waybar-style.css</code></h3><pre>/* Points&#x27; lamp: frost while sound goes where you hear it, dim while
+   muted, amber when it goes nowhere. */
+#custom-points.quiet { color: #88c0d0; }
+#custom-points.muted { color: #616e88; }
+#custom-points.amber { color: #ebcb8b; }
+#custom-points.offline { color: #616e88; }
+</pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#why">Why</a></li><li class="l2"><a href="#whats-in-the-drawer">What's in the drawer</a></li><li class="l2"><a href="#commands">Commands</a></li><li class="l2"><a href="#install">Install</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#coming-next">Coming next</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li><li class="l2"><a href="#example-files">Example files</a></li><li class="l3"><a href="#example-configtoml">config.toml</a></li><li class="l3"><a href="#example-hyprland-bindslua">hyprland-binds.lua</a></li><li class="l3"><a href="#example-waybar-modulesjsonc">waybar-modules.jsonc</a></li><li class="l3"><a href="#example-waybar-stylecss">waybar-style.css</a></li></ol></aside></main></div>
+<footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
+</body>
+</html>

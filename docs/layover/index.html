@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Layover: Lamproom docs</title>
+<meta name="description" content="A screensaver for Wayland that looks after your monitor.">
+<link rel="canonical" href="https://lamproom.github.io/layover/">
+<meta property="og:title" content="Layover: Lamproom docs">
+<meta property="og:description" content="A screensaver for Wayland that looks after your monitor.">
+<meta property="og:image" content="https://lamproom.github.io/social.png">
+<link rel="icon" href="../favicon.ico">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="top"><div class="bar">
+  <a class="brand" href="../"><img src="../marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
+  <a href="../commands/">Commands</a><a href="../config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
+</div></div>
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/" class="on" aria-current="page"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
+  <img src="../marks/layover.svg" alt="" width="56" height="56">
+  <div><h1 id="layover">Layover</h1><p>A screensaver for Wayland that looks after your monitor.</p></div>
+  <p class="meta"><span>Version 0.3.2</span><span><code>paru -S lamproom-layover-bin</code></span><span><a href="https://github.com/Lamproom/layover">Source on GitHub</a></span></p>
+</header><article><p align="center">
+  <img src="../layover/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills. In a terminal, layover wear has measured Night Mail and Signal Lamps: each run&#x27;s average level, brightest frame, longest lit dwell, hottest area and flashes, and both pass. The arrow in the bar slides out the quiet lamps, and a click on the dim moon among them springs the Layover drawer out of it. Now says Armed, saver after 15m, lock with the dark, screens off after 1h, with the idle line drawn to scale, nothing holding it, holds of 30m to 4h, and the hacks up next as pictures, Night Mail first, with Start saver now and Skip. Hacks is a gallery under a search box, filter chips (All 47, In rotation 46, Off 1, Starred 1 and the families), Measure and Audition: each card a picture of the hack with its family, passes, a star and a switch; Night Mail is up next, Frost Aurora is switched off and dimmed, Signal Lamps is starred. History shows today as a strip (dark overnight, the saver held while a microphone was recording, the saver at lunch, then the lock and the dark) and what the line did and why. Back on Now, Start saver now closes the drawer and the saver fades in over the whole screen, bar included: a dim mail train with lit windows crosses dark hills while the moon climbs over drifting stars and signal lamps. It hands off through black to Signal Lamps, soft red, green, amber and frost lamps drifting out of focus. The mouse moves and the saver is gone at once. In the terminal layover hold 1h says held by you for 1h more and brings the moon out into the bar, red with 1h beside it; layover release sends it back behind the arrow.">
+</p>
+<p align="center">
+  <b>A screensaver for Wayland that looks after your monitor.</b><br>
+  GPU hacks on overlay layer surfaces, an idle line that runs saver, lock and dark,<br>
+  and a lamp in your bar that says why the screen did what it did.
+</p>
+<p>A layover is the rest a train crew takes between runs. Layover is what your
+desk does between yours. <a href="../switchyard/">Switchyard</a>
+dispatches your work, <a href="../roundhouse/">Roundhouse</a>
+says whether the machine is fit to run it, and Layover looks after the screen
+while you're away.</p>
+<p>Layover is early. It runs on Hyprland. sway and niri have the protocols it
+needs, and are untested beyond a headless sway. <code>docs/design.md</code> is the spec.</p>
+<h2 id="why">Why</h2>
+<p>xscreensaver is an X11 program. Under Wayland it can't tell when you're idle
+and can't lock, so most Wayland desks run hypridle, a shell script and a
+lock screen, and the screen just goes black. Layover brings the hacks back,
+draws them with the GPU across every output as one picture (a Samsung G9
+split into two outputs gets one 32:9 scene), and treats your panel like an
+OLED it has to look after.</p>
+<h2 id="rule-one">Rule one</h2>
+<p>Every hack wears the panel evenly, gently and briefly.</p>
+<ol>
+<li><strong>Nothing holds still.</strong> A lit pixel changes within 20 seconds, and the
+whole frame slowly orbits.</li>
+<li><strong>Dim by default.</strong> No subpixel above 60%, and a limiter holds the
+frame's average under 12%.</li>
+<li><strong>Share the load across subpixels.</strong> Colors turn through the color wheel
+every 6 minutes so red, green and blue age together, and white is capped.</li>
+<li><strong>Take turns, then rest.</strong> Hacks hand off every 10 minutes, and the run
+ends with the screens off.</li>
+<li><strong>Measured, not eyeballed.</strong> Every hack passes a wear test in CI: an
+hour rendered headless, light added up per pixel, checked against the
+budget.</li>
+<li><strong>Safe defaults, honest warnings.</strong> You can change any limit. The shipped
+config says why each exists, and <code>layover check</code> and the lamp list every
+value you've loosened.</li>
+</ol>
+<h2 id="the-idle-line">The idle line</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>After</th>
+<th>What happens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>15 minutes idle</td>
+<td>A hack starts. Any key, click or real pointer movement dismisses it.</td>
+</tr>
+<tr>
+<td>1 hour idle</td>
+<td>The session locks (hyprlock) and the screens turn off.</td>
+</tr>
+</tbody>
+</table></div>
+<p>While a lock screen is up and the screens are on, they turn off after a
+minute: a lock screen doesn't move. Both timings go down to 1 minute or off.
+The session also locks before the machine sleeps and when something runs
+<code>loginctl lock-session</code>.</p>
+<p>When something goes wrong, Layover tries again and says so. A saver that dies
+is started again, a lock that doesn't come up is run again and never counts
+as locked, and a monitor that wakes itself in the dark is turned off again.
+While one of them keeps failing the moon turns amber or red (see <a href="#the-lamp">the lamp</a>) and its tooltip says which.</p>
+<p>Some things hold the line: a window keeping the screen on (a video), an app
+recording from a microphone (a call), Logbook on air, a meeting about to
+start on Timetable (the saver only), and <code>layover hold</code>. Playing audio holds
+only the dark, so music never leaves a still desktop on the panel: the saver
+runs instead. Audio never holds the lock, and never keeps a lock screen lit:
+with the shipped settings a desk with music on locks after an hour and its
+screens go off a minute later. Set <code>lock = &quot;off&quot;</code> or a later <code>dark</code> if you
+listen for longer. Idle inhibitors from windows that hold one all the time
+(T3 Code's) are ignored on Hyprland, which says which window holds one; on
+other compositors every inhibitor holds the line.</p>
+<h2 id="the-line">The line</h2>
+<p>Layover reads the other tools on the desk from the lamps they print for
+waybar (<a href="../timetable/">Timetable</a>,
+<a href="../switchyard/">Switchyard</a>, Waybill,
+<a href="../credential-broker/">Signal Box</a>,
+<a href="../roundhouse/">Roundhouse</a>,
+<a href="../tablet/">Tablet</a>,
+<a href="../logbook/">Logbook</a>,
+<a href="../tannoy/">Tannoy</a>). Whichever are
+installed:</p>
+<ul>
+<li><strong>Hold the saver.</strong> Logbook on air holds everything; a meeting about to
+start holds the saver.</li>
+<li><strong>Cheap mode.</strong> While Switchyard builds on its main line or Roundhouse
+warns about heat, the saver draws at half rate, half size and three
+quarters of the brightness, and says so on the lamp.</li>
+<li><strong>The Departure Board.</strong> A hack you can read from across the room: a row
+per tool with its state (&quot;MEETING IN 7M&quot;, &quot;33 TASKS WAIT ON YOU&quot;, &quot;AGENT
+ASKS FOR A KEY&quot;). States and counts only: song titles, meeting names,
+secret names and task text never reach the screen.</li>
+</ul>
+<p><code>[feeds]</code> in the config names each tool's command, turns one off with <code>[]</code>,
+and turns the holds and cheap mode off.</p>
+<h2 id="install">Install</h2>
+<p><strong>On Arch</strong>, add <a href="https://github.com/Lamproom/pkgbuilds#install">Lamproom/pkgbuilds</a> to your paru config once, then:</p>
+<pre><code class="language-sh">paru -Sy --pkgbuilds &amp;&amp; paru -S lamproom-layover-bin
+systemctl --user enable --now layover.service
+</code></pre>
+<p>The <a href="https://github.com/Lamproom/layover/releases">releases</a> have
+binaries for x86_64 Linux (glibc 2.39 or newer), with the unit and
+the examples beside them:</p>
+<pre><code class="language-sh">mkdir -p /tmp/layover &amp;&amp; cd /tmp/layover
+curl -fLO https://github.com/Lamproom/layover/releases/latest/download/layover-x86_64-unknown-linux-gnu.tar.gz
+curl -fLO https://github.com/Lamproom/layover/releases/latest/download/SHA256SUMS
+sha256sum -c --ignore-missing SHA256SUMS
+tar -xzf layover-x86_64-unknown-linux-gnu.tar.gz
+install -Dm755 layover layover-board -t ~/.local/bin/
+</code></pre>
+<p>Or build it, which needs Rust and git (for the commit <code>layover --version</code>
+shows):</p>
+<pre><code class="language-sh">cargo build --release --locked
+install -Dm755 target/release/layover target/release/layover-board -t ~/.local/bin/
+</code></pre>
+<p>It needs a Vulkan driver, <code>pactl</code> (for the audio and microphone holds),
+GTK4 and <code>gtk4-layer-shell</code> (for the drawer) and a compositor with
+<code>ext-idle-notify-v1</code>, <code>wlr-layer-shell</code> and <code>wlr-output-power-management</code>.</p>
+<p>It locks with <code>hyprlock</code>, which needs its own config at
+<code>~/.config/hypr/hyprlock.conf</code>: without one it exits and nothing locks.
+Another locker goes in <code>lock_command</code>, for example <code>[&quot;swaylock&quot;]</code>.</p>
+<p>Start the daemon with your session, in place of hypridle. It covers
+hypridle's idle timeouts, <code>lock-session</code> and locking before sleep. It doesn't
+read D-Bus idle inhibits (<code>org.freedesktop.ScreenSaver</code>) or <code>systemd-inhibit --what=idle</code>, so hold the line by hand for an app that uses only those. With
+systemd, copy <code>packaging/systemd/layover.service</code> (<code>systemd/layover.service</code>
+in a release) to <code>~/.config/systemd/user/</code>, set
+<code>ExecStart=%h/.local/bin/layover daemon</code>, and run
+<code>systemctl --user enable --now layover.service</code>. Or from Hyprland (0.55+,
+Lua config):</p>
+<pre><code class="language-lua">hl.exec_cmd(&quot;~/.local/bin/layover daemon&quot;)
+</code></pre>
+<p>Then add the lamp to waybar from <code>packaging/examples/waybar-modules.jsonc</code>
+and <code>packaging/examples/waybar-style.css</code>, and run <code>layover doctor</code>. It
+checks the config, the daemon and <code>layover.service</code>, the three Wayland
+protocols, the Vulkan adapter, <code>pactl</code>, Hyprland's socket, the lock command,
+logind, the feeds, the waybar module and the drawer with its libraries, and
+exits 1 when something is broken.</p>
+<h3 id="upgrading">Upgrading</h3>
+<p>Install as above, then restart what was running:</p>
+<pre><code class="language-sh">systemctl --user restart layover.service
+pkill -x layover-board     # the drawer starts again when you open it
+layover doctor             # says so when the daemon is another build
+</code></pre>
+<p>Until the restart, the old daemon keeps starting the saver it was built with.</p>
+<h2 id="locking-and-a-yubikey-on-the-lock-screen">Locking, and a YubiKey on the lock screen</h2>
+<p>Layover runs your lock command (<code>hyprlock</code> by default) as the screens go off,
+and never draws a password prompt itself. To unlock hyprlock with a touch of
+a YubiKey instead of (or as well as) your password, use <code>pam_u2f</code>. A
+suggestion, not tested on every setup:</p>
+<pre><code class="language-sh">sudo pacman -S pam-u2f
+mkdir -p ~/.config/Yubico
+pamu2fcfg &gt; ~/.config/Yubico/u2f_keys      # touch the key when it blinks
+</code></pre>
+<p>Then add one line to <code>/etc/pam.d/hyprlock</code>, above <code>auth include login</code>:</p>
+<pre><code>auth sufficient pam_u2f.so cue
+</code></pre>
+<p><code>sufficient</code> lets the key alone unlock; <code>required</code> asks for the key and your
+password. Keep a root shell open while you try it, lock with your usual
+bind, press Enter on the empty field and touch the key when the cue shows.</p>
+<h2 id="the-lamp">The lamp</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Lamp</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>dim moon</td>
+<td>armed, waiting; in the last five minutes it counts down to the saver</td>
+</tr>
+<tr>
+<td>amber moon</td>
+<td>the saver won't come: something holds it (a meeting about to start), <code>line.saver</code> is off, or it keeps failing; or part of the config can't be used</td>
+</tr>
+<tr>
+<td>red moon</td>
+<td>the screens won't turn off: your own hold (it shows its minutes left), something holding the dark (a video, a call), <code>line.dark</code> off, or a screen that keeps waking; or the lock failed</td>
+</tr>
+<tr>
+<td>frost moon</td>
+<td>a hack is running</td>
+</tr>
+<tr>
+<td>none</td>
+<td>the daemon isn't running</td>
+</tr>
+</tbody>
+</table></div>
+<p>The tooltip says what and why. <code>[lamp]</code> in the config sets which of these is
+amber, red or neither (<code>hold</code>, <code>saver</code>, <code>dark</code>, <code>lock</code>, <code>config</code> and
+<code>loosened</code>, for every other value looser than shipped, which leaves the moon
+dim by default):</p>
+<pre><code class="language-toml">[lamp]
+hold = &quot;warn&quot;      # your own hold amber instead of red
+loosened = &quot;warn&quot;  # any loosened value turns the moon amber
+</code></pre>
+<p>Click it and the drawer springs out of the moon; middle-click starts the
+saver now, right-click opens a quick menu (holds of 30m to 4h, Start saver
+now, Audition, Release), and the wheel lengthens or shortens a hold by 15
+minutes. The tooltip leads with the state and why in bold.</p>
+<h2 id="the-drawer">The drawer</h2>
+<p>Three tabs. <strong>Now</strong> shows the state and why, the idle line drawn to scale
+with how long you've been away and how long until each station, what is
+holding the line and what each hold stops, holds of 30m to 4h, the next few
+hacks with Start saver now and Skip, and anything looser than shipped with
+what it risks. <strong>Hacks</strong> is a gallery of every hack with its picture (hover
+to play it), a switch to take it out of the rotation and a star to bring it
+up twice a round; click one for its sheet with its loop, how it changes over
+a few minutes, a 20 second Preview and its wear numbers against your budget.
+<strong>Audition</strong> (on the Hacks tab, or <code>layover audition</code>) steps through every
+hack on the screen itself: arrows step, <code>k</code> keeps one or leaves it out, <code>s</code>
+stars it, Escape ends it. <strong>History</strong> shows today as a strip (armed, saver,
+held, dark) and the last 50 things the line did, with the time and why; a
+saver run shows the hacks it showed. Keys: Tab or <code>1</code> to <code>3</code> for the tabs,
+<code>n</code> start, <code>h</code> hold, <code>+</code> and <code>-</code> lengthen or shorten a hold, <code>r</code> release,
+<code>/</code> find a hack, and Escape steps back, then closes. It looks like every
+other drawer of the suite; restyle them all in
+<code>~/.config/bar-anchor/style.css</code>, or Layover's alone in
+<code>~/.config/layover/style.css</code>. An edit shows at once.</p>
+<h2 id="commands">Commands</h2>
+<pre><code>layover daemon                 run the idle line
+layover bar                    the waybar module
+layover toggle [--center]      open or close the drawer from the clicked moon
+layover menu [--center]        the quick menu (the lamp's right click)
+layover status                 what the idle line is doing, and why
+layover now | stop             start or stop the saver
+layover hold 1h | release      hold the line, or end the hold
+layover hold +15m | -15m       lengthen or shorten your hold
+layover next [&lt;id&gt;]            start the next run with a hack, or skip the one up next
+layover check                  check the config and list loosened values
+layover doctor                 check the setup (exits 1 when something is broken)
+layover hacks                  list the hacks (* in the rotation, ** starred)
+layover rotation &lt;id&gt; never|sometimes|often
+                               take a hack out of the rotation, put it back, or star it
+layover audition [--from &lt;id&gt;] step through every hack on the screen: arrows step,
+                               k keeps or leaves one out, s stars it, Esc ends
+layover saver --hack starfield --for 20s
+                               show a hack now, without the daemon
+layover wear [&lt;id&gt;...]         run the wear test against your config and write heat maps
+layover thumbs [--force]       draw the drawer's thumbnails (the drawer runs it when they're stale)
+</code></pre>
+<h2 id="hacks">Hacks</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Hack</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>night-mail</code></td>
+<td>A mail train crosses dark hills while the moon climbs across the sky.</td>
+</tr>
+<tr>
+<td><code>frost-aurora</code></td>
+<td>Frost, green and purple curtains over black mountains.</td>
+</tr>
+<tr>
+<td><code>signal-lamps</code></td>
+<td>Out-of-focus yard lamps drifting in the dark, a few of them blinking.</td>
+</tr>
+<tr>
+<td><code>starfield</code></td>
+<td>The classic flight through the stars, rebuilt for 32:9.</td>
+</tr>
+<tr>
+<td><code>menger-vault</code></td>
+<td>An endless vaulted Menger sponge curving through the dark (after Menger by Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>quasi-lattice</code></td>
+<td>Shifting aperiodic crystal tilings from interfering plane waves (after Quasicrystal by Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>ripple-tank</code></td>
+<td>Rings from drifting sources cross into shifting interference bands (after Interference by Hannu Mallat).</td>
+</tr>
+<tr>
+<td><code>moire-loom</code></td>
+<td>Overlapping optical rulings weave shifting watered-silk interference bands (after Moire and Moire2 by Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>julia-filigree</code></td>
+<td>Luminous Julia-set filaments morphing across the dark (after Julia by Sean McCullough).</td>
+</tr>
+<tr>
+<td><code>prism-barrel</code></td>
+<td>Stained-glass shards and sweeping arcs tumbling through shifting mirror chambers (after Kaleidescope by Ron Tapia).</td>
+</tr>
+<tr>
+<td><code>helix-tunnel</code></td>
+<td>Curving helical ribs, vortex bands and rushing starlight (after Atunnel by Roman Podobedov, Timetunnel by Sean Brennan and Wormhole by Jon Rafkind).</td>
+</tr>
+<tr>
+<td><code>pulsar-ridge</code></td>
+<td>Hidden-line pulsar ridgelines scrolling across the dark (after Unknown Pleasures by Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>truchet-weave</code></td>
+<td>Multi-scale interlaced Truchet arcs and chevron ribbons weaving across the dark (after Truchet by Adrian Likins).</td>
+</tr>
+<tr>
+<td><code>voronoi-glass</code></td>
+<td>Drifting Voronoi cells with beveled crystal borders, faceted glass interiors and glowing nuclei (after Voronoi by Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>apollonian-lace</code></td>
+<td>Nested tangent Apollonian circles and Mobius-drifting Descartes rings across the dark (after Apollonian by Allan R. Wilks and David Bagley).</td>
+</tr>
+<tr>
+<td><code>marble-vein</code></td>
+<td>Domain-warped marble veins and combed ebru ink ribbons folding across the dark (after Marbling by Jamie Zawinski and Dave Odell).</td>
+</tr>
+<tr>
+<td><code>flux-grid</code></td>
+<td>Undulating 3D wave-lattice canopy with wireframe ribs, faceted tiles and rolling sinusoidal swells across the dark (after Gflux by Josiah Pease and CWaves by Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>lava-drift</code></td>
+<td>Buoyant 3D molten wax columns rising, merging into stretched necks and pinching apart across the dark (after Lavalite by Jamie Zawinski and Metaballs by W.P. van Paassen).</td>
+</tr>
+<tr>
+<td><code>klein-fold</code></td>
+<td>Sculptural 3D manifolds drifting and morphing across the dark between superquadrics, figure-8 Klein bottles and 4D hypertori (after Superquadrics by Ed Mackey, Klein and Hypertorus by Carsten Steger).</td>
+</tr>
+<tr>
+<td><code>reagent-bloom</code></td>
+<td>Reaction-diffusion waves, curling spirals and coral blooms drifting across the dark (after RD-Bomb by Scott Draves).</td>
+</tr>
+<tr>
+<td><code>fault-strata</code></td>
+<td>Growing crystalline cracks halting in T-junctions with one-sided watercolor sand strata drifting across the dark (after Substrate by Jared Tarbell and Mike Kershaw).</td>
+</tr>
+<tr>
+<td><code>ember-plume</code></td>
+<td>Buoyant curling flames, glowing ember beds and drifting cinders rising across the dark (after XFlame by Carsten Haitzler).</td>
+</tr>
+<tr>
+<td><code>spore-cloud</code></td>
+<td>Competing cellular-automaton colonies and age-limited Life clouds blooming, colliding and fading across the dark (after Cloudlife by Don Marti and Petri by Dan Bornstein).</td>
+</tr>
+<tr>
+<td><code>crystal-reef</code></td>
+<td>Branching coral dendrites and faceted frost crystals accreting and dissolving across the dark (after Coral by Frederick Roeber and Crystal by Jouk Jansen).</td>
+</tr>
+<tr>
+<td><code>flame-veil</code></td>
+<td>Luminous iterated-function fractal flames and drifting IFS attractors woven across the dark (after Flame by Scott Draves and Patrick Naughton, and IFS by Pascal Massimino).</td>
+</tr>
+<tr>
+<td><code>star-shell</code></td>
+<td>Aerial chrysanthemum, willow, ring and strobe firework shells climbing and bursting into drifting spark trails across the dark (after Fireworkx by Rony B. Chandran and Pyro by Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>tidal-spiral</code></td>
+<td>Colliding 3D spiral galaxies pulling luminous tidal bridges and orbital star streams across the dark (after Galaxy by Uli Siegmund, Harald Backert and Hubert Feyrer, and Grav by Greg Bowering).</td>
+</tr>
+<tr>
+<td><code>silk-flurry</code></td>
+<td>Silky 3D plasma ribbons and luminous smoke tendrils streaming from orbiting sparks across the dark (after Flurry by Calum Robinson and Tobias Sargeant).</td>
+</tr>
+<tr>
+<td><code>fluid-beads</code></td>
+<td>Luminous fluid beads sloshing, colliding and cascading through tilting gravity chambers across the dark (after Fluidballs by Peter Birtles and Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>silver-shoal</code></td>
+<td>Bioluminescent boid schools and darting swarms weaving, banking and scattering across the dark (after GLSchool by David C. Lambert and Swarm by Jeff Butterworth).</td>
+</tr>
+<tr>
+<td><code>wisp-swarm</code></td>
+<td>Translucent X-ray critter wakes and wind-casting scent seekers weaving glowing trails across the dark (after XRaySwarm by Chris Leger and Anemotaxis by Eugene Balkovsky).</td>
+</tr>
+<tr>
+<td><code>ribbon-trace</code></td>
+<td>Bouncing vector ribbons, hollow triads, twisted quads and gravity arcs fanning across the dark (after Qix by Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>cycloid-rose</code></td>
+<td>Nested spirograph gears, Ptolemaic epicycle linkages and twin-pen guilloche rosettes drifting across the dark (after XSpirograph by Rohit Singh and Epicycle by James Youngman).</td>
+</tr>
+<tr>
+<td><code>hyper-cell</code></td>
+<td>Four-dimensional regular polytopes rotating and turning inside out across the dark (after Hypercube by Joe Keane and Jamie Zawinski, and Polytopes by Carsten Steger).</td>
+</tr>
+<tr>
+<td><code>phase-knot</code></td>
+<td>Phase-drifting Lissajous loops, beaded harmonic worms, 3D knots and twisted phase ribbons across the dark (after Lissie by Alexander Jolk and Lisa by Caleb Cullen).</td>
+</tr>
+<tr>
+<td><code>conduit-run</code></td>
+<td>Glossy pipes laying themselves through a 3D lattice on ball joints and rounded elbows, then draining away for the next run (after Pipes by Marcelo F. Vianna).</td>
+</tr>
+<tr>
+<td><code>valence-spin</code></td>
+<td>Ball-and-stick molecules tumbling across the dark, from benzene and caffeine to a buckyball and a salt crystal (after Molecule by Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>facet-bloom</code></td>
+<td>The uniform polyhedra, Platonic, Archimedean, snub and stellated, tumbling across the dark and each growing out of the last (after Polyhedra by Zvi Har'El and Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>far-meridian</code></td>
+<td>Procedural worlds turning through day and night as they drift across the dark: seas and cities, rust deserts, ice, ringed giants and lava (after GLPlanet by David Konerding).</td>
+</tr>
+<tr>
+<td><code>hive-wire</code></td>
+<td>Glowing wires crawl cell to cell across a slowly turning honeycomb, branching out from a few sparks and fading behind their own front (after Hextrail by Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>gear-train</code></td>
+<td>Involute gears meshing in an open trio, a planetary set and a compound train, tumbling slowly as they drift across the dark (after Gears by Jamie Zawinski, after Brian Paul's glxgears).</td>
+</tr>
+<tr>
+<td><code>guards-lantern</code></td>
+<td>A guard's lantern searches a dark platform, and your pictures show only where its light falls (after Spotlight by Rick Schultz). Needs <code>[saver] images</code> or <code>[saver.immich]</code>.</td>
+</tr>
+<tr>
+<td><code>departure-board</code></td>
+<td>Split-flap rows from the other tools on the desk. Text-heavy, so it drifts, flaps and hands off after 3 minutes.</td>
+</tr>
+<tr>
+<td><code>cipher-rain</code></td>
+<td>Strands of signal marks raining down columns at five depths as the camera drifts between them (after GLMatrix and XMatrix by Jamie Zawinski). Text-heavy, so it hands off after 3 minutes.</td>
+</tr>
+<tr>
+<td><code>dispatch-crawl</code></td>
+<td>A dispatch from the night line crawling up a plane tipped back toward the stars and fading into the distance (after Starwars by Jamie Zawinski and Claudio Matsuoka). Text-heavy, so it hands off after 3 minutes.</td>
+</tr>
+<tr>
+<td><code>word-drift</code></td>
+<td>Short lines from the night line gliding in letter by letter, bobbing for a moment and peeling away to make room for the next (after Fontglide by Jamie Zawinski). Text-heavy, so it hands off after 3 minutes.</td>
+</tr>
+<tr>
+<td><code>turntable</code></td>
+<td>Station notices whose lines spin on their own axes one after another to turn the page (after FlipText by Jamie Zawinski). Text-heavy, so it hands off after 3 minutes.</td>
+</tr>
+</tbody>
+</table></div>
+<p>A hack is one WGSL function, <code>hack(p, t) -&gt; color</code>, in
+<code>crates/layover-hacks/src/hacks/</code>. The care pass applies rule one after it,
+and the wear test decides whether it ships.</p>
+<p>Picture hacks like Guard's Lantern draw from your own pictures and nothing else:
+Layover never captures the desktop, which would show your open windows to anyone
+walking past. Point <code>[saver] images</code> at a folder (subfolders are searched too),
+or pull dynamically from Immich with <code>[saver.immich]</code>:</p>
+<pre><code class="language-toml">[saver]
+images = &quot;~/Pictures/layover&quot;
+</code></pre>
+<pre><code class="language-toml">[saver.immich]
+url = &quot;http://192.168.1.51:30041&quot;
+key_command = [&quot;broker&quot;, &quot;get&quot;, &quot;IMMICH_API_KEY&quot;]
+people = [&quot;Alice&quot;, &quot;Bob&quot;]
+albums = [&quot;Family&quot;]
+favorites = false
+</code></pre>
+<p>Without either source they sit out of the rotation.</p>
+<h2 id="config">Config</h2>
+<p><code>~/.config/layover/layover.toml</code>. Every key, with its reason and warning, is
+in <a href="https://github.com/Lamproom/layover/blob/main/packaging/examples/config.toml"><code>packaging/examples/config.toml</code></a>. A
+missing file means the shipped defaults.</p>
+<h2 id="license">License</h2>
+<p>MIT</p>
+<h2 id="command-reference">Command reference</h2>
+<p class="note">Every command, as <code>layover --help</code> prints it in 0.3.2.</p>
+
+<pre class="help"><span class="e">layover: a screensaver for Wayland that looks after your monitor
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  layover daemon                 run the idle line (start it from your compositor)
+</span><span class="e">  layover bar                    the waybar module: one JSON line per change
+</span><span class="e">  layover toggle [--center]      open or close the drawer from the clicked moon
+</span><span class="e">  layover show [--center]        open the drawer
+</span><span class="e">  layover menu [--center]        the quick menu: holds, start, Audition (the lamp&#x27;s right click)
+</span><span class="e">  layover status                 what the idle line is doing, and why (exits 1 when the
+                                 daemon isn&#x27;t running)
+</span><span class="e">  layover now                    start the saver now
+</span><span class="e">  layover stop                   stop the saver
+</span><span class="e">  layover hold &lt;duration&gt;        hold the saver, the lock and the dark (&quot;1h&quot;, &quot;30m&quot;);
+                                 &quot;+15m&quot; or &quot;-15m&quot; lengthens or shortens a hold
+</span><span class="e">  layover next [&lt;id&gt;]            start the next run with a hack, or skip the one up next
+</span><span class="e">  layover release                end a hold
+</span><span class="e">  layover check                  check the config and list every value looser than shipped
+</span><span class="e">  layover doctor                 check the setup: the daemon, the compositor, Vulkan,
+                                 pactl, the lock, waybar and the drawer
+</span><span class="e">  layover hacks                  list the hacks (* in the rotation, ** starred)
+</span><span class="e">  layover rotation &lt;id&gt; never|sometimes|often
+                                 take a hack out of the rotation, put it back, or star it
+</span><span class="e">  layover audition [--from &lt;id&gt;] step through every hack on the screen: arrows step,
+                                 k keeps one in the rotation or leaves it out, s stars it,
+                                 space pauses, Esc or a click ends it
+</span><span class="e">  layover saver [--hack &lt;id&gt;]... [--for &lt;duration&gt;]
+                                 show hacks now, without the daemon
+</span><span class="e">  layover wear [&lt;id&gt;...] [--minutes &lt;n&gt;] [--out &lt;dir&gt;] [--canvas &lt;W&gt;x&lt;H&gt;]
+                                 run the wear test against your config, on your desk or a
+                                 canvas of that size, and write heat maps
+</span><span class="e">  layover thumbs [&lt;id&gt;...] [--force] [--first=&lt;id&gt;,&lt;id&gt;] [--gentle]
+                                 draw the drawer&#x27;s thumbnails (only stale ones unless --force),
+                                 some of them first, with a pause between
+</span><span class="e">  layover --version
+</span><span class="e">
+</span><span class="e">The config is ~/.config/layover/layover.toml; `layover check` explains it.
+</span></pre>
+<h2 id="example-files">Example files</h2>
+<p class="note">Shipped with the package in <code>/usr/share/doc/lamproom-layover-bin/examples</code>, and in the repo under <a href="https://github.com/Lamproom/layover/tree/main/packaging/examples">packaging/examples</a>.</p>
+<h3 id="example-configtoml"><code>config.toml</code></h3><pre># ~/.config/layover/layover.toml, as shipped
+#
+# Every value here can be changed. The defaults exist to protect your
+# monitor and your power bill. Layover runs with whatever you set, but
+# `layover check`, the daemon log and the lamp&#x27;s tooltip list every value
+# that is looser than shipped, and what it puts at risk.
+#
+# Durations are written &quot;20s&quot;, &quot;15m&quot;, &quot;1h&quot; or &quot;1h30m&quot;.
+
+[line]
+# Idle before a hack starts. The shortest is &quot;1m&quot;.
+# WARNING: &quot;off&quot; leaves your desktop sitting still on the panel until the
+# screens go off.
+saver = &quot;15m&quot;
+
+# Idle before the screens turn off. The shortest is &quot;1m&quot;.
+# WARNING: &quot;off&quot; leaves the screens on forever. A hack then runs all night,
+# the panel never rests, and it never gets the standby time OLEDs use for
+# their own pixel refresh.
+dark = &quot;1h&quot;
+
+# When the session locks: &quot;dark&quot; (as the screens go off), a duration, or
+# &quot;off&quot;. Until Layover has its own lock, hyprlock shows a still screenshot
+# and clock, which is why the default locks as the screens go off.
+lock = &quot;dark&quot;
+
+# While a lock screen is up and the screens are on (you locked by hand, or
+# woke the screens and walked away), they go off after this much idle.
+# WARNING: a lock screen does not move. Raising this keeps it still on the
+# panel for longer; &quot;off&quot; keeps it there until you come back.
+locked_dark = &quot;1m&quot;
+
+# The program that locks the session. hyprlock needs its own config
+# (~/.config/hypr/hyprlock.conf): without one it exits and nothing locks.
+# Layover counts the session as locked only once the lock is up, tries again
+# when it fails, and says so on the lamp.
+lock_command = [&quot;hyprlock&quot;]
+
+# Lock before the machine sleeps, and wait for the lock to be up. Not used
+# while lock is &quot;off&quot;. `loginctl lock-session` runs lock_command either way.
+# WARNING: false leaves the session open when the machine wakes, unless
+# something else locks it.
+lock_before_sleep = true
+
+# Only used when the compositor lacks wlr-output-power-management: commands
+# that turn the screens off and back on. Hyprland 0.55 and later, for example:
+#   dark_command = [&quot;hyprctl&quot;, &quot;dispatch&quot;, &quot;hl.dsp.dpms({ action = \&quot;off\&quot; })&quot;]
+#   wake_command = [&quot;hyprctl&quot;, &quot;dispatch&quot;, &quot;hl.dsp.dpms({ action = \&quot;on\&quot; })&quot;]
+dark_command = []
+wake_command = []
+
+[holds]
+# A window that asks the screen to stay on (a video playing) holds the saver,
+# the lock and the dark.
+inhibitors = true
+
+# Window classes whose idle inhibitors don&#x27;t count, for apps that hold one
+# all the time. T3 Code&#x27;s window holds one for long stretches.
+ignore = [&quot;com.t3tools.T3Code&quot;]
+
+# An app recording from a microphone (a call) holds the saver, the lock and
+# the dark.
+mic = true
+
+# What playing audio holds: &quot;dark&quot; (the screens stay on, but the saver and
+# the lock still run), &quot;all&quot; (the lock too), or &quot;off&quot;. A lock screen goes off
+# after locked_dark whatever plays: it doesn&#x27;t move. So with lock = &quot;dark&quot; a
+# desk with music playing locks at `dark` and goes off locked_dark later.
+# WARNING: &quot;all&quot; leaves your desktop sitting still on the panel for as long
+# as music plays.
+audio = &quot;dark&quot;
+
+[feeds]
+# The other tools on the desk, read from the lamp each prints for waybar.
+# They can hold the saver, put it in cheap mode, and fill the Departure
+# Board. Each is the command that prints its lamp; [] turns one off, and a
+# command that isn&#x27;t installed is skipped. Rows show states and counts
+# only, never song titles, meeting names, secret names or task text.
+timetable = [&quot;timetable&quot;, &quot;bar&quot;]
+switchyard = [&quot;yard&quot;, &quot;bar&quot;]
+waybill = [&quot;waybill&quot;, &quot;bar&quot;]
+signal_box = [&quot;broker&quot;, &quot;bar&quot;]
+roundhouse = [&quot;rh&quot;, &quot;bar&quot;]
+tablet = [&quot;tablet&quot;, &quot;bar&quot;]
+logbook = [&quot;logbook&quot;, &quot;bar&quot;]
+tannoy = [&quot;tannoy&quot;, &quot;bar&quot;]
+
+# Logbook recording or dictating holds the saver, the lock and the dark.
+hold_on_air = true
+
+# Timetable saying a meeting is soon (its 10 minutes) or starting holds the
+# saver.
+hold_meeting = true
+
+# While Switchyard builds on its main line or Roundhouse warns about heat,
+# the saver draws at half the frame rate, half the size and three quarters
+# of the brightness. Motion keeps its speed, so rule one holds.
+# WARNING: false keeps the saver at full rate while the GPU is needed
+# elsewhere.
+cheap = true
+
+[care]
+# Rule one: every hack wears the panel evenly, gently and briefly.
+# WARNING: these are burn-in limits. Raising any of them, or turning one
+# off, puts your monitor at risk. Lowering them is always safe.
+
+# The brightest any subpixel is driven, from 0 to 1. Brighter subpixels age
+# faster.
+max_drive = 0.60
+
+# The average level of the whole frame. Layover dims a frame that goes over.
+max_average = 0.12
+
+# A lit pixel must change within this. Hacks that break it fail the wear test.
+max_dwell = &quot;20s&quot;
+
+# The whole frame drifts a few pixels on this cycle, so nothing sits still.
+orbit = &quot;4m&quot;
+
+# Colors turn through the color wheel on this cycle, so red, green and blue
+# age together.
+hue_cycle = &quot;6m&quot;
+
+# The most light where red, green and blue are all lit at once (white).
+max_white = 0.35
+
+# Hacks hand off after this, so no single pattern keeps wearing the same
+# pixels.
+rotate = &quot;10m&quot;
+
+# Text-heavy hacks hand off sooner. Text is the hardest thing on a panel.
+text_rotate = &quot;3m&quot;
+
+# No area&#x27;s average level may go above this over a run. Used by the wear test.
+max_hot_spot = 0.25
+
+[power]
+# &quot;save&quot;, or &quot;off&quot; to render at full size and 60 fps.
+# WARNING: &quot;off&quot; ignores the rest of this section and spends energy and GPU
+# heat on something nobody is watching.
+mode = &quot;save&quot;
+
+# Frames per second while a hack runs.
+fps = 30
+
+# Hacks draw at this fraction of the screen&#x27;s size and the GPU scales them
+# up. Most hacks are soft enough that you can&#x27;t tell.
+render_scale = 0.5
+
+# Which GPU draws: &quot;auto&quot; (the one driving the screens), &quot;low-power&quot; or
+# &quot;high-performance&quot;.
+gpu = &quot;auto&quot;
+
+[saver]
+# Hacks in the rotation, by id (`layover hacks` lists them). Empty means
+# every hack.
+hacks = []
+
+# Hacks left out of the rotation, by id. The drawer&#x27;s switch writes this
+# list, so a hack added in a later release joins the rotation on its own.
+skip = []
+
+# Starred hacks: each comes up twice a round, half a round apart. The
+# drawer&#x27;s star writes this list.
+often = []
+
+# Smooth stair-steps with a cheap FXAA pass in the care shader. Useful when
+# `power.render_scale` is below 1; set false to turn it off.
+antialias = true
+
+# The picture folder the picture hacks (Tier I) draw from, searched with
+# its subfolders for JPEG, PNG and WebP.
+# Empty means none, and the picture hacks sit out of the rotation. Layover
+# never captures the desktop: a screenshot would show open windows to
+# anyone walking past, so the picture hacks only ever see this folder.
+# Pictures go through the same care pass and limiter as every other hack.
+# A network share works; while it is out of reach they sit out.
+# WARNING: the saver shows these pictures before the lock (line.lock) does
+# its work, so anyone walking past can see whatever is in the folder.
+images = &quot;&quot;
+
+[saver.immich]
+# Pull pictures dynamically from an Immich server instead of a folder
+# (mutually exclusive with saver.images). Empty means off. Only non-trashed
+# timeline images are shown.
+# Create a read-only API key with `asset.read`, `asset.view`, `person.read`
+# (for `people`) and `album.read` (for `albums`).
+# WARNING: the saver shows these pictures before the lock (line.lock) does
+# its work, so anyone walking past can see matching photos.
+url = &quot;&quot;
+
+# Command that prints the Immich API key on stdout (preferred so the key
+# stays out of this file), e.g. [&quot;broker&quot;, &quot;get&quot;, &quot;IMMICH_API_KEY&quot;].
+# Store it in the public tier in broker so the unattended saver does not pop
+# an approval prompt.
+key_command = []
+
+# Direct API key fallback when `key_command` is empty.
+api_key = &quot;&quot;
+
+# Filter by person names (case-insensitive): matches photos showing ANY
+# listed person. Empty does not filter by person.
+people = []
+
+# Filter by album names (case-insensitive): matches photos in ANY listed
+# album. When both `people` and `albums` are set, both must match.
+albums = []
+
+# When true, show only favorite photos (combined with `people` and `albums`).
+favorites = false
+
+[lamp]
+# What turns the moon in your bar amber (&quot;warn&quot;) or red (&quot;error&quot;) while the
+# line waits. &quot;off&quot; keeps it dim; the tooltip and `layover check` still say
+# what&#x27;s wrong. Shipped: anything that keeps the screens from turning off is
+# red, anything that keeps only the saver away is amber.
+
+# Your own hold (`layover hold`, the drawer, the quick menu) or Audition:
+# nothing on the line runs until it ends, the dark included.
+# WARNING: below &quot;error&quot;, a hold you forgot about leaves the panel lit
+# without the lamp saying so as loudly.
+hold = &quot;error&quot;
+
+# The saver doesn&#x27;t come: something holds it (a meeting about to start),
+# line.saver is &quot;off&quot;, or the saver keeps failing to run.
+saver = &quot;warn&quot;
+
+# The screens don&#x27;t turn off: something holds the dark (a video, a call),
+# line.dark or line.locked_dark is &quot;off&quot;, or a screen keeps turning itself
+# back on.
+# WARNING: below &quot;error&quot;, a panel that never rests barely shows on the lamp.
+dark = &quot;error&quot;
+
+# The lock doesn&#x27;t come up: something holds it, or it failed and the
+# session may be open.
+lock = &quot;error&quot;
+
+# Part of layover.toml can&#x27;t be used (`layover check` says which).
+config = &quot;warn&quot;
+
+# Any other value looser than shipped: longer timings, looser care limits,
+# power.mode, feeds.cheap and the like.
+loosened = &quot;off&quot;
+
+[bar]
+# The layer-shell namespace of your bar&#x27;s surface, so the drawer can open
+# from the clicked moon.
+namespace = &quot;waybar&quot;
+
+[drawer]
+# Panel width in logical pixels, its tallest as a share of the monitor, and
+# the space between the bar and the panel.
+width = 420.0
+max_height = 0.85
+gap = 8.0
+
+[theme]
+# The drawer has the look every drawer of the suite shares; restyle it in
+# ~/.config/bar-anchor/style.css (every drawer) or ~/.config/layover/style.css.
+# Optional: the drawer&#x27;s font family.
+#   font = &quot;JetBrains Mono&quot;
+# from and accent are still read but ignored: the colors are the shared
+# palette (@define-color ba_accent in a style.css overrides the accent).
+</pre>
+<h3 id="example-waybar-modulesjsonc"><code>waybar-modules.jsonc</code></h3><pre>// The Layover lamp for waybar, from the README. Merge it into your
+// ~/.config/waybar/config.jsonc and add &quot;custom/layover&quot; to a modules list.
+&quot;custom/layover&quot;: {
+  &quot;exec&quot;: &quot;~/.local/bin/layover bar&quot;,
+  &quot;return-type&quot;: &quot;json&quot;,
+  &quot;on-click&quot;: &quot;~/.local/bin/layover toggle&quot;,
+  &quot;on-click-middle&quot;: &quot;~/.local/bin/layover now&quot;,
+  &quot;on-click-right&quot;: &quot;~/.local/bin/layover menu&quot;,
+  &quot;on-scroll-up&quot;: &quot;~/.local/bin/layover hold +15m&quot;,
+  &quot;on-scroll-down&quot;: &quot;~/.local/bin/layover hold -15m&quot;,
+  &quot;tooltip&quot;: true
+}
+</pre>
+<h3 id="example-waybar-stylecss"><code>waybar-style.css</code></h3><pre>/* Waybar styles for the Layover lamp, from the README. Merge into
+   ~/.config/waybar/style.css and adjust the colors. The lamp is a Nerd Font
+   moon; it hides itself while the daemon is off. */
+#custom-layover { color: #616e88; }
+#custom-layover.warn { color: #ebcb8b; }
+#custom-layover.error { color: #bf616a; }
+#custom-layover.saver { color: #88c0d0; }
+</pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#why">Why</a></li><li class="l2"><a href="#rule-one">Rule one</a></li><li class="l2"><a href="#the-idle-line">The idle line</a></li><li class="l2"><a href="#the-line">The line</a></li><li class="l2"><a href="#install">Install</a></li><li class="l3"><a href="#upgrading">Upgrading</a></li><li class="l2"><a href="#locking-and-a-yubikey-on-the-lock-screen">Locking, and a YubiKey on the lock screen</a></li><li class="l2"><a href="#the-lamp">The lamp</a></li><li class="l2"><a href="#the-drawer">The drawer</a></li><li class="l2"><a href="#commands">Commands</a></li><li class="l2"><a href="#hacks">Hacks</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li><li class="l2"><a href="#example-files">Example files</a></li><li class="l3"><a href="#example-configtoml">config.toml</a></li><li class="l3"><a href="#example-waybar-modulesjsonc">waybar-modules.jsonc</a></li><li class="l3"><a href="#example-waybar-stylecss">waybar-style.css</a></li></ol></aside></main></div>
+<footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
+</body>
+</html>
