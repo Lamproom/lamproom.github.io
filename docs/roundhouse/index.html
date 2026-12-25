@@ -86,7 +86,7 @@ own. An empty config file is a working setup.</li>
 </tr>
 <tr>
 <td><strong>Updates</strong></td>
-<td>What would an update do, and does this machine need a reboot? (Arch and other pacman systems.) A sentence first (&quot;73 updates, and 48 are only rebuilds. This one ends in a reboot, so let plos-origins build finish first.&quot;), then the kernel and driver, new versions with the big jumps on top, rebuilds in a fold, Arch news since your last update, config files to merge, and how old the check is. It installs nothing, and it does not look up security fixes yet.</td>
+<td>What would an update do, and does this machine need a reboot? (Arch and other pacman systems.) A sentence first (&quot;73 updates, and 48 are only rebuilds. This one ends in a reboot, so let plos-origins build finish first.&quot;), then the kernel and driver, new versions with the big jumps on top, rebuilds in a fold, Arch news since your last update, config files to merge, and how old the check is. Buttons start your own update command (<code>topgrade</code> by default) in a terminal now, after the running Switchyard job or at a time you pick; the lamp lights when it stops to ask you something, a click on the lamp goes to its terminal, and the tab says how the last run ended. It counts the security fixes in the pending updates from Debian's security tracker, and the lamp turns red only when one fixes a bug on CISA's list of bugs attackers use.</td>
 </tr>
 </tbody>
 </table></div>
@@ -101,11 +101,19 @@ to a reason in the drawer) stops that reason lighting the lamp until it clears
 or gets worse, and <code>--for 7d</code> until then. <code>rh unack</code> takes it back.</p>
 <p><code>rh updates check</code> is what fills the Updates tab. It asks the repositories
 (<code>checkupdates</code>, from pacman-contrib), the AUR (through paru or yay) and Arch
-news, and saves the answer; the daemon itself never does. Run it once a day
+news, downloads Debian's security tracker and CISA's list of exploited bugs
+(again only when they changed) to compare here, and saves the answer; the
+daemon itself never does. Run it once a day
 from a timer, cron or <a href="../switchyard/">Switchyard</a>.
 It exits 1 with an <code>error:</code> line when it could not ask. Packages you install
 in the meantime leave the list on their own, and the reboot check needs no
 timer. <code>rh updates</code> prints the tab.</p>
+<p><code>rh updates start</code> opens a terminal that runs <code>rh updates run</code>, which runs
+your update command there and watches it: the step it is on, when it stops at
+a question (the lamp lights, and clicking the lamp brings that terminal
+forward), and how it ended. <code>--after-job</code> waits for the running Switchyard
+job, <code>--at 03:00</code> for a time of day. <code>rh updates log</code> lists how recent runs
+ended, and what each printed is kept for the last 10.</p>
 <p><code>rh session on</code> starts a recording session, which lasts until <code>rh session off</code> or a click on the session line in the drawer. While it is on, PipeWire
 dropouts and loud fans light the lamp as a heads-up (outside a session a
 stray xrun from a Bluetooth headset is not worth a light), and the session
@@ -237,6 +245,10 @@ probe_name = &quot;example.com&quot;
 # token = &quot;their-token&quot;
 # sleeps = true               # often off: not answering lights nothing
 
+[updates]
+command = &quot;topgrade&quot;  # what the Updates tab's buttons run, through sh -c
+terminal = &quot;&quot;         # where: empty is $TERMINAL, else kitty, foot, alacritty...
+
 [session]
 auto = false          # a recording app starts a recording session
 cards = [&quot;Yeti X&quot;]    # only these cards start one (empty: any, webcams too)
@@ -274,9 +286,6 @@ the lamp needs; storage refreshes every 30 seconds. With the drawer open it
 samples every second and adds CPU, memory and network by app.</p>
 <h2 id="whats-next">What's next</h2>
 <ol>
-<li><strong>More on updates:</strong> start one from the drawer and have the lamp say when
-it stopped to ask you something, then say which updates fix a security
-hole that is being used.</li>
 <li><strong>Timeline:</strong> what happened while I was away? OOM kills, thermal spikes,
 shares dropping and updates, folded into episodes. Dragging across its
 graph zooms in and filters the episodes to that stretch.</li>

@@ -683,8 +683,14 @@ request. Shapes follow Roundhouse's and Switchyard's.</p>
 {&quot;cmd&quot;:&quot;set_position&quot;,&quot;position&quot;:90.0}
 {&quot;cmd&quot;:&quot;pick&quot;,&quot;player&quot;:&quot;spotify&quot;}
 {&quot;cmd&quot;:&quot;pick&quot;,&quot;player&quot;:null}
+{&quot;cmd&quot;:&quot;hide_for_capture&quot;,&quot;ms&quot;:400}
 {&quot;cmd&quot;:&quot;quit&quot;}
 </code></pre>
+<p><code>hide_for_capture</code> is Lineside's clean capture: titles and cover hide (the
+bar, <code>tannoy art</code> and the drawer, as for do not disturb, whatever <code>dnd.hide</code>
+says) for <code>ms</code> milliseconds (400 when left out, at most 2000), then come
+back. The reply comes once the hidden bar line has gone to the bar; a second
+call while one runs extends it. The snapshot's <code>capturing</code> is true meanwhile.</p>
 <p><code>toggle</code> and <code>show</code> may carry <code>session</code> (<code>wayland_display</code>, <code>hyprland</code>,
 <code>sway</code>, <code>niri</code>), the desktop session of the click: a drawer is started in that
 one, not in the one the daemon started in. <code>subscribe</code> may carry the
@@ -716,7 +722,7 @@ subscribed, the daemon starts <code>tannoy-board</code> (next to <code>tannoy</c
 with <code>bus</code>, <code>key</code>, <code>name</code>, <code>desktop_entry</code>, <code>status</code>, <code>track</code>, <code>position</code>,
 <code>shuffle</code> and <code>loop_status</code> (null when the player has neither),
 <code>position_at</code>, <code>rate</code>, the <code>can_*</code> flags and <code>last_playing</code>), <code>active</code>,
-<code>picked</code>, <code>dnd</code>, <code>hidden</code>, <code>sharing</code>, <code>share_watch</code>, <code>art</code> and
+<code>picked</code>, <code>dnd</code>, <code>hidden</code>, <code>sharing</code>, <code>capturing</code> (only while true), <code>share_watch</code>, <code>art</code> and
 <code>config_error</code>. Positions and lengths
 are microseconds, times are Unix seconds.</p>
 <h2 id="config-keys">Config keys</h2>

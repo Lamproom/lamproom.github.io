@@ -139,6 +139,26 @@ it needs from you. Roundhouse never installs one.</li>
 <td><code>ROUNDHOUSE_STATE_DIR</code></td>
 </tr>
 <tr>
+<td>Security lists (Debian's tracker, CISA's exploited list)</td>
+<td><code>~/.cache/roundhouse/</code></td>
+<td><code>ROUNDHOUSE_CACHE_DIR</code></td>
+</tr>
+<tr>
+<td>The update run under way, or the last</td>
+<td><code>~/.local/state/roundhouse/update-run.json</code></td>
+<td><code>ROUNDHOUSE_STATE_DIR</code></td>
+</tr>
+<tr>
+<td>How each update run ended</td>
+<td><code>~/.local/state/roundhouse/update-runs.jsonl</code></td>
+<td><code>ROUNDHOUSE_STATE_DIR</code></td>
+</tr>
+<tr>
+<td>What the last 10 update runs printed</td>
+<td><code>~/.local/state/roundhouse/update-logs/</code></td>
+<td><code>ROUNDHOUSE_STATE_DIR</code></td>
+</tr>
+<tr>
 <td>Acknowledged reasons</td>
 <td><code>~/.local/state/roundhouse/acks.json</code></td>
 <td><code>ROUNDHOUSE_STATE_DIR</code></td>
@@ -412,10 +432,64 @@ version number that went up. An update &quot;ends in a reboot&quot; when it hold
 installed kernel, or an <code>nvidia-utils</code> whose version moves. While a Switchyard
 job is busy, the sentence names it, since a reboot would cut it short.</p>
 <p>News is what Arch published since the last full upgrade that installed
-something. Nothing here looks up security fixes, and the tab says &quot;not
-checked&quot; rather than letting silence read as safe.</p>
+something.</p>
+<h4 id="security-fixes">Security fixes</h4>
+<p>Arch's own tracker publishes too little to go on (two advisories from June
+2025 to December 2026), so <code>rh updates check</code> also downloads two lists into
+<code>~/.cache/roundhouse/</code> (<code>ROUNDHOUSE_CACHE_DIR</code>) and compares them here; no
+package name leaves the machine:</p>
+<ul>
+<li>Debian's security tracker (<code>security-tracker.debian.org/tracker/data/json</code>,
+about 17 MB compressed, fetched again only when it changed): for each bug in
+each source package, the version unstable fixed it in and its urgency.</li>
+<li>CISA's known exploited vulnerabilities, the bugs attackers are known to use.</li>
+</ul>
+<p>An update fixes a bug when Debian fixed it in an upstream version newer than
+the installed one and no newer than the pending one (epochs, package releases
+and marks such as <code>+dfsg</code> and <code>.arch1</code> dropped; versions compared the way
+<code>vercmp</code> does). Arch names are mapped to Debian's source packages by a table
+(<code>linux-lts</code> is <code>linux</code>, <code>google-chrome</code> is <code>chromium</code>, <code>python</code> 3.13 is
+<code>python3.13</code>); an update Debian has no data for is counted as such, and the
+tab says so. A rebuild is never checked: its version did not move.</p>
+<p>A pending update that fixes a bug on CISA's list lights the lamp red, unless
+Debian marks that bug <code>unimportant</code> (not a bug in the package as shipped: the
+OpenSSH bug of November 2026 needed a build without PAM). The kernel's fix
+count, hundreds every release, is shown and never alarmed on. Replaying every
+upgrade from 2026-11-06 to 2026-12-24 through the rule lights nothing
+(<code>security::tests</code>). The tab says &quot;none known&quot;, never &quot;safe&quot;.</p>
 <p>The tab shows only where <code>/var/lib/pacman/local</code> exists. The reboot rule
 works anywhere.</p>
+<h4 id="update-runs">Update runs</h4>
+<p>The tab's buttons start an update: <strong>Update now</strong>, <strong>After</strong> the Switchyard
+job that is running (shown only while one is), and <strong>Pick a time</strong>. Each runs
+<code>rh updates start</code>, which opens a terminal (<code>[updates] terminal</code>, else
+<code>$TERMINAL</code>, else the first of kitty, foot, alacritty, ghostty, wezterm,
+konsole, gnome-terminal and xterm) with the window class
+<code>roundhouse-update</code>, running <code>rh updates run</code>. That runs <code>[updates] command</code>
+(<code>topgrade</code> by default) through <code>sh -c</code> on a pseudo-terminal of its own and
+passes keys and output through, so the command looks and behaves as it would
+run bare. A queued run waits in its terminal: for the job, asking the daemon
+every 15 seconds, or for the time; closing the window calls it off.</p>
+<p>The runner, not the daemon, watches the command, and writes
+<code>update-run.json</code> when anything changes:</p>
+<ul>
+<li><strong>The step</strong>: the last topgrade heading (<code>―― 14:12:51 - System update ――</code>).</li>
+<li><strong>Waiting on you</strong>: nothing printed for 15 s, no CPU used by the
+command's processes for 10 s, and either an unfinished line on screen (a
+prompt: <code>[Y/n]</code>, sudo's password) or one of its processes asleep reading the
+terminal (<code>wchan</code>). Output or a key ends it.</li>
+<li><strong>How it ended</strong>: the exit code, and the steps topgrade's summary marks
+<code>FAILED</code>, else the step it was on. It appends the record to
+<code>update-runs.jsonl</code> and keeps what the command printed under
+<code>update-logs/</code>, the newest 10 runs. <code>rh updates log</code> lists the runs.</li>
+</ul>
+<p>The daemon reads the record when its file changes. A live record whose
+runner is gone (its pid no longer runs, or runs with another start time) was
+cut short: the window closed. While a run waits, the lamp is a heads-up on the
+Updates tab, and <code>rh toggle</code> without <code>--tab</code> brings the run's terminal
+forward instead of opening the drawer (Hyprland and sway; by window class,
+else by the pid of each process above the runner). The tab shows the run in a
+card, and while one is live its buttons give way to <strong>Go to terminal</strong>.</p>
 <h3 id="network-by-app">Network by app</h3>
 <p>The kernel's socket diagnostics list every connection off this machine. A
 TCP connection's <code>tcp_info</code> counts the bytes the peer acknowledged and the
@@ -559,6 +633,16 @@ the drawer shows reasons as links to that tab.</p>
 <tr>
 <td>Failed units</td>
 <td>a failed systemd unit, system or user, unless it is a one-off from <code>systemd-run</code> (<code>lamp.units = false</code> turns this off)</td>
+<td></td>
+</tr>
+<tr>
+<td>Exploited bug fixed</td>
+<td></td>
+<td>a pending update fixes a bug on CISA's known exploited list that Debian does not mark <code>unimportant</code></td>
+</tr>
+<tr>
+<td>Update waits</td>
+<td>an update run (<code>rh updates run</code>) has stopped at a question</td>
 <td></td>
 </tr>
 <tr>

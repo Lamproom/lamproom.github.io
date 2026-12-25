@@ -175,10 +175,33 @@ closes; a daemon that dies mid-chunk leaves them at zero, which the WAV
 reader takes as &quot;to the end of the file&quot;. An overrun or a default input that
 moved loses a moment and goes on. A device that goes away ends the
 chunk, and the ticker starts the next one as it does for a dead pw-record.</p>
-<p><strong>Marks.</strong> <code>logbook mark</code> stores seconds of the meeting's audio so far in
-the folder's <code>marks.json</code> (<code>[{&quot;at&quot;: 1872.4}]</code>), so a suspend, a clock step or
-a gap between recorders does not move it. The transcript gets <code>## Mark 2 · 00:31:12</code>
-at that moment.</p>
+<p><strong>Marks.</strong> <code>logbook mark [--kind K] [--at S] [NOTE...]</code> stores seconds of
+the meeting's audio so far (plus optional <code>kind</code>: <code>mark</code>, <code>decision</code>, <code>action</code>,
+<code>question</code>, or <code>quote</code>, and optional <code>note</code>) in the folder's <code>marks.json</code>
+(<code>[{&quot;id&quot;:&quot;m1&quot;,&quot;at&quot;:1872.4,&quot;created_at&quot;:&quot;...&quot;,&quot;kind&quot;:&quot;decision&quot;,&quot;note&quot;:&quot;check KMS&quot;}]</code>),
+so a suspend, a clock step or a gap between recorders does not move it. Older
+<code>{&quot;at&quot;: 1872.4}</code> objects and float arrays continue to load. <code>logbook mark --prompt</code>
+freezes the current audio offset and asks <code>logbook-board</code> to open the anchored
+quick-note popover.</p>
+<p><strong>Meeting metadata, transcript v2, and briefs.</strong> When a meeting starts and
+<code>timetable.enabled</code> is true, Logbook queries Timetable's local socket off the
+state lock for the overlapping event and saves <code>meta.json</code> (<code>title</code>,
+<code>started_at</code>, <code>ended_at</code>, <code>source</code>, and <code>calendar</code> with provider, uid, start,
+end, platform, link, organizer, and attendees). <code>logbook transcribe</code> writes
+<code>transcript.md</code> using schema <code>logbook.transcript.v2</code> (YAML frontmatter, a
+<code>## Mark Index</code> table, and HTML-comment-fenced <code>HUMAN ASIDE</code> / <code>HUMAN MARK</code>
+blocks under <code>## Raw Transcript</code>), strips voxtype stdout preamble lines, and
+caches raw segment outputs in <code>segments.json</code> so editing a mark or title
+re-renders <code>transcript.md</code> without re-running ASR. <code>transcribe.post_command</code>
+optionally runs after <code>transcript.md</code> is written, receiving the meeting folder
+as its last argument.</p>
+<p><code>logbook brief &lt;dir&gt;</code> runs independently of <code>transcript.md</code> (preserving the raw
+transcript byte-for-byte), invokes <code>brief.command</code> with a strict JSON prompt
+on stdin, writes <code>brief.json</code> and <code>brief.md</code> (summary, decisions, open
+questions, candidate Waybill follow-ups, and optional sync-note append
+candidate matched by <code>brief.sync_notes</code> globs), and never runs <code>waybill add</code> or
+appends to sync notes without explicit opt-in (<code>followups --apply</code>,
+<code>sync-append</code>, or <code>auto_append = true</code>).</p>
 <h3 id="screen">Screen</h3>
 <p>The CLI asks for a region (the drawer closes first):
 <a href="../../lineside/">Lineside</a>'s <code>lineside pick</code> when it
@@ -498,9 +521,14 @@ reaches it the same way.</p>
 {&quot;cmd&quot;:&quot;start&quot;,&quot;what&quot;:&quot;screen&quot;,&quot;geometry&quot;:&quot;10,20 300x200&quot;}
 {&quot;cmd&quot;:&quot;stop&quot;}
 {&quot;cmd&quot;:&quot;stop&quot;,&quot;what&quot;:&quot;screen&quot;}
-{&quot;cmd&quot;:&quot;mark&quot;}
+{&quot;cmd&quot;:&quot;mark&quot;,&quot;note&quot;:&quot;check KMS&quot;,&quot;kind&quot;:&quot;decision&quot;,&quot;at&quot;:1872.4}
+{&quot;cmd&quot;:&quot;prompt_mark&quot;,&quot;anchor&quot;:{...}}
+{&quot;cmd&quot;:&quot;edit_mark&quot;,&quot;dir&quot;:&quot;...&quot;,&quot;index&quot;:1,&quot;note&quot;:&quot;updated&quot;,&quot;kind&quot;:&quot;action&quot;}
+{&quot;cmd&quot;:&quot;set_title&quot;,&quot;dir&quot;:&quot;...&quot;,&quot;title&quot;:&quot;Athena Cutover Sync&quot;}
 {&quot;cmd&quot;:&quot;queue&quot;,&quot;dir&quot;:&quot;/home/n/Audio/meetings/2026-11-11_10-02-00&quot;}
 {&quot;cmd&quot;:&quot;forget&quot;,&quot;dir&quot;:&quot;...&quot;}
+{&quot;cmd&quot;:&quot;queue_brief&quot;,&quot;dir&quot;:&quot;...&quot;}
+{&quot;cmd&quot;:&quot;forget_brief&quot;,&quot;dir&quot;:&quot;...&quot;}
 {&quot;cmd&quot;:&quot;rescan&quot;}
 {&quot;cmd&quot;:&quot;snapshot&quot;}
 {&quot;cmd&quot;:&quot;subscribe&quot;,&quot;kind&quot;:&quot;bar&quot;}
@@ -511,10 +539,15 @@ reaches it the same way.</p>
 {&quot;cmd&quot;:&quot;board_visible&quot;,&quot;visible&quot;:true}
 {&quot;cmd&quot;:&quot;progress&quot;,&quot;dir&quot;:&quot;...&quot;,&quot;done&quot;:1,&quot;total&quot;:3,&quot;done_secs&quot;:900.0,&quot;total_secs&quot;:2700.0}
 {&quot;cmd&quot;:&quot;finished&quot;,&quot;dir&quot;:&quot;...&quot;,&quot;ok&quot;:true}
+{&quot;cmd&quot;:&quot;brief_finished&quot;,&quot;dir&quot;:&quot;...&quot;,&quot;ok&quot;:true}
 </code></pre>
 <p>Replies are <code>{&quot;ok&quot;:true,&quot;message&quot;:&quot;...&quot;}</code> or <code>{&quot;ok&quot;:false,&quot;error&quot;:&quot;...&quot;}</code>.
 Board events: <code>{&quot;event&quot;:&quot;snapshot&quot;,&quot;snapshot&quot;:{...}}</code>, <code>show</code>, <code>toggle</code>,
-<code>hide</code>. A drawer skips an event it does not know (<code>bar_anchor::link</code>). When
+<code>prompt_mark</code> (<code>{&quot;event&quot;:&quot;prompt_mark&quot;,&quot;anchor&quot;:{...},&quot;at&quot;:42.5}</code>), and
+<code>hide</code>. A bar line emitted to <code>subscribe</code> <code>kind:&quot;bar&quot;</code> keeps Waybar's fields
+and adds optional Gantry capsule fields while recording: <code>elapsed</code>, <code>levels</code>,
+<code>marks</code> (normalized 0..1 positions), <code>marks_count</code>, and <code>actions</code>
+(<code>BarAction { id, icon, label, tooltip, cmd, tone }</code>). A drawer skips an event it does not know (<code>bar_anchor::link</code>). When
 the connection ends it shows that it is offline and nothing else, and tries
 again every 800 ms. It sends <code>board_visible</code> when it opens and closes, and
 <code>board_visible</code> <code>true</code> again when the daemon comes back while it is open. The
@@ -551,6 +584,21 @@ runner = &quot;auto&quot;       # &quot;auto&quot;, &quot;switchyard&quot; or &q
 task = &quot;logbook-transcribe&quot;
 command = [&quot;voxtype&quot;, &quot;transcribe&quot;]   # the WAV path is appended
 wrap = [&quot;lowprio&quot;]    # what a direct run is wrapped in
+post_command = []     # optional hook run after transcript.md is written
+
+[timetable]
+enabled = true        # attach calendar title/attendees from Timetable on start
+match_window_mins = 15
+
+[brief]
+enabled = false       # auto-queue brief after transcribe finishes
+runner = &quot;auto&quot;       # &quot;auto&quot;, &quot;switchyard&quot; or &quot;direct&quot;
+task = &quot;logbook-brief&quot;
+command = [&quot;claude&quot;, &quot;-p&quot;, &quot;--model&quot;, &quot;sonnet&quot;]
+# [[brief.sync_notes]]
+# match = &quot;*Cutover*&quot;
+# path = &quot;~/Sites/notes/sync.md&quot;
+# auto_append = false
 
 [mic]
 watch = true
@@ -588,7 +636,11 @@ recent = 30           # recordings and dictations listed
 </tr>
 <tr>
 <td>m</td>
-<td>mark</td>
+<td>quick mark</td>
+</tr>
+<tr>
+<td>n</td>
+<td>focus quick-note entry (or open popover)</td>
 </tr>
 <tr>
 <td>s</td>

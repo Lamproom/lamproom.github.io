@@ -44,7 +44,16 @@ runs no processes and has no GTK, so every rule below has a test there.</p>
 <h2 id="a-shot">A shot</h2>
 <ol>
 <li><strong>Hide.</strong> If the drawer is open, the daemon closes it and waits 350 ms
-for it to leave the screen. <code>--delay</code> waits after that.</li>
+for it to leave the screen. <code>--delay</code> waits after that. Then the apps
+in <code>[shots] hide</code> (Telegraph and Tannoy by default) get
+<code>{&quot;cmd&quot;:&quot;hide_for_capture&quot;,&quot;ms&quot;:400}</code> on their sockets
+(<code>&lt;APP&gt;_RUNTIME_DIR/&lt;app&gt;.sock</code>, else <code>$XDG_RUNTIME_DIR/&lt;app&gt;/&lt;app&gt;.sock</code>):
+Telegraph takes its popups off screen and Tannoy hides its title and
+cover for 400 ms. The daemon waits at most 150 ms for their <code>{&quot;ok&quot;:true}</code>
+and, when any said yes, 100 ms more for the bar and compositor to draw
+it. An app that is not running or too old to know the request costs
+nothing and stays in the shot. Hyprland's <code>no_screen_share</code> layer rule
+would only black those layers out, so the apps hide themselves.</li>
 <li><strong>Read the desk.</strong> Monitors and windows from Hyprland's socket
 (<code>j/monitors</code>, <code>j/clients</code>), topmost first. <code>LINESIDE_DESK</code> (a file
 with both lists) stands in for tests.</li>
@@ -109,6 +118,12 @@ crop and the PNG can fail the shot.</li>
 <td>forget the first corner, else cancel</td>
 <td>cancel</td>
 <td>cancel</td>
+</tr>
+<tr>
+<td>Shift held</td>
+<td>corners snap to the nearest edge of a window shown on that monitor, or of the monitor, within 12 px, across and down on their own; letting go puts the corner back under the pointer</td>
+<td></td>
+<td></td>
 </tr>
 <tr>
 <td>Tab</td>
@@ -207,12 +222,78 @@ the first four words of its title. A name already taken gets <code>-2</code>, <c
 the workspace, the monitor, the shell's directory, the repository and its
 commit, every window in the shot with how much of it each covers, the marks
 drawn on it, and who the shot was sent to.</p>
+<h2 id="text">Text</h2>
+<p><code>lineside text</code> is a shot that keeps nothing: the same freeze and picker
+(region first, Tab for a window or a monitor; <code>--active</code> and <code>--focused</code>
+skip it), then the crop goes to <code>tesseract stdin stdout</code> (one thread,
+<code>OMP_THREAD_LIMIT=1</code>) and the reply carries its text, which the CLI prints
+and copies. <code>lineside_core::ocr</code> prepares the picture: gray, turned over
+when its mean is dark (terminals), scaled up bilinearly 3x below 533 px
+and 2x below 800 px on its long side, with a white margin, sent as an
+8-bit PGM. Tesseract's answer loses page breaks, trailing spaces and runs
+of blank lines. No text exits 1; <code>--notify</code> says what was copied or that
+nothing was.</p>
+<h2 id="retakes-and-pairs">Retakes and pairs</h2>
+<p>The daemon remembers the last region shot (its rectangle, monitor and
+shot number) in <code>~/.local/state/lineside/last-region.json</code>, so it outlives
+a restart. <code>lineside retake</code> (Super+Shift+P) freezes the desk and keeps that
+rectangle again with no picker, cut to what the monitors show now; it fails
+with a message when there is no last region or it is off every monitor.
+The new shot's <code>pair</code> is the shot it repeats, and it becomes the last
+region's shot, so retakes chain: each pairs with the one before.</p>
+<p>A shot with a pair shows in the drawer as both thumbnails side by side,
+before on the left, with &quot;after #N&quot;. <code>b</code> (or its Pair button) copies the
+two joined into one PNG, <code>frame::side_by_side</code>: before, a 16 px gap,
+after, the shorter centred down, on the bar's night colour. The joined
+picture is cached in <code>~/.cache/lineside/pairs/&lt;before&gt;-&lt;after&gt;.png</code> and
+remade when either shot is newer. A pair whose before is gone copies
+nothing and says so.</p>
+<h2 id="pins">Pins</h2>
+<p><code>lineside pin [ID]</code> (the drawer's Pin button, <code>n</code>) asks the daemon, which
+looks the shot up (the newest without an ID) and sends the board
+<code>Pin {path, monitor}</code> with the focused monitor, starting the board if it is
+not running. The board opens a layer-shell window per pin on the overlay
+layer (namespace <code>lineside-pin</code>), anchored top left and placed by its
+margins, 48 px in from the monitor's top right, each further pin 32 px down
+and left. It starts at most 45% of the monitor either way (never larger than
+the shot's logical size); the wheel scales it from 10% to 200%. A drag
+moves its margins. Its keyboard is on demand: Esc closes it once it has
+been clicked, the x always. Pins live in the board process and go when the
+daemon quits.</p>
+<h2 id="tidy">Tidy</h2>
+<p><code>[[tidy]]</code> rules in the config take old shots off the shelf: each has
+<code>older_than_days</code>, an optional <code>app</code> (the window class, any case; empty or
+<code>*</code> for any) and an <code>action</code>, <code>archive</code> (moved to the rule's <code>to</code> folder,
+keeping their <code>YYYY/MM</code> folders, never over a file there) or <code>delete</code>
+(moved to the desktop's trash, <code>$XDG_DATA_HOME/Trash</code> with a <code>.trashinfo</code>,
+so a file manager can restore it). A shot goes by the first rule that
+matches. A rule with a problem (archive without <code>to</code>, <code>to</code> inside the
+shots folder, zero days) is passed by and named in the daemon's log. There
+are no rules by default.</p>
+<p>The daemon runs them ten minutes after it starts and then once a day;
+<code>lineside tidy</code> runs them now, <code>--dry-run</code> only lists what would leave.
+<code>lineside keep ID</code> (or <code>K</code> in the drawer, which flips it) marks a shot to
+keep (the <code>keep</code> column); tidy passes it by and its line says &quot;kept&quot;.</p>
 <h2 id="the-shelf">The shelf</h2>
 <p><code>~/.local/state/lineside/shelf.db</code> (SQLite) indexes the PNGs in
 <code>shots.dir</code>. When the daemon starts and each time the drawer opens, it syncs
 the index with the folder: PNGs it doesn't know join as mode <code>file</code> with
 their modification time, and rows whose file is gone are dropped. Lineside
 never deletes or renames a file you made.</p>
+<p>Each shot's text is read once, in the background: a thread in the daemon
+takes the newest shot whose <code>text</code> is NULL, runs <code>nice -n 19 tesseract</code>
+over it (one thread, prepared as in Text above) and stores what it read
+(empty for none, or for a file it cannot read). A new shot wakes it, so it
+is searchable within seconds; the rest of the shelf, and shots that join
+from the folder, follow when nothing else is waiting, and it looks again
+every 10 minutes. Without tesseract it says so once an hour and reads
+nothing. <code>[shots] read_text = false</code> turns it off; <code>lineside doctor</code> says
+how many shots are read.</p>
+<p>A search (the drawer's box, <code>/</code> to focus it, and <code>lineside ls --text</code>)
+keeps shots where every word, any case, is in the text, the title or the
+app, newest first, across the whole shelf. The drawer reads it off the GTK
+thread; Enter in the box copies the first shot found, Down goes to the
+shots, Esc clears it.</p>
 <p>Thumbnails (480 by 270, cover) are made by the board on a thread of its own
 into <code>~/.cache/lineside/thumbs/&lt;id&gt;.png</code> and remade when the shot is newer.</p>
 <h2 id="asks">Asks</h2>
@@ -270,45 +351,41 @@ printed is a cancelled share.</p>
 or a connector name) without opening anything. Otherwise it opens the
 picker with window and monitor modes. Either way the line is remembered
 for <code>share.remember_secs</code> and answers the portal's next request once:
-Chrome asks twice per share. The portal's <code>--allow-token</code> is accepted and
-ignored, so no share is restored without asking.</p>
+Chrome asks twice per share. When the portal passes <code>--allow-token</code> (the
+app asked to persist the share) and <code>share.restore</code> is on (the default),
+the line carries the <code>r</code> flag (<code>[SELECTION]r/screen:DP-3</code>): the portal
+hands the app a restore token, and its next share of the same source
+starts without the picker. <code>share.restore = false</code> keeps every share
+asking.</p>
 <h2 id="protocol">Protocol</h2>
 <p>Newline-delimited JSON over the socket, one request per connection, one
 reply line, except <code>Subscribe</code>, which keeps the connection and gets events.</p>
 <p>Requests: <code>Ping</code>, <code>Snapshot</code>, <code>Subscribe {kind: bar|board}</code>, <code>Toggle</code>,
 <code>Show</code>, <code>Hide</code>, <code>Capture {mode, now, delay_ms, answer, session}</code>,
-<code>Pick {mode, modes, prompt, session}</code>, <code>Picked {id, selection}</code>,
+<code>Text {mode, now, session}</code>,
+<code>Pick {mode, modes, prompt, session}</code>, <code>Picked {id, selection}</code>, <code>Pin {id, session}</code>,
 <code>Ask {what, cwd, timeout_ms}</code>, <code>Answer {ask, shot}</code>, <code>Decline {ask}</code>,
 <code>Share {windows, allow_token, session}</code>, <code>Presence {open}</code>, <code>Quit</code>.</p>
 <p>A selection has its mode, rectangle, monitor, window and <code>marks</code> (in layout
 coordinates). A reply has <code>ok</code> and, as needed, <code>error</code>, <code>snapshot</code>, <code>version</code>, <code>shot</code>,
-<code>selection</code>, <code>colour</code>, <code>line</code>, <code>cancelled</code>, <code>stale</code>.</p>
+<code>selection</code>, <code>colour</code>, <code>text</code>, <code>line</code>, <code>cancelled</code>, <code>stale</code>.</p>
 <p>Events to the board: <code>Snapshot</code>, <code>Show {anchor}</code>, <code>Toggle {anchor}</code>,
-<code>Hide</code>, <code>Pick {spec}</code>, <code>EndPick {id}</code>, <code>Quit</code>. The bar gets its line only.</p>
+<code>Hide</code>, <code>Pick {spec}</code>, <code>EndPick {id}</code>, <code>Pin {path, monitor}</code>, <code>Quit</code>. The bar gets its line only.</p>
 <h2 id="config">Config</h2>
 <p><code>~/.config/lineside/config.toml</code>, unknown keys refused with the line that
 has them. <code>packaging/examples/config.toml</code> is every key with its default:
-<code>[shots] dir, clipboard</code>, <code>[shim] enabled, dir</code>, <code>[marks] color</code>,
+<code>[shots] dir, clipboard, hide, read_text</code>, <code>[shim] enabled, dir</code>, <code>[marks] color</code>,
 <code>[lamp] fresh_minutes</code>,
-<code>[share] ask, monitor, remember_secs</code>, <code>[edit] command</code>, <code>[bar] namespace, show_count</code>,
-<code>[drawer] width, max_height, gap</code>, <code>[theme] font</code>.</p>
+<code>[share] ask, monitor, remember_secs, restore</code>, <code>[edit] command</code>, <code>[bar] namespace, show_count</code>,
+<code>[drawer] width, max_height, gap</code>, <code>[theme] font</code>, <code>[[tidy]] app, older_than_days, action, to</code>.</p>
 <h2 id="after-01">After 0.1</h2>
 <p>Filed as tasks in Waybill project <code>lineside</code>:</p>
 <ul>
-<li>Text in shots (OCR) and search over it, in the drawer and <code>ls</code>.</li>
-<li>Retake the last region (Super+Shift+P), and pairs: before and after of
-the same region side by side.</li>
-<li>Clean capture: Telegraph's popups and Tannoy's title hidden for the
-frame, through hooks in those apps.</li>
 <li>Redaction of secrets Signal Box knows, before a shot leaves the shelf.</li>
-<li>Pin a shot on screen above everything.</li>
-<li>Snap a region's edges to window edges with Shift.</li>
 <li>Shots Switchyard asks for at the end of a task, and frame grabs from
 Logbook's recordings.</li>
-<li>Tidy rules: archive or delete old shots by age and app.</li>
-<li>Restore tokens for the share picker.</li>
 </ul>
-</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#pieces">Pieces</a></li><li class="l2"><a href="#a-shot">A shot</a></li><li class="l3"><a href="#the-pickers-rules">The picker's rules</a></li><li class="l3"><a href="#marks">Marks</a></li><li class="l3"><a href="#naming">Naming</a></li><li class="l2"><a href="#the-shelf">The shelf</a></li><li class="l2"><a href="#asks">Asks</a></li><li class="l2"><a href="#the-lamp">The lamp</a></li><li class="l2"><a href="#the-share-picker">The share picker</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#after-01">After 0.1</a></li></ol></aside></main></div>
+</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#pieces">Pieces</a></li><li class="l2"><a href="#a-shot">A shot</a></li><li class="l3"><a href="#the-pickers-rules">The picker's rules</a></li><li class="l3"><a href="#marks">Marks</a></li><li class="l3"><a href="#naming">Naming</a></li><li class="l2"><a href="#text">Text</a></li><li class="l2"><a href="#retakes-and-pairs">Retakes and pairs</a></li><li class="l2"><a href="#pins">Pins</a></li><li class="l2"><a href="#tidy">Tidy</a></li><li class="l2"><a href="#the-shelf">The shelf</a></li><li class="l2"><a href="#asks">Asks</a></li><li class="l2"><a href="#the-lamp">The lamp</a></li><li class="l2"><a href="#the-share-picker">The share picker</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#after-01">After 0.1</a></li></ol></aside></main></div>
 <footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
 </body>
 </html>

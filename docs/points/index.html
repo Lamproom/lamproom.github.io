@@ -21,9 +21,9 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/" class="on" aria-current="page"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/points.svg" alt="" width="56" height="56">
   <div><h1 id="points">Points</h1><p>One lamp for where sound goes. Rules route it; the lamp warns when it&#x27;s wrong.</p></div>
-  <p class="meta"><span>Version 0.3.1</span><span><code>paru -S lamproom-points-bin</code></span><span><a href="https://github.com/Lamproom/points">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 0.4.0</span><span><code>paru -S lamproom-points-bin</code></span><span><a href="https://github.com/Lamproom/points">Source on GitHub</a></span></p>
 </header><article><p align="center">
-  <img src="../points/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, with nothing in the media player. Points' inline volume fader in the audio pill reads Desk 42 with a speaker glyph. The headset comes on: the lamp turns to a headset glyph and Nova 42, and a pop-up above the bar says Nova, 42 percent, Nova on. A click on the lamp opens the Points drawer out of it, on the Mixer tab: the Nova headset and the Yeti X mic with their sliders, then the apps: Discord and Slack on workspace 2 playing to Nova, Bulwark on workspace 10 striped and muted, and Discord recording from the Yeti X. A click on Devices lists every output, Nova lit and in use, the desk speakers, the monitor and the silent Agents sink, then the mic. A click outside closes the drawer; the headset goes off, the pop-up says Nova off and the lamp goes back to Desk 42.">
+  <img src="../points/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, with nothing in the media player. Points' inline volume fader in the audio pill reads Desk 42 with a speaker glyph. The headset comes on: the lamp turns to a headset glyph and Nova 42, and a pop-up above the bar says Nova, 42 percent, Nova on. A click on the lamp opens the Points drawer out of it, on the Mixer tab: the Nova headset and the Yeti X mic with their sliders, then the apps: Discord and Slack on workspace 2 playing to Nova, Bulwark on workspace 10 striped and held on Agents, and Discord recording from the Yeti X. A click on Devices lists every output, Nova lit and in use, the desk speakers, the monitor and the silent Agents sink, then the mic. A click outside closes the drawer; the headset goes off, the pop-up says Nova off and the lamp goes back to Desk 42.">
 </p>
 <p align="center">
   <b>Every sound on your desk goes where you meant it to.</b><br>
@@ -59,12 +59,25 @@ device left, Points moves you to the first one in your route that is on,
 never to a silent sink.</li>
 <li><strong>Its own volume pop-up.</strong> The volume keys go to Points, and the pop-up
 names the device that changed, so +5 on the headset never lands on the
-speakers by surprise. Switching outputs shows the same pop-up, with why.</li>
-<li><strong>Workspace mutes that don't stick.</strong> Apps whose windows are all on a
-muted workspace (10 by default) play muted. WirePlumber remembers mutes
-and replays them on the next launch, so Points keeps a list of the apps it
-muted and lifts their mute when they open anywhere else. It never touches a
-mute you set yourself.</li>
+speakers by surprise. Switching outputs shows the same pop-up, with why,
+and a move Points makes on its own leaves a card in
+<a href="../telegraph/">Telegraph</a>'s drawer with a &quot;Back
+to&quot; button that undoes it.</li>
+<li><strong>Workspace holds that don't stick.</strong> Apps whose windows are all on a
+muted workspace (10 by default) are sent to the silent Agents sink, and
+come back when a window moves elsewhere. Hold a key (<code>points listen on</code> on
+press, <code>off</code> on release) or the drawer's hold-to-listen chip to hear them
+for a moment. Without a silent device they are muted instead; WirePlumber
+remembers mutes, so Points lifts the ones it set when the app opens
+anywhere else, and never touches a mute you set yourself.</li>
+<li><strong>Meetings.</strong> While <a href="../logbook/">Logbook</a>
+records a meeting, sound and the mic go to your meeting devices and come
+back after, and the lamp turns amber if the mic is muted meanwhile. Before
+a <a href="../timetable/">Timetable</a> meeting with a link
+it checks your meeting devices are on and the mic is not muted.</li>
+<li><strong>Music ducks under a call.</strong> While a voice stream plays (the
+Communication role, or the apps you name), music turns down to 30% of
+its volume and comes back after, unless you turned it meanwhile.</li>
 <li><strong>A route log that says why.</strong> Every change of output, input or mute is
 written down with its reason; <code>points why</code> prints the last ones.</li>
 </ul>
@@ -87,6 +100,12 @@ points mute [on|off|toggle] [--input] [--quiet]    mute the output or the mic
 points pick [NAME] [--input]      make a device the default by any part of its name
 points next [--input]             switch to the next device that is on
 points mute-workspace [WS]        mute or unmute a workspace's apps (the focused one)
+points move APP [DEVICE|default]  send one app to another output (or input), remembered for its next stream
+points listen [on|off] [APP]      play held apps (a muted workspace's) on the real output while held: bind on to a key's press and off to its release
+points rules [test]               the [[rule]]s; test replays them against what plays now and the apps in the log
+points muted [--json]             the apps WirePlumber will start muted
+points unmute APP                 let an app start unmuted again: clears the mute WirePlumber stored for it
+points probe [NAME]               a short tone on each output in turn (or the one named), to find a device by ear
 points ls [--json]                outputs, inputs and the apps playing
 points why [N] [--json]           the route log
 points status [--json]            the daemon, the lamp and the headset's source
@@ -148,20 +167,17 @@ silent = true         # never a fallback; amber while it is the output
 
 [route]
 output = [&quot;arctis&quot;, &quot;desk&quot;]   # the first one that is on wins
+
+[[rule]]
+app = &quot;spotify*&quot;              # app name, media role or workspace
+to = &quot;desk&quot;                   # sent there when it starts; `points rules test`
 </code></pre>
 <h2 id="coming-next">Coming next</h2>
-<p>0.2 brings rules: TOML rules on app, media role and workspace, sending
-workspace 10 to the Agents sink with a hold-to-listen key in the drawer, a
-guard on WirePlumber's fallback list, and <code>points probe</code> so a test can ask
-whether a game made sound. 0.3 talks to the rest of the suite: the meeting
-route from <a href="../logbook/">Logbook</a>, &quot;you're muted&quot;
-when you talk into a muted mic, ducking music under a voice call, and a
-pre-flight check before a <a href="../timetable/">Timetable</a>
-meeting.</p>
+<p>An AUR package, so Points installs without the Lamproom package repo.</p>
 <h2 id="license">License</h2>
 <p>MIT</p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>points --help</code> prints it in 0.3.1.</p>
+<p class="note">Every command, as <code>points --help</code> prints it in 0.4.0.</p>
 
 <pre class="help"><span class="e">points: where sound goes, with a lamp, a mixer drawer and a volume pop-up
 </span><span class="e">
@@ -179,6 +195,18 @@ meeting.</p>
 </span><span class="e">  points next [--input]             switch to the next device that is on
 </span><span class="e">  points mute-workspace [WS]        mute or unmute the apps on a workspace
                                     (the focused one by default)
+</span><span class="e">  points move APP [DEVICE|default]  send one app to another output (or input),
+                                    remembered for its next stream
+</span><span class="e">  points listen [on|off] [APP]      play held apps (a muted workspace&#x27;s) on the
+                                    real output while held: bind on to a key&#x27;s
+                                    press and off to its release
+</span><span class="e">  points rules [test]               the [[rule]]s; test replays them against
+                                    what plays now and the apps in the log
+</span><span class="e">  points muted [--json]             the apps WirePlumber will start muted
+</span><span class="e">  points unmute APP                 let an app start unmuted again: clears the
+                                    mute WirePlumber stored for it
+</span><span class="e">  points probe [NAME]               a short tone on each output in turn (or the
+                                    one named), to find a device by ear
 </span><span class="e">  points ls [--json]                outputs, inputs and the apps playing
 </span><span class="e">  points why [N] [--json]           the route log: what moved, and why
 </span><span class="e">  points status [--json]            the daemon, the lamp and the headset&#x27;s source
@@ -235,6 +263,30 @@ source = [&quot;alsa_input.usb-Blue_Microphones_Yeti*&quot;]
 output = [&quot;headset&quot;, &quot;speakers&quot;, &quot;tv&quot;]
 input = [&quot;mic&quot;]
 
+# While Logbook records a meeting, sound goes to the meeting devices (the
+# first one present of each) and back after. The lamp turns amber while the
+# mic is muted during one. Before a Timetable meeting with a link, Points
+# checks the meeting devices are on and the mic is not muted.
+[meeting]
+output = [&quot;headset&quot;]             # empty leaves the output alone
+input = [&quot;headset&quot;]
+logbook = true                   # follow Logbook&#x27;s meetings
+timetable = true                 # the pre-flight check
+
+# Rules send one app&#x27;s stream to a device by its app name (`*` globs, any
+# case), media role or the workspace of its window; every key given must
+# match, and the first rule that does wins. A stream moves when it arrives
+# or when what the rules say about it changes; moved by hand, it stays.
+# `points rules test` shows where each would go. Recording apps take
+# `input = true` and a device with a source.
+[[rule]]
+app = &quot;spotify*&quot;
+to = &quot;speakers&quot;
+
+[[rule]]
+workspace = &quot;5&quot;                  # whatever plays on workspace 5
+to = &quot;tv&quot;
+
 [presence]
 coupler = &quot;coupler&quot;              # run as `coupler watch --json`
 fallback = &quot;headsetcontrol&quot;      # when Coupler is away; &quot;&quot; for none
@@ -242,6 +294,22 @@ every = 10                       # seconds between fallback probes (10 at least)
 
 [workspaces]
 muted = [&quot;10&quot;]                   # `points mute-workspace` changes the live set
+to = &quot;&quot;                          # where their apps go: a device key, &quot;mute&quot;,
+                                 # or empty for the first silent device
+
+# When Points moves the output or input on its own, a notification card
+# (Telegraph&#x27;s drawer keeps it) says why, with &quot;Back to &lt;device&gt;&quot;.
+[cards]
+route = true
+program = &quot;notify-send&quot;          # or anything that takes its flags
+
+# Music turns down while a voice stream plays (a call), and back after.
+[duck]
+percent = 30                     # of its volume; 100 turns ducking off
+voice_roles = [&quot;Communication&quot;, &quot;Phone&quot;]   # media.role, `*` globs
+voice_apps = []                  # apps that are voice whatever their role
+music_roles = [&quot;Music&quot;]
+music_apps = [&quot;spotify&quot;, &quot;mpv&quot;]  # players that set no role
 
 [volume]
 step = 5                         # percent per key
@@ -271,6 +339,10 @@ hl.bind(&quot;XF86AudioLowerVolume&quot;, hl.dsp.exec_cmd(&quot;points vol -5&qu
 hl.bind(&quot;XF86AudioMute&quot;, hl.dsp.exec_cmd(&quot;points mute&quot;), { description = &quot;Mute&quot; })
 hl.bind(&quot;XF86AudioMicMute&quot;, hl.dsp.exec_cmd(&quot;points mute --input&quot;), { description = &quot;Mute the microphone&quot; })
 hl.bind(&quot;SUPER + M&quot;, hl.dsp.exec_cmd(&quot;points mute-workspace&quot;), { description = &quot;Mute this workspace&#x27;s apps&quot; })
+-- Hold to hear the apps a muted workspace holds (workspace 10&#x27;s games), and
+-- let go to send them back to the silent sink.
+hl.bind(&quot;SUPER + SHIFT + M&quot;, hl.dsp.exec_cmd(&quot;points listen on&quot;), { description = &quot;Hold to hear held apps&quot; })
+hl.bind(&quot;SUPER + SHIFT + M&quot;, hl.dsp.exec_cmd(&quot;points listen off&quot;), { release = true, description = &quot;Release to hold them again&quot; })
 </pre>
 <h3 id="example-waybar-modulesjsonc"><code>waybar-modules.jsonc</code></h3><pre>// Points&#x27; lamp for ~/.config/waybar/config.jsonc. Add &quot;custom/points&quot; to a
 // modules list. The daemon sends a line when something changes; nothing

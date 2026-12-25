@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home on" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc wide"><h1>Every command</h1>
 <p>Each app's <code>--help</code>, as its current release prints it. Type to keep only the commands that match.</p>
 <form class="find" role="search" onsubmit="return false"><label for="q">Filter commands</label><input id="q" type="search" placeholder="doctor, toggle, --json…" autocomplete="off"></form>
-<section class="cmds" id="gantry"><h2><img src="../marks/gantry.svg" alt="" width="28" height="28"><a href="../gantry/#command-reference">Gantry</a> <code>gantry</code></h2><pre class="help"><span class="e">gantry 0.5.1 - GTK4 layer-shell bar for Lamproom
+<section class="cmds" id="gantry"><h2><img src="../marks/gantry.svg" alt="" width="28" height="28"><a href="../gantry/#command-reference">Gantry</a> <code>gantry</code></h2><pre class="help"><span class="e">gantry 0.6.0 - GTK4 layer-shell bar for Lamproom
 </span><span class="e">
 </span><span class="e">Commands:
 </span><span class="e">  run [args...]       Start gantry-bar
@@ -493,8 +493,8 @@
 </span><span class="e">  tablet --version
 </span><span class="e">
 </span><span class="e">Config: ~/.config/tablet/config.toml
-</span></pre></section><section class="cmds" id="logbook"><h2><img src="../marks/logbook.svg" alt="" width="28" height="28"><a href="../logbook/#command-reference">Logbook</a> <code>logbook</code></h2><pre class="help"><span class="e">logbook: an On Air lamp for waybar, with meetings, screen captures,
-</span><span class="e">dictation and transcripts behind it
+</span></pre></section><section class="cmds" id="logbook"><h2><img src="../marks/logbook.svg" alt="" width="28" height="28"><a href="../logbook/#command-reference">Logbook</a> <code>logbook</code></h2><pre class="help"><span class="e">logbook: an On Air lamp for waybar and Gantry, with meetings, screen captures,
+</span><span class="e">dictation, agent-ready transcripts, and post-transcribe briefs behind it
 </span><span class="e">
 </span><span class="e">Usage:
 </span><span class="e">  logbook toggle [--center]           open or close the drawer from the clicked icon
@@ -503,19 +503,29 @@
                                       Lineside, else slurp, for a region)
 </span><span class="e">  logbook start meeting|screen        start a recording
 </span><span class="e">  logbook stop [meeting|screen]       stop one recording, or everything
-</span><span class="e">  logbook mark                        mark this moment in the meeting; the
-                                      transcript gets a heading here
+</span><span class="e">  logbook mark [--kind K] [--at S] [NOTE...]
+                                      mark this moment with an optional tag and aside
+</span><span class="e">  logbook mark --prompt [--center]    open the anchored quick-note popover
 </span><span class="e">  logbook dictate                     start or stop voxtype dictation
 </span><span class="e">  logbook queue &lt;dir&gt;                 queue a meeting folder for a transcript
-</span><span class="e">  logbook transcribe &lt;dir&gt;            transcribe a meeting folder now (what the
-                                      queue runs)
+</span><span class="e">  logbook transcribe &lt;dir&gt;            transcribe a meeting folder now
+</span><span class="e">  logbook brief [dir|latest]          generate brief.md + brief.json (preserves raw)
+</span><span class="e">  logbook queue-brief &lt;dir&gt;           queue a meeting folder for a brief
+</span><span class="e">  logbook show [dir|latest] [--json|--raw|--brief|--marks|--for-agent]
+                                      inspect a meeting&#x27;s artifacts
+</span><span class="e">  logbook copy [dir|latest] [--brief|--for-agent|--path]
+                                      copy transcript, brief, agent packet, or path
+</span><span class="e">  logbook followups [dir|latest] [--apply]
+                                      list (or add to Waybill) candidate follow-ups
+</span><span class="e">  logbook sync-append [dir|latest] [--target PATH] [--dry-run]
+                                      idempotently append brief bullets to a sync note
+</span><span class="e">  logbook meta [dir|latest] --title T set or override a meeting&#x27;s title
 </span><span class="e">  logbook list [--json]               recent recordings
-</span><span class="e">  logbook copy [dir]                  copy a transcript (default: the newest)
-</span><span class="e">  logbook bar                         the waybar module (prints JSON lines)
+</span><span class="e">  logbook bar                         the waybar/Gantry module (prints JSON lines)
 </span><span class="e">  logbook status [--json]             what is recording and who has the mic
 </span><span class="e">  logbook doctor                      check the setup
-</span><span class="e">  logbook setup [--systemd]           add the transcribe task to Switchyard, and
-                                      with --systemd a user service
+</span><span class="e">  logbook setup [--systemd]           add transcribe + brief tasks to Switchyard,
+                                      and with --systemd a user service
 </span><span class="e">  logbook daemon                      run the daemon in the foreground
 </span><span class="e">  logbook --version
 </span><span class="e">
@@ -536,6 +546,7 @@
                                  &quot;+15m&quot; or &quot;-15m&quot; lengthens or shortens a hold
 </span><span class="e">  layover next [&lt;id&gt;]            start the next run with a hack, or skip the one up next
 </span><span class="e">  layover release                end a hold
+</span><span class="e">  layover warm off|on            turn the night light off until morning, or back on
 </span><span class="e">  layover check                  check the config and list every value looser than shipped
 </span><span class="e">  layover doctor                 check the setup: the daemon, the compositor, Vulkan,
                                  pactl, the lock, waybar and the drawer
@@ -765,6 +776,18 @@
 </span><span class="e">  points next [--input]             switch to the next device that is on
 </span><span class="e">  points mute-workspace [WS]        mute or unmute the apps on a workspace
                                     (the focused one by default)
+</span><span class="e">  points move APP [DEVICE|default]  send one app to another output (or input),
+                                    remembered for its next stream
+</span><span class="e">  points listen [on|off] [APP]      play held apps (a muted workspace&#x27;s) on the
+                                    real output while held: bind on to a key&#x27;s
+                                    press and off to its release
+</span><span class="e">  points rules [test]               the [[rule]]s; test replays them against
+                                    what plays now and the apps in the log
+</span><span class="e">  points muted [--json]             the apps WirePlumber will start muted
+</span><span class="e">  points unmute APP                 let an app start unmuted again: clears the
+                                    mute WirePlumber stored for it
+</span><span class="e">  points probe [NAME]               a short tone on each output in turn (or the
+                                    one named), to find a device by ear
 </span><span class="e">  points ls [--json]                outputs, inputs and the apps playing
 </span><span class="e">  points why [N] [--json]           the route log: what moved, and why
 </span><span class="e">  points status [--json]            the daemon, the lamp and the headset&#x27;s source
@@ -784,6 +807,8 @@
                                     mode, Esc: cancel) and keep it; prints its path.
                                     A, C or D before the second click: draw an arrow,
                                     a circle or a line on it, then Space
+</span><span class="e">  lineside retake [--json]          the last region again, no picker; the shot pairs
+                                    with the one it repeats (before and after)
 </span><span class="e">  lineside window [--active] [--delay SECS] [--json]
                                     one click on a window; --active takes the window
                                     with focus without asking
@@ -792,11 +817,25 @@
                                     with focus without asking
 </span><span class="e">  lineside colour [--notify]        pick a pixel: its hex (copied) and the nearest
                                     suite token
+</span><span class="e">  lineside text [--active | --focused] [--notify]
+                                    drag over words: their text is copied and
+                                    printed (read by tesseract); --notify says
+                                    what was copied
+</span><span class="e">  lineside pin [ID]                 pin a shot on screen above everything (the newest
+                                    when ID is left out): drag to move, scroll to
+                                    resize, Esc or its x to close
+</span><span class="e">  lineside keep ID [--off]          mark a shot to keep: tidy rules pass it by
+                                    (--off: unmark it)
+</span><span class="e">  lineside tidy [--dry-run] [--json]
+                                    run the [[tidy]] rules now: old shots move to
+                                    their archive or the trash (--dry-run: only
+                                    list them)
 </span><span class="e">  lineside last [N] [--path | --json]
                                     the Nth newest shot (1, the default, is the last)
-</span><span class="e">  lineside ls [--since SPAN] [--app NAME] [--limit N] [--json]
+</span><span class="e">  lineside ls [--since SPAN] [--app NAME] [--text WORDS] [--limit N] [--json]
                                     the shelf, newest first; SPAN is 45s, 30m, 2h,
-                                    1d or 2w
+                                    1d or 2w; WORDS must each be in a shot&#x27;s text
+                                    (read by tesseract), title or app
 </span><span class="e">  lineside request WHAT [--timeout SPAN] [--json]
                                     ask for a shot and wait: the lamp turns amber,
                                     the next shot (or one sent from the drawer)
@@ -824,8 +863,8 @@
 </span><span class="e">
 </span><span class="e">Usage:
 </span><span class="e">  concourse [MODE] [--query TEXT]   open the box (closes it when it is open on that mode)
-                                    MODE: all, apps, files, clip, windows, symbols, power,
-                                    yard, notes, transcripts, add, calc, run
+                                    MODE: all, apps, files, clip, notes, capture, windows,
+                                    symbols, power, yard, telegraph, logbook, mark, add, calc, run
 </span><span class="e">  concourse toggle [MODE] [--alt-tab]
                                     the same; --alt-tab: releasing Alt picks (windows)
 </span><span class="e">  concourse open [MODE] [--query TEXT]
@@ -847,8 +886,8 @@
 </span><span class="e">  concourse daemon                  run the daemon in the foreground
 </span><span class="e">  concourse --version
 </span><span class="e">
-</span><span class="e">In the box: : clipboard  / files  . symbols  $ windows  ! notifications
-</span><span class="e">  ? transcripts  + new task  = math  &gt; shell line  @TIME after a task runs it then
+</span><span class="e">In the box: : clipboard  / files  ; notes  ++ / ;+ capture  ? logbook  ?+ mark note
+</span><span class="e">  . symbols  $ windows  ! notifications  + new task  = math  &gt; shell line  @TIME yard schedule
 </span></pre></section>
 <script>
 {const q=document.getElementById('q'),secs=[...document.querySelectorAll('.cmds')];

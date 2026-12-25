@@ -167,10 +167,15 @@ only when it changed.</p>
 (<code>kind</code> <code>board</code> or <code>bar</code>), <code>toggle</code> and <code>show</code> (with the bar anchor and the
 caller's Wayland session), <code>hide</code>, <code>dismiss {id}</code>, <code>invoke {id, action}</code>,
 <code>hover {id, on}</code>, <code>dismiss_many {ids}</code>, <code>clear_routine</code>, <code>clear_waiting</code>,
-<code>clear_all</code>, <code>dnd {on}</code> (null flips), <code>quit</code>.</p>
+<code>clear_all</code>, <code>dnd {on}</code> (null flips), <code>hide_for_capture {ms}</code>, <code>quit</code>.</p>
+<p><code>hide_for_capture</code> is Lineside's clean capture: the popups leave the
+screen for <code>ms</code> milliseconds (400 when left out, at most 2000) and come
+back with whatever is still open, so a screenshot taken in between has
+none. The daemon answers once it has told the board; notifications keep
+their clocks meanwhile.</p>
 <p>A <code>bar</code> subscriber gets waybar lines. A <code>board</code> subscriber gets events:
 <code>{&quot;event&quot;:&quot;snapshot&quot;,&quot;snapshot&quot;:{...}}</code> on every change, <code>show</code>, <code>toggle</code>,
-<code>hide</code> and <code>quit</code>. A snapshot has <code>dnd</code>, <code>level</code>, <code>unread</code>, <code>needs_you</code>
+<code>hide</code>, <code>hide_for_capture {ms}</code> and <code>quit</code>. A snapshot has <code>dnd</code>, <code>level</code>, <code>unread</code>, <code>needs_you</code>
 (critical count), <code>waiting</code> (critical and waiting count), <code>popups</code> (top
 first) and the newest 200 open notifications sorted with waiting and
 critical ones first (<code>red</code> before <code>amber</code>, then newest). The drawer reads

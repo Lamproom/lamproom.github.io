@@ -866,7 +866,8 @@ memory, queue time (or &quot;scheduled&quot; for a run its schedule started), th
 commit (or the last green commit for a failure), and replays it with the same
 params or opens that run's own log.</p>
 <h2 id="exec">Exec</h2>
-<p><code>yard exec [--mem 4G] [--on &lt;place&gt; | --here] -- &lt;command&gt;</code> puts any command on the main line, so
+<p><code>yard exec [--mem 4G] [--on &lt;place&gt; | --here] -- &lt;command&gt;</code> puts any command on the main line
+(<code>yard exec --help</code>, <code>-h</code> or no command prints the usage and runs nothing), so
 heavy work started from a terminal or by a coding agent (a test suite, an
 engine export, a release build, a batch sim) takes turns with the board's
 builds instead of running beside them. It behaves like running the command
@@ -1147,7 +1148,10 @@ here resumes the same run there. A place out of reach for a day loses the
 run here; its stage waits there for a week.</p>
 <p>Stopping writes <code>&lt;runtime&gt;/runs/&lt;run&gt;.stop</code>; the runner asks the place to
 stop its run (<code>stop_run</code>, which runs <code>docker stop -t 10</code>), still brings the
-outputs back, and the run ends stopped. A runner that has not ended 90
+outputs back, and the run ends stopped. A stop while the place is still
+building the image cancels the build: the runner sends SIGTERM to the build's
+whole process group (the Docker CLI then cancels it in BuildKit) and SIGKILL
+ten seconds later. A runner that has not ended 90
 seconds later is stopped as a unit. A container of the place's own that no
 run there knows, because its runner died with the machine, is removed when
 the place next probes its Docker. A stage goes at a later stage's start once
@@ -1169,7 +1173,12 @@ snapshot), with every job there whoever sent it, their cores (from <code>docker 
 memory, its volumes and gpu. Jobs of this machine's that the place has not
 shown yet count as well. Nothing is polled over SSH. A place whose peer is
 connecting waits; one whose peer is down, or whose own Docker is down, or
-that lacks a volume or gpu the job needs, is skipped with the reason. A run
+that lacks a volume or gpu the job needs, is skipped with the reason. A
+place with no jobs still turns down one whose busiest recent run used more
+cores than the place offers (&quot;rime too small (4 cores)&quot;): the job waits for a
+lane that fits, and takes the small one only when none of its other lanes
+could (the rest are down or too small as well). A job with no record goes to
+any empty place. A run
 whose attended link fails before the place took it (SSH fails, the command
 exits non-zero, a broker grant is missing) marks the place down with the
 first line of stderr (&quot;no_grant: NAS_KEY&quot;; broker's one-line JSON error is
@@ -1454,6 +1463,8 @@ hour, null when it was not checked), <code>ms_p50</code> and <code>ms_max</code>
 checks that passed).</li>
 <li><code>probe_changes</code>: the last 7 days of probes going down and up again,
 newest first, at most 50: <code>at</code>, <code>id</code>, <code>label</code>, <code>from</code>, <code>to</code>, <code>message</code>.</li>
+<li><code>problem_list</code>: what each of the <code>problems</code> is: <code>file</code> (the config or
+manifest, <code>~</code> for home) and <code>message</code>, as the board shows them.</li>
 </ul>
 <p>Times are unix seconds, and a field with nothing to say is null, not left
 out. Each machine works its lists out itself: the runs from its History,

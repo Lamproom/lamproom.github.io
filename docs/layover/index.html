@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/" class="on" aria-current="page"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/layover.svg" alt="" width="56" height="56">
   <div><h1 id="layover">Layover</h1><p>A screensaver for Wayland that looks after your monitor.</p></div>
-  <p class="meta"><span>Version 0.3.2</span><span><code>paru -S lamproom-layover-bin</code></span><span><a href="https://github.com/Lamproom/layover">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 0.4.0</span><span><code>paru -S lamproom-layover-bin</code></span><span><a href="https://github.com/Lamproom/layover">Source on GitHub</a></span></p>
 </header><article><p align="center">
   <img src="../layover/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills. In a terminal, layover wear has measured Night Mail and Signal Lamps: each run&#x27;s average level, brightest frame, longest lit dwell, hottest area and flashes, and both pass. The arrow in the bar slides out the quiet lamps, and a click on the dim moon among them springs the Layover drawer out of it. Now says Armed, saver after 15m, lock with the dark, screens off after 1h, with the idle line drawn to scale, nothing holding it, holds of 30m to 4h, and the hacks up next as pictures, Night Mail first, with Start saver now and Skip. Hacks is a gallery under a search box, filter chips (All 47, In rotation 46, Off 1, Starred 1 and the families), Measure and Audition: each card a picture of the hack with its family, passes, a star and a switch; Night Mail is up next, Frost Aurora is switched off and dimmed, Signal Lamps is starred. History shows today as a strip (dark overnight, the saver held while a microphone was recording, the saver at lunch, then the lock and the dark) and what the line did and why. Back on Now, Start saver now closes the drawer and the saver fades in over the whole screen, bar included: a dim mail train with lit windows crosses dark hills while the moon climbs over drifting stars and signal lamps. It hands off through black to Signal Lamps, soft red, green, amber and frost lamps drifting out of focus. The mouse moves and the saver is gone at once. In the terminal layover hold 1h says held by you for 1h more and brings the moon out into the bar, red with 1h beside it; layover release sends it back behind the arrow.">
 </p>
@@ -122,6 +122,21 @@ secret names and task text never reach the screen.</li>
 </ul>
 <p><code>[feeds]</code> in the config names each tool's command, turns one off with <code>[]</code>,
 and turns the holds and cheap mode off.</p>
+<h2 id="the-night-light">The night light</h2>
+<p>Turn on <code>[warm]</code> and Layover warms the screens in the evening and clears
+them in the morning, fading over half an hour so it never jumps: from
+20:00 to 07:00 as shipped, or from sunset to sunrise where you set
+<code>warm.place</code>. The drawer's Night light card turns it off until morning in
+one click. It tints where the compositor sends the picture to the screen,
+so screenshots and recordings keep their true colors, and it steps aside
+while Lineside picks a color.</p>
+<pre><code class="language-toml">[warm]
+enabled = true
+kelvin = 4000          # 6500 is daylight; lower is warmer
+from = &quot;sunset&quot;        # or &quot;20:00&quot;
+until = &quot;07:00&quot;        # or &quot;sunrise&quot;
+place = [40.71, -74.01]
+</code></pre>
 <h2 id="install">Install</h2>
 <p><strong>On Arch</strong>, add <a href="https://github.com/Lamproom/pkgbuilds#install">Lamproom/pkgbuilds</a> to your paru config once, then:</p>
 <pre><code class="language-sh">paru -Sy --pkgbuilds &amp;&amp; paru -S lamproom-layover-bin
@@ -171,6 +186,25 @@ pkill -x layover-board     # the drawer starts again when you open it
 layover doctor             # says so when the daemon is another build
 </code></pre>
 <p>Until the restart, the old daemon keeps starting the saver it was built with.</p>
+<h3 id="windows-and-macos">Windows and macOS</h3>
+<p>On Windows and macOS Layover is the saver alone: the same hacks, care pass
+and wear limits, drawn fullscreen on every monitor until a key, a click or
+the mouse moves. There is no daemon, lamp, drawer or lock there; the
+system's own screensaver settings decide when it starts and the system
+locks.</p>
+<p><strong>On Windows</strong>, the <a href="https://github.com/Lamproom/layover/releases">releases</a>
+have <code>layover-x86_64-pc-windows-msvc.zip</code>. Copy <code>layover.exe</code> to
+<code>C:\Windows\System32\layover.scr</code> (a screensaver is an exe named <code>.scr</code>) and
+pick Layover under Settings, Personalization, Lock screen, Screen saver.
+It runs the <code>/s</code> the system passes; the small preview (<code>/p</code>) stays blank and
+Settings (<code>/c</code>) prints where <code>layover.toml</code> lives
+(<code>%APPDATA%\layover\layover.toml</code>). It draws with DirectX 12 (or Vulkan).</p>
+<p><strong>On macOS</strong> it builds from source (<code>cargo build --release --locked -p layover</code>) and draws with Metal; <code>layover saver</code> shows it now. macOS
+doesn't start it on idle yet (that needs a <code>.saver</code> bundle), so there it is
+a saver you run by hand or from a hot corner script.</p>
+<p><code>layover saver --hack &lt;id&gt; --window 1280x720 --shots &lt;dir&gt;</code> shows hacks in a
+plain window on any of the three and writes a PNG every five seconds, which
+is how a port is checked without watching it.</p>
 <h2 id="locking-and-a-yubikey-on-the-lock-screen">Locking, and a YubiKey on the lock screen</h2>
 <p>Layover runs your lock command (<code>hyprlock</code> by default) as the screens go off,
 and never draws a password prompt itself. To unlock hyprlock with a touch of
@@ -258,6 +292,7 @@ layover now | stop             start or stop the saver
 layover hold 1h | release      hold the line, or end the hold
 layover hold +15m | -15m       lengthen or shorten your hold
 layover next [&lt;id&gt;]            start the next run with a hack, or skip the one up next
+layover warm off | on          turn the night light off until morning, or back on
 layover check                  check the config and list loosened values
 layover doctor                 check the setup (exits 1 when something is broken)
 layover hacks                  list the hacks (* in the rotation, ** starred)
@@ -444,8 +479,28 @@ layover thumbs [--force]       draw the drawer's thumbnails (the drawer runs it 
 <td>Involute gears meshing in an open trio, a planetary set and a compound train, tumbling slowly as they drift across the dark (after Gears by Jamie Zawinski, after Brian Paul's glxgears).</td>
 </tr>
 <tr>
+<td><code>twisting-puzzle</code></td>
+<td>A six-color twisting cube scrambles itself one face turn at a time, then solves itself in reverse, tumbling as it drifts across the dark (after Rubik by Vadim Konovalov).</td>
+</tr>
+<tr>
 <td><code>guards-lantern</code></td>
 <td>A guard's lantern searches a dark platform, and your pictures show only where its light falls (after Spotlight by Rick Schultz). Needs <code>[saver] images</code> or <code>[saver.immich]</code>.</td>
+</tr>
+<tr>
+<td><code>raking-light</code></td>
+<td>Your pictures as a relief in a dark room, every ridge catching a low lamp as it circles past (after Bumps by Shane Smith). Needs <code>[saver] images</code> or <code>[saver.immich]</code>.</td>
+</tr>
+<tr>
+<td><code>rain-glass</code></td>
+<td>Your pictures behind a dark windowpane in the rain, bent by each drop's spreading rings (after Ripples by Tom Hammersley). Needs <code>[saver] images</code> or <code>[saver.immich]</code>.</td>
+</tr>
+<tr>
+<td><code>loupe</code></td>
+<td>Two watchmaker's lenses wander over your pictures in the dark, each magnifying what lies under it (after Zoom by James Macnicol). Needs <code>[saver] images</code> or <code>[saver.immich]</code>.</td>
+</tr>
+<tr>
+<td><code>photo-pile</code></td>
+<td>Prints of your pictures drop one by one onto a dark table under a drifting lamp, each a little askew, the oldest leaving as the next lands (after Photopile by Jens Kilian). Needs <code>[saver] images</code> or <code>[saver.immich]</code>.</td>
 </tr>
 <tr>
 <td><code>departure-board</code></td>
@@ -494,7 +549,7 @@ missing file means the shipped defaults.</p>
 <h2 id="license">License</h2>
 <p>MIT</p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>layover --help</code> prints it in 0.3.2.</p>
+<p class="note">Every command, as <code>layover --help</code> prints it in 0.4.0.</p>
 
 <pre class="help"><span class="e">layover: a screensaver for Wayland that looks after your monitor
 </span><span class="e">
@@ -512,6 +567,7 @@ missing file means the shipped defaults.</p>
                                  &quot;+15m&quot; or &quot;-15m&quot; lengthens or shortens a hold
 </span><span class="e">  layover next [&lt;id&gt;]            start the next run with a hack, or skip the one up next
 </span><span class="e">  layover release                end a hold
+</span><span class="e">  layover warm off|on            turn the night light off until morning, or back on
 </span><span class="e">  layover check                  check the config and list every value looser than shipped
 </span><span class="e">  layover doctor                 check the setup: the daemon, the compositor, Vulkan,
                                  pactl, the lock, waybar and the drawer
@@ -798,6 +854,30 @@ gap = 8.0
 #   font = &quot;JetBrains Mono&quot;
 # from and accent are still read but ignored: the colors are the shared
 # palette (@define-color ba_accent in a style.css overrides the accent).
+
+[warm]
+# The night light: warm the screens in the evening and clear them in the
+# morning, fading over `fade` so it never jumps. The drawer turns it off
+# until morning in one click. The color is set where the compositor sends
+# it to the screen (wlr-gamma-control), so screenshots and recordings keep
+# the true colors; only your eyes see the warmth.
+enabled = false
+
+# The color at full warmth, in kelvin: 6500 is daylight, 4000 a soft
+# evening, 2700 a desk lamp. 1900 to 6500.
+kelvin = 4000
+
+# When the warming starts and when the clearing starts: &quot;HH:MM&quot;, or
+# &quot;sunset&quot; and &quot;sunrise&quot; with `place` set.
+from = &quot;20:00&quot;
+until = &quot;07:00&quot;
+
+# How long each fade takes, 1m to 3h.
+fade = &quot;30m&quot;
+
+# [latitude, longitude] in degrees, for &quot;sunset&quot; and &quot;sunrise&quot;. Empty when
+# both are clock times.
+place = []
 </pre>
 <h3 id="example-waybar-modulesjsonc"><code>waybar-modules.jsonc</code></h3><pre>// The Layover lamp for waybar, from the README. Merge it into your
 // ~/.config/waybar/config.jsonc and add &quot;custom/layover&quot; to a modules list.
@@ -819,7 +899,7 @@ gap = 8.0
 #custom-layover.warn { color: #ebcb8b; }
 #custom-layover.error { color: #bf616a; }
 #custom-layover.saver { color: #88c0d0; }
-</pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#why">Why</a></li><li class="l2"><a href="#rule-one">Rule one</a></li><li class="l2"><a href="#the-idle-line">The idle line</a></li><li class="l2"><a href="#the-line">The line</a></li><li class="l2"><a href="#install">Install</a></li><li class="l3"><a href="#upgrading">Upgrading</a></li><li class="l2"><a href="#locking-and-a-yubikey-on-the-lock-screen">Locking, and a YubiKey on the lock screen</a></li><li class="l2"><a href="#the-lamp">The lamp</a></li><li class="l2"><a href="#the-drawer">The drawer</a></li><li class="l2"><a href="#commands">Commands</a></li><li class="l2"><a href="#hacks">Hacks</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li><li class="l2"><a href="#example-files">Example files</a></li><li class="l3"><a href="#example-configtoml">config.toml</a></li><li class="l3"><a href="#example-waybar-modulesjsonc">waybar-modules.jsonc</a></li><li class="l3"><a href="#example-waybar-stylecss">waybar-style.css</a></li></ol></aside></main></div>
+</pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#why">Why</a></li><li class="l2"><a href="#rule-one">Rule one</a></li><li class="l2"><a href="#the-idle-line">The idle line</a></li><li class="l2"><a href="#the-line">The line</a></li><li class="l2"><a href="#the-night-light">The night light</a></li><li class="l2"><a href="#install">Install</a></li><li class="l3"><a href="#upgrading">Upgrading</a></li><li class="l3"><a href="#windows-and-macos">Windows and macOS</a></li><li class="l2"><a href="#locking-and-a-yubikey-on-the-lock-screen">Locking, and a YubiKey on the lock screen</a></li><li class="l2"><a href="#the-lamp">The lamp</a></li><li class="l2"><a href="#the-drawer">The drawer</a></li><li class="l2"><a href="#commands">Commands</a></li><li class="l2"><a href="#hacks">Hacks</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li><li class="l2"><a href="#example-files">Example files</a></li><li class="l3"><a href="#example-configtoml">config.toml</a></li><li class="l3"><a href="#example-waybar-modulesjsonc">waybar-modules.jsonc</a></li><li class="l3"><a href="#example-waybar-stylecss">waybar-style.css</a></li></ol></aside></main></div>
 <footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
 </body>
 </html>

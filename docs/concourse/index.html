@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/" class="on" aria-current="page"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/concourse.svg" alt="" width="56" height="56">
   <div><h1 id="concourse">Concourse</h1><p>One box for everything on the desk. Super+D, a few letters, Enter.</p></div>
-  <p class="meta"><span>Version 0.4.1</span><span><code>paru -S lamproom-concourse-bin</code></span><span><a href="https://github.com/Lamproom/concourse">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 0.5.0</span><span><code>paru -S lamproom-concourse-bin</code></span><span><a href="https://github.com/Lamproom/concourse">Source on GitHub</a></span></p>
 </header><article><p align="center">
   <img src="../concourse/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, with Neovide and kitty side by side on ~/Sites/ledger and Switchyard's lamp red. Super+D opens Concourse in the middle of the screen: a search box, a card for Standup in 28 minutes, a red card that says 1 failed, ledger: tests, and recent rows. Typing led lists the failed Switchyard task, the ledger repo with its branch and open tasks, a Waybill task, the Neovide window and ledger.toml in one list, each tagged at the right, with a footer that says Enter runs it and Ctrl+Enter shows its log. Enter closes the box and runs the tests again: Switchyard's lamp turns amber, then green. The arrow in the bar slides out the quiet lamps, and a click on the clipboard among them opens the clipboard history out of it: a cargo test command, an image, a token marked as a secret to be forgotten soon, a line from Slack and a pinned color. A click on the command pastes it into kitty.">
 </p>
@@ -54,10 +54,13 @@ playing (F1 to F3).</p>
 <p>Concourse dims the screen behind the open box by default (<code>scrim = true</code>
 under <code>[board]</code>), and pairs an XL Comfort list or grid with a live
 right-hand preview pane for clipboard items (images, color swatches, URLs,
-expiring secrets with a reveal toggle, and text), files, windows, repos,
-Switchyard tasks, and binds. A clickable mode rail at the top mirrors Tab:
-All, Power, Clipboard, Files, Windows, Symbols, and Yard (with a red dot
-when a Switchyard task has failed). Symbols opens an 8-column visual grid
+expiring secrets with a reveal toggle, and text), files, notes (native
+Markdown blocks with match highlights and heading chips), quick-capture diffs,
+Logbook meetings (briefs, marks/asides, cleaned transcripts, and live
+recording status), windows, repos, Switchyard tasks, and binds. A clickable
+mode rail at the top mirrors Tab: All, Power, Clipboard, Files, Notes,
+Logbook, Windows, Symbols, and Yard (with a red dot when a Switchyard task
+has failed or a Logbook recording is live). Symbols opens an 8-column visual grid
 with category pills and a glyph inspector; All apps opens a 3-column card
 grid with A-Z jump pills.</p>
 <p>The last row, All apps, lists every app A to Z, so you can get to one with
@@ -103,9 +106,24 @@ footer names the next one.</p>
 <td>Telegraph's, <code>!2d deploy</code> for two days</td>
 </tr>
 <tr>
+<td><code>;</code></td>
+<td>notes</td>
+<td>titles, headings, tags and text in <code>~/Sites/notes</code> with live Markdown preview</td>
+</tr>
+<tr>
+<td><code>++</code> / <code>;+</code></td>
+<td>capture</td>
+<td>append to <code>@note#heading</code>, create <code>/folder/slug</code>, or add to <code>inbox.md</code></td>
+</tr>
+<tr>
 <td><code>?</code></td>
-<td>transcripts</td>
-<td>lines from Logbook recordings</td>
+<td>logbook</td>
+<td>browse meetings, Timetable titles, marks, briefs and transcript hits</td>
+</tr>
+<tr>
+<td><code>?+</code></td>
+<td>mark note</td>
+<td>drop a timestamped mark with a short aside into a live Logbook meeting</td>
 </tr>
 <tr>
 <td><code>+</code></td>
@@ -223,14 +241,14 @@ parse is reported in the box, and the defaults run.</p>
 <h2 id="license">License</h2>
 <p>MIT</p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>concourse --help</code> prints it in 0.4.1.</p>
+<p class="note">Every command, as <code>concourse --help</code> prints it in 0.5.0.</p>
 
 <pre class="help"><span class="e">concourse: one box for apps, binds, tasks, files, windows and the clipboard
 </span><span class="e">
 </span><span class="e">Usage:
 </span><span class="e">  concourse [MODE] [--query TEXT]   open the box (closes it when it is open on that mode)
-                                    MODE: all, apps, files, clip, windows, symbols, power,
-                                    yard, notes, transcripts, add, calc, run
+                                    MODE: all, apps, files, clip, notes, capture, windows,
+                                    symbols, power, yard, telegraph, logbook, mark, add, calc, run
 </span><span class="e">  concourse toggle [MODE] [--alt-tab]
                                     the same; --alt-tab: releasing Alt picks (windows)
 </span><span class="e">  concourse open [MODE] [--query TEXT]
@@ -252,8 +270,8 @@ parse is reported in the box, and the defaults run.</p>
 </span><span class="e">  concourse daemon                  run the daemon in the foreground
 </span><span class="e">  concourse --version
 </span><span class="e">
-</span><span class="e">In the box: : clipboard  / files  . symbols  $ windows  ! notifications
-</span><span class="e">  ? transcripts  + new task  = math  &gt; shell line  @TIME after a task runs it then
+</span><span class="e">In the box: : clipboard  / files  ; notes  ++ / ;+ capture  ? logbook  ?+ mark note
+</span><span class="e">  . symbols  $ windows  ! notifications  + new task  = math  &gt; shell line  @TIME yard schedule
 </span></pre>
 <h2 id="example-files">Example files</h2>
 <p class="note">Shipped with the package in <code>/usr/share/doc/lamproom-concourse-bin/examples</code>, and in the repo under <a href="https://github.com/Lamproom/concourse/tree/main/packaging/examples">packaging/examples</a>.</p>
@@ -286,6 +304,15 @@ exclude = [&quot;go/pkg&quot;, &quot;Android/Sdk&quot;, &quot;Rime/backups&quot;
 fresh = 60
 # And in the background this often (minutes, 0 for never).
 every = 10
+
+[notes]
+# Root folder for Markdown notes (`;` searches, `++` / `;+` captures).
+root = &quot;~/Sites/notes&quot;
+exclude = [&quot;.git&quot;, &quot;.obsidian&quot;, &quot;.zk&quot;, &quot;.trash&quot;, &quot;picture-disc&quot;, &quot;__pycache__&quot;, &quot;node_modules&quot;, &quot;target&quot;]
+extensions = [&quot;md&quot;]
+inbox = &quot;inbox.md&quot;
+# Blur note rows and lock previews while the screen is shared.
+private = true
 
 [repos]
 # Git repos up to two levels below these folders are rows of their own.

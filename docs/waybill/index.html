@@ -173,6 +173,7 @@ install -Dm755 target/release/waybill target/release/waybill-board -t ~/.local/b
 mkdir -p ~/.local/share/applications
 sed &quot;s|^Exec=|Exec=$HOME/.local/bin/|&quot; packaging/io.github.nathanielinman.Waybill.desktop \
   &gt; ~/.local/share/applications/io.github.nathanielinman.Waybill.desktop
+install -Dm644 docs/assets/mark.svg ~/.local/share/icons/hicolor/scalable/apps/lamproom-waybill.svg
 waybill doctor
 </code></pre>
 <p>The launcher entry names the board by its full path because app launchers
