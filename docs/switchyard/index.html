@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/" class="on" aria-current="page"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/switchyard.svg" alt="" width="56" height="56">
   <div><h1 id="switchyard">Switchyard</h1><p>A dispatch board for the scripts you keep writing.</p></div>
-  <p class="meta"><span>Version 0.12.0</span><span><code>paru -S lamproom-switchyard-bin</code></span><span><a href="https://github.com/Lamproom/switchyard">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 0.13.4</span><span><code>paru -S lamproom-switchyard-bin</code></span><span><a href="https://github.com/Lamproom/switchyard">Source on GitHub</a></span></p>
 </header><article><p align="center">
   <img src="../switchyard/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, with Neovide open on ledger-api's invoice.ts. Switchyard's 3-aspect signal is amber with step bars: storefront is building on the main line. A click springs the board out of it on its Overview tab: the main line with storefront on it and ledger-api and android queued behind, their train of cars over an hour's timeline, then the pinned tasks with their letters. storefront finishes and ledger-api takes the line, then fails in tsc: the signal turns red, the editor underlines minimumCharge on line 212, android takes the line, and ledger-api waits under Needs you. A click on it opens its log on the TypeScript error, which acknowledges the failure: the signal is amber again, for android. The error is copied with its context and a click outside closes the board.">
 </p>
@@ -167,7 +167,7 @@ and probes, and hoarfrost, which never answers:</p>
 </tr>
 <tr>
 <td><strong>Exec</strong></td>
-<td><code>yard exec -- make test</code> (or any command) takes a turn on the main line like a heavy task: queued behind other builds, held until memory is free, capped at what that command was seen to need (or <code>--mem</code>), and kept in History with its log. Its output and exit code come back as if it ran in place, also across a restart of the daemon, so a wrapper script or a coding agent can use it instead of running heavy work beside everything else.</td>
+<td><code>yard exec -- make test</code> (or any command) takes a turn on the main line like a heavy task: queued behind other builds, held until memory is free, capped at what that command was seen to need (or <code>--mem</code>), and kept in History with its log. Its output and exit code come back as if it ran in place, also across a restart of the daemon, so a wrapper script or a coding agent can use it instead of running heavy work beside everything else. <code>--once</code> skips a command that already passed on the same files (the git working tree, uncommitted changes included), so a check run while working is not run again by the pre-push hook. A command that usually ends in under five minutes and whose memory is known passes jobs that wait ahead of it (<code>[mainline] quick</code>).</td>
 </tr>
 <tr>
 <td><strong>Places</strong></td>
@@ -436,7 +436,8 @@ yard history [id]          what ran, folded into episodes by day
 yard inspect [repo]        what each repo needs from you (with [inspection])
 yard ack [id]              acknowledge failures: clear the red lamps
 yard approve [id]          let a repo's schedule run; list those that wait
-yard exec -- &lt;command&gt;     run a heavy command on the main line, output here (--help: flags)
+yard exec -- &lt;command&gt;     run a heavy command on the main line, output here (--help: flags;
+                           --once skips one that passed on these same files)
 yard places [--json]       each place: up or down and why, its jobs, load and memory asked
 yard where                 what each target has: at head, behind or failed
 yard probes [--json]       each probe: up, down or held, since when and why; then each peer's
@@ -597,7 +598,7 @@ things you can run first: <code>cargo fmt --all --check</code>,
 <h2 id="license">License</h2>
 <p><a href="https://github.com/Lamproom/switchyard/blob/main/LICENSE">MIT</a></p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>yard --help</code> prints it in 0.12.0.</p>
+<p class="note">Every command, as <code>yard --help</code> prints it in 0.13.4.</p>
 
 <pre class="help"><span class="e">yard: a dispatch board for the scripts you keep writing
 </span><span class="e">

@@ -327,15 +327,31 @@ running when all of these hold:</p>
 <li>fewer than <code>mainline.max_jobs</code> builds are on the line;</li>
 <li>every build there is judged: it has a good build on record, or has run
 for two minutes, long enough to get past a compiler's single-threaded
-start. A build's load is the most cores its recent good builds used, or
-the most this run has used, whichever is higher;</li>
-<li>those loads, plus the most cores the head used on its recent good builds
-(none on record counts as nothing), come to at most <code>mainline.share_cores</code>;</li>
+start. A build's load is what its recent good builds usually used at their
+busiest (the median), or what it uses now (about 20 seconds' average),
+whichever is higher;</li>
+<li>those loads, plus what the head usually used on its recent good builds
+(none on record counts as nothing), come to at most <code>mainline.share_cores</code>.
+Cores are counted at the usual, not the most, because too many cores only
+makes builds slower at idle CPU weight, while too much memory kills one:
+memory below is counted at its most. Before this, a test suite that once
+filled the cores while compiling counted as a whole-machine job forever,
+and with the default of 4 the line ran one build at a time nearly always
+(2026-12: 222 hours waited for 61 hours built in a week);</li>
 <li><code>MemAvailable</code> covers <code>min_free</code>, plus the head's memory cap, plus what each
 build on the line may still grow by: up to twice the most it has used, in
 this run or a recent good one, and never past its cap (the whole cap while
 it has no good build on record and has run under two minutes).</li>
 </ul>
+<p>Heavy builds are FIFO with one exception, the quick lane: a job whose
+usual run (the median of its last clean ones) is at most <code>mainline.quick</code>
+seconds (default 300) and whose memory is known (learned from its runs, or
+asked for with <code>--mem</code> or <code>mem</code>) may start past jobs that wait ahead of it,
+whenever a lane has room for it by the rules above. A waiting job holds its
+lanes against everything else behind it. Before this, a 20-second test suite
+could wait five hours behind a batch job that waited for memory; quick jobs
+end long before the one they pass would have started, so it loses minutes at
+most. <code>quick = 0</code> keeps the queue strictly in order.</p>
 <p>A newcomer is too new to judge, so jobs join one at a time. A single-threaded
 test suite no longer holds a four-second test and a release script behind
 it, and a build that fills the cores still runs alone. <code>share_cores = 0</code>
@@ -838,8 +854,10 @@ roles and states, through GTK on Linux and AccessKit on macOS and Windows.</li>
 <code>~/.local/state/switchyard/history/runs.jsonl</code> (outcome and exit code, the
 first error, each step's time and attempts, time in the main-line queue, peak
 memory and the cap, params and variant, the commit and branch at start, and
-its <code>trigger</code>: <code>manual</code>, <code>schedule</code>, <code>timer</code> or <code>mark</code>, and the <code>place</code> a
-run went to when it was not here) and
+its <code>trigger</code>: <code>manual</code>, <code>schedule</code>, <code>timer</code> or <code>mark</code>, the <code>place</code> a
+run went to when it was not here, and for a failed run <code>failed_tests</code>: the
+tests its log names as failed, from libtest, unittest, pytest and go test
+lines, or else plain <code>FAIL: &lt;what&gt;</code> lines, at most 50) and
 keeps a copy of the end of its log under <code>history/logs/&lt;task&gt;/&lt;run&gt;.log</code>, the
 20 written last per task. A run id is the milliseconds since 1970 its daemon
 started at, times a million, plus a counter, so ids grow across restarts; ids
@@ -866,7 +884,7 @@ memory, queue time (or &quot;scheduled&quot; for a run its schedule started), th
 commit (or the last green commit for a failure), and replays it with the same
 params or opens that run's own log.</p>
 <h2 id="exec">Exec</h2>
-<p><code>yard exec [--mem 4G] [--on &lt;place&gt; | --here] -- &lt;command&gt;</code> puts any command on the main line
+<p><code>yard exec [--mem 4G] [--on &lt;place&gt; | --here] [--once] -- &lt;command&gt;</code> puts any command on the main line
 (<code>yard exec --help</code>, <code>-h</code> or no command prints the usage and runs nothing), so
 heavy work started from a terminal or by a coding agent (a test suite, an
 engine export, a release build, a batch sim) takes turns with the board's
@@ -919,13 +937,28 @@ the lowest number free, so concurrent copies keep a strip each. Its usual time
 and CPU use are kept by the whole command (repo, name and a hash of every
 argument), shared by its copies and by nothing else.</p>
 <p>What execs leave behind ends: entries in <code>state.json</code> after a month unused or
-past the newest 300, History's log folders likewise, live logs after two weeks
+past the newest 300 (commands run more than once ranked ahead of one-offs, so a
+repo's test suite keeps its learned memory and usual time), History's log folders likewise, live logs after two weeks
 or past the newest 200.</p>
 <p>Stdin does not reach the command (it runs in a unit), so a command fed by a
 pipe or a heredoc should run directly. A script that wraps heavy commands
 (<code>lowprio</code>, say) should call <code>yard exec</code> only outside Switchyard runs
 (<code>YARD_TASK</code> unset): a task's step that queued again would wait behind its
 own task.</p>
+<h3 id="once">Once</h3>
+<p><code>yard exec --once</code> skips a command that already passed here on the same
+files: it says so on stderr (&quot;make check passed on these same files 4m ago;
+not run again (--once)&quot;) and exits 0 without queueing. The files are git's
+view of the working tree: what <code>git add -A</code> would stage, uncommitted and
+untracked files included and ignored ones not, written as a tree from a
+throwaway copy of the index so the real one is untouched. A pass is kept by
+folder, arguments and tree in <code>passed.json</code> in the state directory (the newest
+500); a failure or a stopped run is never kept. The environment is not part of
+the key, so a check that varies by a variable takes it as an argument
+(<code>make check PY=python3.11</code>). Outside a git repository <code>--once</code> changes
+nothing. Checks take it (pre-push hooks, through <code>LOWPRIO_ONCE=1 lowprio</code>):
+before it, the same <code>make check</code> ran once by hand and once more at push on the
+same tree, 2.9 hours of it for liner-notes alone in six weeks.</p>
 <h3 id="what-an-exec-asks-for">What an exec asks for</h3>
 <p>An exec's memory request is its hard cap (<code>MemoryMax</code> here, <code>--memory</code> on a
 place) and what the line counts it at, so it is learned rather than guessed.
@@ -1171,7 +1204,27 @@ here pass waiting place jobs, so a full place never holds up a build here.</p>
 is open anyway: the place's own view of its <code>served</code> lane (<code>serve</code> in the
 snapshot), with every job there whoever sent it, their cores (from <code>docker stats</code>, which the place polls every 5 seconds while it has jobs) and
 memory, its volumes and gpu. Jobs of this machine's that the place has not
-shown yet count as well. Nothing is polled over SSH. A place whose peer is
+shown yet count as well. Nothing is polled over SSH.</p>
+<p>The place and the machine sending it a job judge its room by the same
+rule, so a job sent is one the place takes. The place counts each job at
+what it may come to use (its usual cores, or what it uses now when that is
+more), and says what that comes to in its snapshot (<code>cores_load</code>,
+<code>mem_load</code>, and <code>unjudged</code> while a job there is too new to judge); the
+sender adds its unseen jobs and the head to those numbers, not to the cores
+<code>docker stats</code> shows. Until 0.13.1 the sender counted what the jobs used
+that moment: a farm that usually fills 12 of hoarfrost's 14 cores was using
+1, so a 13-core check was sent, and hoarfrost, counting the farm at 12, kept
+it queued for over an hour. A place that answers without these numbers (an
+older Switchyard) is judged by what its jobs use now.</p>
+<p>Should they still disagree (the head's usual cores come from each machine's
+own History), a place keeps a job queued at most two minutes when the job
+has another lane: the sender takes it back (<code>unqueue</code>, which removes it only
+if it has not started), counts that place full for three minutes, and puts
+the job at the head of the queue for its next lane. Its log says
+&quot;switchyard: hoarfrost kept it queued for 2 min, full by its own count,
+taken back for the next lane&quot;, and <code>yard exec</code> says <code>yard: hoarfrost full, running here</code>. A place before 0.13.1 has no <code>unqueue</code>; it is asked to
+stop the run instead, which takes a queued run off its queue the same way.
+A job whose only lane is that place waits there as before. A place whose peer is
 connecting waits; one whose peer is down, or whose own Docker is down, or
 that lacks a volume or gpu the job needs, is skipped with the reason. A
 place with no jobs still turns down one whose busiest recent run used more
@@ -1914,6 +1967,7 @@ mem = &quot;16G&quot;           # default MemoryMax for heavy builds, and for an
 idle_cpu = true       # CPUWeight=idle for heavy builds
 nice = 19
 share_cores = 4       # builds share the line while together under this many cores; 0: one at a time
+quick = 300           # seconds: a job usually done this fast, with known memory, passes jobs that wait; 0: strict order
 max_jobs = 3          # most builds on the line at once
 show_idle_places = false  # true: every place keeps its card and track while idle
 
@@ -2484,7 +2538,7 @@ process of yours can send the confirmation.</li>
 and without hooks, so a cloned repo's config cannot make a scan run code.
 Custom checks (v2) come only from the global config, never from a repo.</li>
 </ul>
-</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#goals">Goals</a></li><li class="l2"><a href="#non-goals">Non-goals</a></li><li class="l2"><a href="#vocabulary">Vocabulary</a></li><li class="l2"><a href="#architecture">Architecture</a></li><li class="l3"><a href="#the-daemon">The daemon</a></li><li class="l3"><a href="#the-runner">The runner</a></li><li class="l3"><a href="#state-machine">State machine</a></li><li class="l3"><a href="#the-main-line">The main line</a></li><li class="l3"><a href="#schedules">Schedules</a></li><li class="l3"><a href="#watched-timers">Watched timers</a></li><li class="l3"><a href="#hooks">Hooks</a></li><li class="l3"><a href="#probes">Probes</a></li><li class="l3"><a href="#anchoring">Anchoring</a></li><li class="l3"><a href="#board">Board</a></li><li class="l2"><a href="#history">History</a></li><li class="l2"><a href="#exec">Exec</a></li><li class="l3"><a href="#what-an-exec-asks-for">What an exec asks for</a></li><li class="l2"><a href="#places">Places</a></li><li class="l3"><a href="#what-a-place-is">What a place is</a></li><li class="l3"><a href="#what-a-repo-opts-in-with">What a repo opts in with</a></li><li class="l3"><a href="#a-run-on-a-place">A run on a place</a></li><li class="l3"><a href="#the-line-with-places">The line with places</a></li><li class="l3"><a href="#seeing-it">Seeing it</a></li><li class="l3"><a href="#guarding-a-place">Guarding a place</a></li><li class="l2"><a href="#targets">Targets</a></li><li class="l2"><a href="#links">Links</a></li><li class="l3"><a href="#peers">Peers</a></li><li class="l2"><a href="#summary">Summary</a></li><li class="l2"><a href="#inspection">Inspection</a></li><li class="l3"><a href="#repos-and-tags">Repos and tags</a></li><li class="l3"><a href="#findings-and-severity">Findings and severity</a></li><li class="l3"><a href="#details">Details</a></li><li class="l3"><a href="#actions">Actions</a></li><li class="l3"><a href="#cost-and-caching">Cost and caching</a></li><li class="l3"><a href="#families-to-come">Families to come</a></li><li class="l3"><a href="#non-goals-1">Non-goals</a></li><li class="l2"><a href="#files-and-paths">Files and paths</a></li><li class="l2"><a href="#config-reference">Config reference</a></li><li class="l2"><a href="#manifest-reference">Manifest reference</a></li><li class="l3"><a href="#a-file-that-does-not-parse">A file that does not parse</a></li><li class="l3"><a href="#guarded-tasks">Guarded tasks</a></li><li class="l3"><a href="#overlays">Overlays</a></li><li class="l3"><a href="#script-headers">Script headers</a></li><li class="l2"><a href="#error-matchers">Error matchers</a></li><li class="l2"><a href="#ordering">Ordering</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#keyboard">Keyboard</a></li><li class="l2"><a href="#security-notes">Security notes</a></li></ol></aside></main></div>
+</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#goals">Goals</a></li><li class="l2"><a href="#non-goals">Non-goals</a></li><li class="l2"><a href="#vocabulary">Vocabulary</a></li><li class="l2"><a href="#architecture">Architecture</a></li><li class="l3"><a href="#the-daemon">The daemon</a></li><li class="l3"><a href="#the-runner">The runner</a></li><li class="l3"><a href="#state-machine">State machine</a></li><li class="l3"><a href="#the-main-line">The main line</a></li><li class="l3"><a href="#schedules">Schedules</a></li><li class="l3"><a href="#watched-timers">Watched timers</a></li><li class="l3"><a href="#hooks">Hooks</a></li><li class="l3"><a href="#probes">Probes</a></li><li class="l3"><a href="#anchoring">Anchoring</a></li><li class="l3"><a href="#board">Board</a></li><li class="l2"><a href="#history">History</a></li><li class="l2"><a href="#exec">Exec</a></li><li class="l3"><a href="#once">Once</a></li><li class="l3"><a href="#what-an-exec-asks-for">What an exec asks for</a></li><li class="l2"><a href="#places">Places</a></li><li class="l3"><a href="#what-a-place-is">What a place is</a></li><li class="l3"><a href="#what-a-repo-opts-in-with">What a repo opts in with</a></li><li class="l3"><a href="#a-run-on-a-place">A run on a place</a></li><li class="l3"><a href="#the-line-with-places">The line with places</a></li><li class="l3"><a href="#seeing-it">Seeing it</a></li><li class="l3"><a href="#guarding-a-place">Guarding a place</a></li><li class="l2"><a href="#targets">Targets</a></li><li class="l2"><a href="#links">Links</a></li><li class="l3"><a href="#peers">Peers</a></li><li class="l2"><a href="#summary">Summary</a></li><li class="l2"><a href="#inspection">Inspection</a></li><li class="l3"><a href="#repos-and-tags">Repos and tags</a></li><li class="l3"><a href="#findings-and-severity">Findings and severity</a></li><li class="l3"><a href="#details">Details</a></li><li class="l3"><a href="#actions">Actions</a></li><li class="l3"><a href="#cost-and-caching">Cost and caching</a></li><li class="l3"><a href="#families-to-come">Families to come</a></li><li class="l3"><a href="#non-goals-1">Non-goals</a></li><li class="l2"><a href="#files-and-paths">Files and paths</a></li><li class="l2"><a href="#config-reference">Config reference</a></li><li class="l2"><a href="#manifest-reference">Manifest reference</a></li><li class="l3"><a href="#a-file-that-does-not-parse">A file that does not parse</a></li><li class="l3"><a href="#guarded-tasks">Guarded tasks</a></li><li class="l3"><a href="#overlays">Overlays</a></li><li class="l3"><a href="#script-headers">Script headers</a></li><li class="l2"><a href="#error-matchers">Error matchers</a></li><li class="l2"><a href="#ordering">Ordering</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#keyboard">Keyboard</a></li><li class="l2"><a href="#security-notes">Security notes</a></li></ol></aside></main></div>
 <footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
 </body>
 </html>

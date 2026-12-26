@@ -174,13 +174,15 @@ back with whatever is still open, so a screenshot taken in between has
 none. The daemon answers once it has told the board; notifications keep
 their clocks meanwhile.</p>
 <p>A <code>bar</code> subscriber gets waybar lines. A <code>board</code> subscriber gets events:
-<code>{&quot;event&quot;:&quot;snapshot&quot;,&quot;snapshot&quot;:{...}}</code> on every change, <code>show</code>, <code>toggle</code>,
-<code>hide</code>, <code>hide_for_capture {ms}</code> and <code>quit</code>. A snapshot has <code>dnd</code>, <code>level</code>, <code>unread</code>, <code>needs_you</code>
-(critical count), <code>waiting</code> (critical and waiting count), <code>popups</code> (top
-first) and the newest 200 open notifications sorted with waiting and
-critical ones first (<code>red</code> before <code>amber</code>, then newest). The drawer reads
-anything older and the History tab from the database itself, read-only, off
-the main thread.</p>
+<code>{&quot;event&quot;:&quot;snapshot&quot;,&quot;snapshot&quot;:{...}}</code> when unread notifications,
+counters or do not disturb change, <code>{&quot;event&quot;:&quot;popups&quot;,&quot;popups&quot;:[...]}</code>
+for popup-only updates (timeouts, transient OSDs, resident actions),
+<code>show</code>, <code>toggle</code>, <code>hide</code>, <code>hide_for_capture {ms}</code> and <code>quit</code>. A snapshot
+has <code>dnd</code>, <code>level</code>, <code>unread</code>, <code>needs_you</code> (critical count), <code>waiting</code>
+(critical and waiting count), <code>popups</code> (top first) and the newest 200
+open notifications sorted with waiting and critical ones first (<code>red</code>
+before <code>amber</code>, then newest). The drawer reads anything older and the
+History tab from the database itself, read-only, off the main thread.</p>
 <p>A <code>ping</code> reply carries <code>stale: true</code> when the daemon's binary was replaced
 by an upgrade; the CLI then restarts it.</p>
 <h2 id="store">Store</h2>

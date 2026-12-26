@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/" class="on" aria-current="page"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/credential-broker.svg" alt="" width="56" height="56">
   <div><h1 id="credential-broker">Signal Box</h1><p>Agents run commands with your secrets and never see them.</p></div>
-  <p class="meta"><span>Version 2.13.2</span><span><code>paru -S lamproom-credential-broker-bin</code></span><span><a href="https://github.com/Lamproom/credential-broker">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 2.13.4</span><span><code>paru -S lamproom-credential-broker-bin</code></span><span><a href="https://github.com/Lamproom/credential-broker">Source on GitHub</a></span></p>
 </header><article><p align="center">
   <img src="../credential-broker/assets/artwork/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, whose Signal Box draining ring is frost with a 6 beside it. In a terminal Claude runs broker exec --request for CLOUDFLARE_API_TOKEN to deploy storefront. The ring pulses amber inside and broker's request window springs up: the secret, the hour asked for, the chain that asked, the directory, the command, the agent's reason, and Touch your YubiKey to approve, with its countdown running. A touch grants it for 1h and the window closes; the deploy runs with the token shown as [REDACTED:CLOUDFLARE_API_TOKEN], and the lamp reads 7. A click on the lamp opens the Signal Box panel on Live: 7 secrets in 3 grants, each with a ring of the time left, who asked from where and why, and Revoke and +1h buttons. A click on Register shows the last 24 hours, the deploy's grant and run on top; back on Live, Revoke on the deploy's grant drops it, a toast says Revoked CLOUDFLARE_API_TOKEN, and the lamp reads 6 again. A click outside closes the panel.">
 </p>
@@ -349,7 +349,8 @@ cp ~/.zshenv ~/.zshenv.bak &amp;&amp; sed -i '3,4d' ~/.zshenv
 <pre><code class="language-sh">broker backup -o ~/broker.backup --generate-passphrase
 </code></pre>
 <p><code>--generate-passphrase</code> prints 7 diceware words (about 90 bits) on stderr; write them down somewhere offline. Without it you type your own. The file is safe to keep anywhere (git, a NAS, R2), but its only protection is that passphrase and offline guessing has no rate limit.</p>
-<p><code>restore</code> rebuilds the vault and wraps it to your YubiKey again, either the identities stored in the backup (same YubiKey, new machine) or new ones with <code>--identity</code>. It refuses to replace an existing vault without <code>--force</code>, and it never leaves you with half a vault.</p>
+<p><code>backup</code> decrypts every secret first and refuses if any won't, naming them, so a damaged file can't hide in a backup until the day you need it.</p>
+<p><code>restore</code> rebuilds the vault and wraps it to your YubiKey again, either the identities stored in the backup (same YubiKey, new machine) or new ones with <code>--identity</code>. It refuses to replace an existing vault without <code>--force</code>, and it never leaves you with half a vault. A backup holding a secret that won't decrypt is refused, with every such secret named; <code>--skip-damaged</code> restores the rest without them.</p>
 <pre><code class="language-sh">broker restore ~/broker.backup
 broker restore ~/broker.backup --identity ~/.config/broker/new-yubikey.txt --force
 </code></pre>
@@ -536,6 +537,7 @@ alarm = true                 # the lamp goes red while it's live
 <li><strong>A leaked passphrase.</strong> In the passphrase zone it's all it takes, from any machine that has the identity file.</li>
 <li><strong>A fake request window.</strong> A hostile agent can draw its own look-alike window. On a passphrase vault that phishes the passphrase. On a hardware vault there's nothing to type, but if the agent starts its own unlock at the same moment, your touch completes that unlock instead of the one you think you're approving. Whoever gets that touch gets the private tier key, which opens every private secret from then on, not just the ones asked for.</li>
 <li><strong>Someone holding the phone page's TLS key.</strong> The page's certificate key is a file your user can read. Something running as you that grabs it, and the page's port while broker isn't listening, can serve its own page, and the touch you give it hands over the phone's unlock key. That's the fake window again, on another screen. Other devices on your network can't do this: they don't have the key, and every API call needs the token only your phone holds.</li>
+<li><strong>Swapped secret files.</strong> A value isn't bound to its name: something that can write your vault can copy <code>PROD.age</code> over <code>TEST.age</code>, and approving <code>TEST</code> then hands out PROD's value.</li>
 <li><strong>A forged requester.</strong> Something running as you can give its processes any name, run another agent's command line, or point broker at a log directory of its own. The window and the log tell you what cooperating agents did. They aren't proof against a hostile one.</li>
 <li><strong>Agents with a terminal.</strong> Output to a terminal isn't redacted, so an agent harness that gives its commands a pseudo-terminal sees raw values.</li>
 <li><strong>Public secrets.</strong> They're not redacted, by design. Don't put anything in <code>public</code> you'd mind seeing in a transcript.</li>
@@ -579,7 +581,7 @@ broker phone fcm KEY GOOGLE_SERVICES     # Set up the Android app's notification
 broker phone ls                           # List enrolled phones
 broker phone rm NAME                      # Remove a phone's unlock (one touch)
 broker restore FILE [--identity FILE...]  # Rebuild the vault from a backup
-               [--insecure-plain-identity] [--force]
+               [--insecure-plain-identity] [--force] [--skip-damaged]
 broker revoke NAME... | --all             # Drop grants before they expire
 broker rm NAME                            # Delete a secret
 broker set NAME [--public|--private]      # Store a secret from a hidden prompt or stdin
@@ -598,7 +600,7 @@ broker request NAME... [--for DUR]        # Ask for grants in the request window
 <h2 id="license">License</h2>
 <p><a href="https://github.com/Lamproom/credential-broker/blob/main/LICENSE">MIT</a></p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>broker --help</code> prints it in 2.13.2.</p>
+<p class="note">Every command, as <code>broker --help</code> prints it in 2.13.4.</p>
 <h3 id="help-broker---help"><code>broker --help</code></h3>
 <pre class="help"><span class="e">broker keeps secrets in age-encrypted files. Humans authorize with a
 </span><span class="e">hardware touch; agents run commands with secrets without seeing them.
@@ -852,6 +854,7 @@ broker request NAME... [--for DUR]        # Ask for grants in the request window
 </span><span class="e">  -h, --help                      help for restore
       --identity stringArray      wrap the private tier to this identity instead of the backup&#x27;s (repeatable)
       --insecure-plain-identity   allow plain AGE-SECRET-KEY identities (tests only: they protect nothing)
+      --skip-damaged              restore the secrets that decrypt and leave out the ones that do not
 </span></pre>
 <h3 id="help-broker-revoke---help"><code>broker revoke --help</code></h3>
 <pre class="help"><span class="e">Drop grants before they expire

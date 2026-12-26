@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../../">Overview</a><a class="home" href="../../commands/">Every command</a><a class="home" href="../../config/">Every config file</a><p>The bar</p><a href="../../gantry/"><img src="../../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../../depot/"><img src="../../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../../roundhouse/"><img src="../../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../../switchyard/"><img src="../../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../../waybill/" class="on" aria-current="page"><img src="../../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../../credential-broker/"><img src="../../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../../tablet/"><img src="../../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../../logbook/"><img src="../../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../../layover/"><img src="../../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../../daypress/"><img src="../../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../../tender/"><img src="../../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../../timetable/"><img src="../../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../../tannoy/"><img src="../../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../../telegraph/"><img src="../../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../../coupler/"><img src="../../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../../points/"><img src="../../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../../lineside/"><img src="../../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../../concourse/"><img src="../../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><p class="crumb"><a href="../"><img src="../../marks/waybill.svg" alt="" width="22" height="22">Waybill</a> <span aria-hidden="true">/</span> <a href="https://github.com/Lamproom/waybill/blob/main/docs/design.md">docs/design.md</a></p><article><h1 id="waybill-design">Waybill design</h1>
 <p>Waybill is a board for a Taskwarrior list that agents write and a person
 steers. It reads the list through <code>task export</code>, sorts it by who each task is
-waiting on, and draws it five ways in a GTK4 window that rereads the list
+waiting on, and draws it six ways in a GTK4 window that rereads the list
 whenever the database changes.</p>
 <p>This document is the reference for how it works and why. The README is the
 tour; this is the spec.</p>
@@ -389,7 +389,7 @@ bars; each project row shows its share dropped.</p>
 finished at 03:00 UTC belongs to the evening before in Chicago.</p>
 <h2 id="the-board">The board</h2>
 <p>A normal GTK4 application window (<code>io.github.nathanielinman.Waybill</code>), not a
-layer-shell drawer: five views need room. The header has the lamp, the lane
+layer-shell drawer: six views need room. The header has the lamp, the lane
 counts, the tabs and a two-week sparkline of finished tasks. The footer says
 what the current view is for and prints the keys.</p>
 <div class="scroll"><table>
@@ -401,6 +401,11 @@ what the current view is for and prints the keys.</p>
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>Now</td>
+<td>0</td>
+<td>What should I do right now?</td>
+</tr>
 <tr>
 <td>Board</td>
 <td>1</td>
@@ -433,10 +438,35 @@ which slides over the right edge of the view so the view under it never
 reflows, and marks the open card <code>.selected</code> in the view behind it. <code>Esc</code> closes it, after leaving any field in it (a note being
 edited, the new-task form), and with no card open closes the board. The
 keys follow the convention every drawer shares (bar-anchor's <code>keys</code>):
-<code>Tab</code>/<code>Shift+Tab</code> and <code>1</code> to <code>5</code> switch views, from a field too, <code>/</code> goes to
+<code>Tab</code>/<code>Shift+Tab</code>, <code>0</code> (for Now) and <code>1</code> to <code>5</code> switch views, from a field too, <code>/</code> goes to
 the line, and a card's letters never act with Ctrl, Alt or Super held or
 again on a key's repeat. It shows the card's state, what it frees and
 waits on (each a button to that card), the note and the visits.</p>
+<p>The window opens on <strong>Now</strong> (tab 0), built by <code>plan::now</code> from the snapshot
+with no extra database or metadata. A room strip counts running sessions, idle
+projects ready to send, 1-click picks and heads-ups, and unblocked bottlenecks
+beside a lane-mix bar. Below it sits one Hero move with <code>Enter</code> to run it and
+<code>Next →</code> to skip transiently, chosen by the first matching tier:</p>
+<ol>
+<li><strong>Alarm</strong>: open task carrying the alarm tag (highest urgency).</li>
+<li><strong>Stale session</strong>: started non-person task whose claim is stale.</li>
+<li><strong>Resume</strong>: started task marked as started by the user.</li>
+<li><strong>Quick click</strong>: first open decision with an agent pick, else first heads-up.</li>
+<li><strong>Send</strong>: top idle <code>Send</code> project from the roster.</li>
+<li><strong>Hands bottleneck</strong>: top unblocked <code>Yours</code> card that frees other work.</li>
+<li><strong>Open call</strong>: first open decision with no pick.</li>
+<li><strong>Standalone hands</strong>: remaining unblocked <code>Yours</code> cards.</li>
+</ol>
+<p>Hands suggestions always filter out blocked cards (<code>!c.blocked</code>), so Tab 0 never
+suggests work that still waits on another task. When nothing matches, Now shows
+an all-clear state with the live running sessions and a two-week sparkline.
+Under the Hero sit three effort cards: <strong>Quick Clicks</strong> (<code>a</code> approves all picks
+and heads-ups, with a pick-match gauge), <strong>Send an Agent</strong> (<code>g</code> copies the top
+go line, with ready tasks drawn as freight cars and runner-up project pills),
+and <strong>Your Hands</strong> (<code>s</code> starts the top unblocked hands task, with a mini fan-out
+rail and note checkbox progress), followed by a clickable strip of running
+sessions. When an alarm holds the Hero slot, crashed sessions stay visible in a
+dashed stop bar directly below it and the effort cards dim.</p>
 <p>The Board view has two faces, swapped with <code>p</code> or the switch at its top
 right. It opens on <strong>Projects</strong>: the roster in one centered column, headed
 by a color legend (<code>doing</code>, <code>ready</code>, <code>decision</code>, <code>hands</code>, <code>held</code>) and
@@ -1048,7 +1078,7 @@ project's color and each outcome's.</li>
 <tbody>
 <tr>
 <td><code>Screen</code></td>
-<td>The snapshot, the lamp, the headline, the columns, the Desk, the drawer, the views, every open decision's options, the palette, each project's color, each outcome's name, mark and color, and the roster: each project's verdict, counts, chip name, line and, for Send, its go line. The phone shows the roster at the top of the Desk.</td>
+<td>The snapshot, the lamp, the headline, the columns, the Desk, the drawer, the views, every open decision's options, the palette, each project's color, each outcome's name, mark and color, the roster (each project's verdict, counts, chip name, line and, for Send, its go line), and <code>now</code>: Tab 0's room counts, Hero queue, quick clicks, open calls, idle send moves with ready-car summaries, unblocked hands queue and running sessions. The phone opens on <code>Now</code>.</td>
 </tr>
 <tr>
 <td><code>Glance</code></td>

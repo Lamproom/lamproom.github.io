@@ -21,17 +21,17 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/" class="on" aria-current="page"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/waybill.svg" alt="" width="56" height="56">
   <div><h1 id="waybill">Waybill</h1><p>A Taskwarrior board for a desk where agents do the building.</p></div>
-  <p class="meta"><span>Version 0.5.0</span><span><code>paru -S lamproom-waybill-bin</code></span><span><a href="https://github.com/Lamproom/waybill">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 0.6.1</span><span><code>paru -S lamproom-waybill-bin</code></span><span><a href="https://github.com/Lamproom/waybill">Source on GitHub</a></span></p>
 </header><article><p align="center">
   <b>A board for Taskwarrior on a desk where agents do the building.</b><br>
-  Five views of one task list, redrawn as your sessions write to it,<br>
+  Six views of one task list, redrawn as your sessions write to it,<br>
   a lamp in your bar that turns amber only when the work is waiting on you,<br>
   one command that holds the whole pick-up protocol for your agents,<br>
   and an Android app that carries the same board in your pocket.
 </p>
 <p align="center">
+  <img src="../waybill/assets/docs/assets/screens/android/now.png" width="24%" alt="Waybill on Android, Now: a room strip, one Hero next move to take the launch discount, Quick Clicks with Approve all, Send atlas, Playtest the lantern level with a fan-out rail and 2/5 checks, and running sessions.">
   <img src="../waybill/assets/docs/assets/screens/android/desk.png" width="24%" alt="Waybill on Android, the Desk: 12 tasks wait on you, 4 of them hold up 8 others, then the tasks that free the most and two decisions with their options as buttons.">
-  <img src="../waybill/assets/docs/assets/screens/android/decision.png" width="24%" alt="A decision open on the phone: Pick the launch discount, with its three options as buttons over its note.">
   <img src="../waybill/assets/docs/assets/screens/android/lines.png" width="24%" alt="Lines on the phone: each dependency chain drawn as a rail line running down the screen, square stops for you and round ones for agents.">
   <img src="../waybill/assets/docs/assets/screens/android/pulse.png" width="24%" alt="Pulse on the phone: tiles for finished today and this week, six weeks of finished and added tasks, and who the open work waits on.">
 </p>
@@ -79,7 +79,7 @@ is the open work waiting on? When does the work happen?</li>
 <li><strong>Nothing to memorize.</strong> Every button prints its key, a card drags to the
 lane you mean, and <code>/</code> takes plain words: &quot;high&quot;, &quot;wait until friday&quot;,
 &quot;done shipped it&quot;.</li>
-<li><strong>It goes where you go.</strong> The Android app shows the same five views and
+<li><strong>It goes where you go.</strong> The Android app shows the same six views and
 the drawer, and a decision an agent files reaches your phone as a
 notification whose buttons are its options. See
 <a href="#on-your-phone">On your phone</a>.</li>
@@ -88,6 +88,10 @@ a <code>task</code> command. Waybill keeps no database, so <code>task</code> and
 it.</li>
 </ul>
 <h2 id="the-views">The views</h2>
+<p align="center">
+  <img src="../waybill/assets/docs/assets/screens/now.png" width="100%" alt="The Now view on a made-up list: a room status strip, a Hero card spotlighting the top 5-second pick, three effort cards (Quick Clicks with a 100% pick gauge, Send an Agent with freight cars for atlas, and Your Hands with a fan-out rail and 2/5 checklist bar for Playtest the lantern level), and a running sessions strip.">
+</p>
+<p align="center"><sub><b>Now (tab 0).</b> What should I do right now? One zero-thought Hero move on Enter, flanked by Quick Clicks, Send an Agent, and Your Hands cards so you can act by energy level without reading the whole list.</sub></p>
 <p align="center">
   <img src="../waybill/assets/docs/assets/screens/pulse.png" width="100%" alt="The Pulse view on a made-up list: four tiles with sparklines for finished today, finished this week, visits and open tasks, a six-week chart of tasks finished and added per day, a ring comparing the two this week, open work split by who it waits on, a heat map of visits by weekday and hour, projects with their sparklines, and how long tasks live.">
 </p>
@@ -110,7 +114,7 @@ it.</li>
 can open without touching your own.</p>
 <h2 id="on-your-phone">On your phone</h2>
 <p>Waybill for Android is the board for when you are away from the desk. It
-shows the same five views with the same cards in the same order and the
+shows the same six views with the same cards in the same order and the
 same colors, because it decides nothing itself: <code>waybill serve</code> on the desk
 sends it what the board would draw, and it sends back the words the board's
 <code>/</code> line reads. A lane rule, a button or a <code>/</code> word added to the desk works
@@ -118,9 +122,9 @@ on the phone as soon as the desk runs the new build, with no change to the
 app.</p>
 <div class="scroll"><table>
   <tr>
-    <td width="33%" valign="top"><img src="../waybill/assets/docs/assets/screens/android/desk.png" alt="The Desk on a phone: the headline, the projects with their verdicts and Send buttons, then the tasks that free the most with bars."><br><b>Desk</b> is home: which project an agent can take (Send copies the go line), what waits on you, and what each of those frees. A decision's options are one tap each.</td>
+    <td width="33%" valign="top"><img src="../waybill/assets/docs/assets/screens/android/now.png" alt="Now on a phone: a room strip, the top Hero pick with Take and Skip, Quick Clicks, Send atlas, Playtest the lantern level with a fan-out rail and checklist bar, and running sessions."><br><b>Now</b> is home: one Hero move, Quick Clicks with Approve all, Send an idle project, and your top unblocked hands task.</td>
+    <td width="33%" valign="top"><img src="../waybill/assets/docs/assets/screens/android/desk.png" alt="The Desk on a phone: the headline, the projects with their verdicts and Send buttons, then the tasks that free the most with bars."><br><b>Desk</b>: which project an agent can take (Send copies the go line), what waits on you, and what each of those frees. A decision's options are one tap each.</td>
     <td width="33%" valign="top"><img src="../waybill/assets/docs/assets/screens/android/board.png" alt="The Board on a phone: a strip of lanes with their counts and the Doing lane's cards, each naming who holds it."><br><b>Board</b>, one lane at a time. Swipe a card right to finish it, left to start or stop it.</td>
-    <td width="33%" valign="top"><img src="../waybill/assets/docs/assets/screens/android/card.png" alt="A card open as a sheet: Start, Done, Visit and Park, the priorities, what it frees, its note with a checklist and its visits."><br><b>A card</b> slides up with the buttons the board shows, from the same list in the core.</td>
   </tr>
   <tr>
     <td valign="top"><img src="../waybill/assets/docs/assets/screens/android/lines.png" alt="Lines on a phone, running top to bottom."><br><b>Lines</b> run down the screen, so a long line scrolls instead of shrinking.</td>
@@ -309,10 +313,13 @@ platform. The config lives in <code>%APPDATA%\waybill</code> on Windows and
 </tr>
 </tbody>
 </table></div>
-<p>On the Board with no card open, <code>p</code> swaps between the projects and the
-lanes, and <code>g</code> copies the go line of the first project to send. <code>1</code> to <code>5</code>
-change the view, and <code>Tab</code> and <code>Shift+Tab</code> step through the views (from a
-field too, as in every drawer of the suite); <code>n</code>
+<p>On <strong>Now</strong> (tab <code>0</code>) with no card open, <code>Enter</code> runs the spotlighted Hero move,
+<code>a</code> approves waiting picks and heads-ups, <code>g</code> copies the go line of the top
+idle project, and <code>s</code> starts the top unblocked hands task. On the Board with no
+card open, <code>p</code> swaps between the projects and the lanes, and <code>g</code> copies the go
+line of the first project to send. <code>0</code> opens Now, <code>1</code> to <code>5</code> change the other
+views, and <code>Tab</code> and <code>Shift+Tab</code> step through all six (from a field too, as in
+every drawer of the suite); <code>n</code>
 starts a new task and <code>/</code> goes to the line
 at the bottom. Type there to find a card, or with a card open say what to do:
 <code>high</code>, <code>mine</code>, <code>hand to agent</code>, <code>wait until friday</code>,
@@ -445,7 +452,7 @@ Waybill alone. An edit to either shows at once, without a restart.
 <code>theme.font</code> sets the font.</p>
 <p><a href="../waybill/design/"><code>docs/design.md</code></a> is the spec.</p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>waybill --help</code> prints it in 0.5.0.</p>
+<p class="note">Every command, as <code>waybill --help</code> prints it in 0.6.1.</p>
 
 <pre class="help"><span class="e">waybill: a board for Taskwarrior
 </span><span class="e">
