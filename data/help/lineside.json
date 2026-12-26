@@ -1,6 +1,6 @@
 {
  "bin": "lineside",
- "version": "0.5.1",
+ "version": "0.5.2",
  "screens": [
   {
    "cmd": "lineside --help",

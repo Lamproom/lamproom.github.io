@@ -1,10 +1,10 @@
 {
  "bin": "lamproom",
- "version": "0.3.0",
+ "version": "0.3.1",
  "screens": [
   {
    "cmd": "lamproom --help",
-   "text": "lamproom 0.3.0 - meta-CLI and theme lamp for the Lamproom suite\n\nUsage:\n  lamproom bar        Waybar/Gantry JSON stream for the theme lamp\n  lamproom toggle [--center]\n                      Open or close the lamproom-board theme drawer\n  lamproom doctor [--json] [--fast] [--app <id>]\n                      Run shared suite checks and parallel per-app doctors\n  lamproom status [--json]\n                      Show active theme, bar host, drawers, daemons, and RSS\n  lamproom theme [<name|next|flip|daypress>] [--no-wallpaper] [--json]\n                      Print or sync suite palette (nord, gruvbox, catppuccin,\n                      tokyo-night, rose-pine, kanagawa, paper, latte)\n  lamproom scale [<default|comfort|large|next|0.8..1.6>] [--auto-width|--no-auto-width] [--json]\n                      Print or set suite drawer font/layout scale and auto-width\n  lamproom scrim [<off|subtle|strong|next>] [--json]\n                      Print or set suite drawer backdrop scrim intensity\n  lamproom setup [--apply] [--app <id>]\n                      Inspect or enable suite user services and print manual steps\n  lamproom --version  Print version\n"
+   "text": "lamproom 0.3.1 - meta-CLI and theme lamp for the Lamproom suite\n\nUsage:\n  lamproom bar        Waybar/Gantry JSON stream for the theme lamp\n  lamproom toggle [--center]\n                      Open or close the lamproom-board theme drawer\n  lamproom doctor [--json] [--fast] [--app <id>]\n                      Run shared suite checks and parallel per-app doctors\n  lamproom status [--json]\n                      Show active theme, bar host, drawers, daemons, and RSS\n  lamproom theme [<name|next|flip|daypress>] [--no-wallpaper] [--json]\n                      Print or sync suite palette (nord, gruvbox, catppuccin,\n                      tokyo-night, rose-pine, kanagawa, paper, latte)\n  lamproom scale [<default|comfort|large|next|0.8..1.6>] [--auto-width|--no-auto-width] [--json]\n                      Print or set suite drawer font/layout scale and auto-width\n  lamproom scrim [<off|subtle|strong|next>] [--json]\n                      Print or set suite drawer backdrop scrim intensity\n  lamproom setup [--apply] [--app <id>]\n                      Inspect or enable suite user services and print manual steps\n  lamproom --version  Print version\n"
   }
  ]
 }
