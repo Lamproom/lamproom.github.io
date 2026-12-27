@@ -1,10 +1,10 @@
 {
  "bin": "telegraph",
- "version": "0.6.1",
+ "version": "0.7.0",
  "screens": [
   {
    "cmd": "telegraph --help",
-   "text": "telegraph: notifications for waybar, with a lamp, popups and a drawer\n\nUsage:\n  telegraph toggle [--center]       open or close the drawer from the clicked lamp\n  telegraph show [--center] | hide  open or close the drawer\n  telegraph dnd [on|off|toggle]     do not disturb (no argument: whether it is on)\n  telegraph ls [--app NAME] [--since SPAN] [--unread] [--limit N] [--json]\n                                    the history, newest first; SPAN is 45s, 30m,\n                                    2h, 1d or 2w\n  telegraph clear [--all]           dismiss routine unread notifications (--all includes waiting/critical)\n  telegraph status [--json]         unread counts and do not disturb\n  telegraph doctor [--json]         check config, daemon, unread count and DND\n  telegraph bar                     the waybar module (prints JSON lines)\n  telegraph daemon [--replace]      run the daemon in the foreground\n  telegraph restart                 restart the daemon and the drawer\n  telegraph --version\n\nConfig: ~/.config/telegraph/config.toml\nHistory: ~/.local/state/telegraph/history.db\n"
+   "text": "telegraph: notifications for waybar, with a lamp, popups and a drawer\n\nUsage:\n  telegraph toggle [--center]       open or close the drawer from the clicked lamp\n  telegraph show [--center] | hide  open or close the drawer\n  telegraph dnd [on|off|toggle]     do not disturb (no argument: whether it is on)\n  telegraph ls [--app NAME] [--since SPAN] [--unread] [--limit N] [--json]\n                                    the history, newest first; SPAN is 45s, 30m,\n                                    2h, 1d or 2w\n  telegraph clear [--all]           dismiss routine unread notifications (--all includes waiting/critical)\n  telegraph status [--json]         unread counts and do not disturb\n  telegraph doctor [--json]         check config, daemon and screen-share watch\n  telegraph bar                     the waybar module (prints JSON lines)\n  telegraph daemon [--replace]      run the daemon in the foreground\n  telegraph restart                 restart the daemon and the drawer\n  telegraph --version\n\nConfig: ~/.config/telegraph/config.toml\nHistory: ~/.local/state/telegraph/history.db\n"
   }
  ]
 }
