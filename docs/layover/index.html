@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/" class="on" aria-current="page"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/layover.svg" alt="" width="56" height="56">
   <div><h1 id="layover">Layover</h1><p>A screensaver for Wayland that looks after your monitor.</p></div>
-  <p class="meta"><span>Version 0.4.1</span><span><code>paru -S lamproom-layover-bin</code></span><span><a href="https://github.com/Lamproom/layover">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 0.7.0</span><span><code>paru -S lamproom-layover-bin</code></span><span><a href="https://github.com/Lamproom/layover">Source on GitHub</a></span></p>
 </header><article><p align="center">
   <img src="../layover/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills. In a terminal, layover wear has measured Night Mail and Signal Lamps: each run&#x27;s average level, brightest frame, longest lit dwell, hottest area and flashes, and both pass. The arrow in the bar slides out the quiet lamps, and a click on the dim moon among them springs the Layover drawer out of it. Now says Armed, saver after 15m, lock with the dark, screens off after 1h, with the idle line drawn to scale, nothing holding it, holds of 30m to 4h, and the hacks up next as pictures, Night Mail first, with Start saver now and Skip. Hacks is a gallery under a search box, filter chips (All 47, In rotation 46, Off 1, Starred 1 and the families), Measure and Audition: each card a picture of the hack with its family, passes, a star and a switch; Night Mail is up next, Frost Aurora is switched off and dimmed, Signal Lamps is starred. History shows today as a strip (dark overnight, the saver held while a microphone was recording, the saver at lunch, then the lock and the dark) and what the line did and why. Back on Now, Start saver now closes the drawer and the saver fades in over the whole screen, bar included: a dim mail train with lit windows crosses dark hills while the moon climbs over drifting stars and signal lamps. It hands off through black to Signal Lamps, soft red, green, amber and frost lamps drifting out of focus. The mouse moves and the saver is gone at once. In the terminal layover hold 1h says held by you for 1h more and brings the moon out into the bar, red with 1h beside it; layover release sends it back behind the arrow.">
 </p>
@@ -77,7 +77,7 @@ value you've loosened.</li>
 </tr>
 <tr>
 <td>1 hour idle</td>
-<td>The session locks (hyprlock) and the screens turn off.</td>
+<td>The session locks and the screens turn off.</td>
 </tr>
 </tbody>
 </table></div>
@@ -85,10 +85,19 @@ value you've loosened.</li>
 minute: a lock screen doesn't move. Both timings go down to 1 minute or off.
 The session also locks before the machine sleeps and when something runs
 <code>loginctl lock-session</code>.</p>
+<p><code>layover lock</code> locks now. <code>layover dark</code> turns the screens off now, until the
+next key or mouse move; on a shortcut, <code>layover dark --delay 600ms</code> gives you
+time to take your hand off the mouse.</p>
 <p>When something goes wrong, Layover tries again and says so. A saver that dies
 is started again, a lock that doesn't come up is run again and never counts
 as locked, and a monitor that wakes itself in the dark is turned off again.
 While one of them keeps failing the moon turns amber or red (see <a href="#the-lamp">the lamp</a>) and its tooltip says which.</p>
+<p>Some monitors drop their link in standby and come back as if replugged,
+which a compositor can take badly: on Hyprland 0.57 one such wake can close
+every open window. <code>dark_with = &quot;black&quot;</code> under <code>[line]</code> keeps those screens
+on and shows black instead, lock screen included, at the cost of the
+monitor never sleeping. Where it can't (no gamma control, or another
+program holds it) the screens turn off as usual.</p>
 <p>Some things hold the line: a window keeping the screen on (a video), an app
 recording from a microphone (a call), Logbook on air, a meeting about to
 start on Timetable (the saver only), and <code>layover hold</code>. Playing audio holds
@@ -150,19 +159,23 @@ curl -fLO https://github.com/Lamproom/layover/releases/latest/download/layover-x
 curl -fLO https://github.com/Lamproom/layover/releases/latest/download/SHA256SUMS
 sha256sum -c --ignore-missing SHA256SUMS
 tar -xzf layover-x86_64-unknown-linux-gnu.tar.gz
-install -Dm755 layover layover-board -t ~/.local/bin/
+install -Dm755 layover layover-board layover-lock -t ~/.local/bin/
+sudo install -Dm644 pam/layover /etc/pam.d/layover
 </code></pre>
 <p>Or build it, which needs Rust and git (for the commit <code>layover --version</code>
 shows):</p>
 <pre><code class="language-sh">cargo build --release --locked
-install -Dm755 target/release/layover target/release/layover-board -t ~/.local/bin/
+install -Dm755 target/release/{layover,layover-board,layover-lock} -t ~/.local/bin/
+sudo install -Dm644 packaging/pam/layover /etc/pam.d/layover
 </code></pre>
 <p>It needs a Vulkan driver, <code>pactl</code> (for the audio and microphone holds),
 GTK4 and <code>gtk4-layer-shell</code> (for the drawer) and a compositor with
-<code>ext-idle-notify-v1</code>, <code>wlr-layer-shell</code> and <code>wlr-output-power-management</code>.</p>
-<p>It locks with <code>hyprlock</code>, which needs its own config at
-<code>~/.config/hypr/hyprlock.conf</code>: without one it exits and nothing locks.
-Another locker goes in <code>lock_command</code>, for example <code>[&quot;swaylock&quot;]</code>.</p>
+<code>ext-idle-notify-v1</code>, <code>wlr-layer-shell</code>, <code>wlr-output-power-management</code> and
+<code>ext-session-lock-v1</code> (for the lock).</p>
+<p>It locks with its own <code>layover-lock</code>, which checks your password through PAM.
+Another locker goes in <code>lock_command</code>, for example <code>[&quot;swaylock&quot;]</code> or
+<code>[&quot;hyprlock&quot;]</code> (which needs its own <code>~/.config/hypr/hyprlock.conf</code>: without one
+it exits and nothing locks).</p>
 <p>Start the daemon with your session, in place of hypridle. It covers
 hypridle's idle timeouts, <code>lock-session</code> and locking before sleep. It doesn't
 read D-Bus idle inhibits (<code>org.freedesktop.ScreenSaver</code>) or <code>systemd-inhibit --what=idle</code>, so hold the line by hand for an app that uses only those. With
@@ -206,20 +219,24 @@ a saver you run by hand or from a hot corner script.</p>
 plain window on any of the three and writes a PNG every five seconds, which
 is how a port is checked without watching it.</p>
 <h2 id="locking-and-a-yubikey-on-the-lock-screen">Locking, and a YubiKey on the lock screen</h2>
-<p>Layover runs your lock command (<code>hyprlock</code> by default) as the screens go off,
-and never draws a password prompt itself. To unlock hyprlock with a touch of
-a YubiKey instead of (or as well as) your password, use <code>pam_u2f</code>. A
+<p><code>layover-lock</code> shows a dim clock and a password field on black, and moves them
+every minute so they wear the panel evenly. It draws without the GPU, and if it
+ever crashes the session stays locked. Type your password and press Enter; Escape
+clears the field.</p>
+<p>To unlock with a touch of a YubiKey instead of (or as well as) your password, use <code>pam_u2f</code>. A
 suggestion, not tested on every setup:</p>
 <pre><code class="language-sh">sudo pacman -S pam-u2f
 mkdir -p ~/.config/Yubico
 pamu2fcfg &gt; ~/.config/Yubico/u2f_keys      # touch the key when it blinks
 </code></pre>
-<p>Then add one line to <code>/etc/pam.d/hyprlock</code>, above <code>auth include login</code>:</p>
-<pre><code>auth sufficient pam_u2f.so cue
+<p>Then add one line to <code>/etc/pam.d/layover</code>, above <code>auth include login</code>:</p>
+<pre><code>auth sufficient pam_u2f.so
 </code></pre>
 <p><code>sufficient</code> lets the key alone unlock; <code>required</code> asks for the key and your
-password. Keep a root shell open while you try it, lock with your usual
-bind, press Enter on the empty field and touch the key when the cue shows.</p>
+password. Keep a root shell open while you try it. Enter on an empty field does
+nothing, so to use the key alone type any one character, press Enter and touch
+the key when it blinks. If you don't touch it, that character is tried as
+your password and counts as a wrong one.</p>
 <h2 id="the-lamp">The lamp</h2>
 <div class="scroll"><table>
 <thead>
@@ -483,6 +500,90 @@ layover thumbs [--force]       draw the drawer's thumbnails (the drawer runs it 
 <td>A six-color twisting cube scrambles itself one face turn at a time, then solves itself in reverse, tumbling as it drifts across the dark (after Rubik by Vadim Konovalov).</td>
 </tr>
 <tr>
+<td><code>cube-waves</code></td>
+<td>Nested rippling kinetic cube shells twisting in phase and gliding across the dark (after Cubenetic by Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>block-stack</code></td>
+<td>A conveyor of colorful cubes rising into a rotating staggered tower and tumbling away smoothly from the top (after CubeStack by Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>bounded-orbs</code></td>
+<td>A tumbling open 3D cage with colored spheres bouncing elastically inside its walls (after Boxed by Sander van Grieken).</td>
+</tr>
+<tr>
+<td><code>deep-pod</code></td>
+<td>A pod of whales, dolphins and sharks swimming along sinusoidal currents in dark water (after Atlantis by Mark J. Kilgard).</td>
+</tr>
+<tr>
+<td><code>piston-works</code></td>
+<td>A cutaway four-cylinder reciprocating engine with crank-slider rods, pistons and soft combustion pulses tumbling across the dark (after Engine by Ben Buxton, Ed Beroset and Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>clockwork-drift</code></td>
+<td>An endless scrolling watchmaker's ribbon of interlocking involute gears drifting across a tilted dark plane (after Pinion by Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>hinge-snake</code></td>
+<td>Twenty-four alternating colored triangular wedges folding smoothly between five classic 3D shapes across the dark (after GLSnake by Jamie Wilkinson, Andrew Bennetts and Peter Aylett).</td>
+</tr>
+<tr>
+<td><code>skyline-swell</code></td>
+<td>Undulating ocean swells of dark architectural towers with lit crowns drifting past an orbiting camera (after CityFlow by Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>block-tunnel</code></td>
+<td>An endless flight down a gently winding tunnel lined with beveled glowing blocks fading out of fog (after Blocktube by Lars Damerow).</td>
+</tr>
+<tr>
+<td><code>pulse-conduit</code></td>
+<td>Four braided curving spline conduits with luminous energy pulses racing along them across the dark (after Energystream by Eugene Sandulenko and Konrad &quot;Yoghurt&quot; Zagorowicz).</td>
+</tr>
+<tr>
+<td><code>kelp-reach</code></td>
+<td>Four undulating 3D tentacles lined with inner domes drifting and curling across the dark (after Skytentacles by Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>poly-bit</code></td>
+<td>A tumbling crystalline Bit morphing smoothly between its nested idle core, a glowing Yes octahedron and a spiky No stellation (after Tronbit by Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>mirror-sphere</code></td>
+<td>A spinning mirror ball gliding across the dark while soft reflected light motes sweep behind it (after Discoball by Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>shard-cycle</code></td>
+<td>A faceted crystal cracking apart into swirling tumbling shards and smoothly reassembling across the dark (after Crumbler by Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>bell-drift</code></td>
+<td>Three bioluminescent articulated jellyfish pulsing gently and drifting across dark currents (after Hydrostat by Justin Windle and Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>wandering-eyes</code></td>
+<td>Floating eyes with fibrous irises and smooth blinking eyelids gliding and glancing across the dark (after Peepers by Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>halo-weave</code></td>
+<td>Concentric precessing gyroscopic hoops carrying softly chasing luminous beads across the dark (after Raverhoop by Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>capsule-tower</code></td>
+<td>A modernist twin-core capsule tower with sliding pods and warm dim porthole windows rotating across the dark (after Nakagin by Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>notched-spire</code></td>
+<td>Six counter-rotating toothed tiers of hex blocks meshing and parting as the spire tumbles across the dark (after Chompytower by Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>torus-coil</code></td>
+<td>An articulated segmented torus writhing along a knotted spine with a travelling wave across the dark (after Squirtorus by Jamie Zawinski).</td>
+</tr>
+<tr>
+<td><code>crown-spore</code></td>
+<td>Sculptural spiky corona-virion spheres drifting and tumbling in deep microscopic fog (after Covid19 by Jamie Zawinski).</td>
+</tr>
+<tr>
 <td><code>guards-lantern</code></td>
 <td>A guard's lantern searches a dark platform, and your pictures show only where its light falls (after Spotlight by Rick Schultz). Needs <code>[saver] images</code> or <code>[saver.immich]</code>.</td>
 </tr>
@@ -501,6 +602,58 @@ layover thumbs [--force]       draw the drawer's thumbnails (the drawer runs it 
 <tr>
 <td><code>photo-pile</code></td>
 <td>Prints of your pictures drop one by one onto a dark table under a drifting lamp, each a little askew, the oldest leaving as the next lands (after Photopile by Jens Kilian). Needs <code>[saver] images</code> or <code>[saver.immich]</code>.</td>
+</tr>
+<tr>
+<td><code>glass-warp</code></td>
+<td>Drifting glass lenses and swirling ripples bend your pictures across the dark (after Distort by Jonas Munsin). Needs <code>[saver] images</code> or <code>[saver.immich]</code>.</td>
+</tr>
+<tr>
+<td><code>melt-glass</code></td>
+<td>Your pictures melt downward in soft liquid curtains beneath drifting brushes, fading back into the dark (after Decayscreen by David Wald, Vivek Khera, Jamie Zawinski and Vince Levey). Needs <code>[saver] images</code> or <code>[saver.immich]</code>.</td>
+</tr>
+<tr>
+<td><code>spring-tiles</code></td>
+<td>Your pictures cut into beveled square tiles that bounce and ripple as drifting plucks strike the grid (after Twang by Dan Bornstein). Needs <code>[saver] images</code> or <code>[saver.immich]</code>.</td>
+</tr>
+<tr>
+<td><code>shear-drift</code></td>
+<td>Your pictures swept into curl-driven jets and shear bands that wrap and fade back into the dark (after Slip by Scott Draves and Jamie Zawinski). Needs <code>[saver] images</code> or <code>[saver.immich]</code>.</td>
+</tr>
+<tr>
+<td><code>quadrant-spin</code></td>
+<td>Framed prints turning a quarter rotation at a time through four recursive quadrant-swap orbits (after BlitSpin by Jamie Zawinski). Needs <code>[saver] images</code> or <code>[saver.immich]</code>.</td>
+</tr>
+<tr>
+<td><code>roto-plane</code></td>
+<td>A rotating, panning and breathing-zoom field of tiled pictures lit by drifting pools in the dark (after Rotzoomer by Claudio Matsuoka and Jamie Zawinski). Needs <code>[saver] images</code> or <code>[saver.immich]</code>.</td>
+</tr>
+<tr>
+<td><code>flip-plate</code></td>
+<td>Double-sided 3D picture slabs tumbling slowly in staggered depth lanes, crossfading one slab at a time (after FlipScreen3D by Ben Buxton and Jamie Zawinski). Needs <code>[saver] images</code> or <code>[saver.immich]</code>.</td>
+</tr>
+<tr>
+<td><code>puzzle-drift</code></td>
+<td>Your pictures cut into twelve interlocking jigsaw pieces that drift apart tumbling in 3D and rejoin smoothly (after Jigsaw by Jamie Zawinski). Needs <code>[saver] images</code> or <code>[saver.immich]</code>.</td>
+</tr>
+<tr>
+<td><code>night-slides</code></td>
+<td>A framed print gliding across the dark with slow Ken Burns pans and zooms, crossfading between pictures (after GLSlideshow by Jamie Zawinski). Needs <code>[saver] images</code> or <code>[saver.immich]</code>.</td>
+</tr>
+<tr>
+<td><code>faceted-print</code></td>
+<td>Your pictures broken into a jittered stained-glass triangle mosaic lit by drifting lamps (after Tessellimage by Jamie Zawinski). Needs <code>[saver] images</code> or <code>[saver.immich]</code>.</td>
+</tr>
+<tr>
+<td><code>picture-wheel</code></td>
+<td>A tilted 3D carousel ring of eight framed picture cards orbiting across the dark, updating one card at a time (after Carousel by Jamie Zawinski). Needs <code>[saver] images</code> or <code>[saver.immich]</code>.</td>
+</tr>
+<tr>
+<td><code>plate-scan</code></td>
+<td>Drifting optical inspection windows zoom smoothly into your pictures with reticles, calibration ticks and phosphor scan lines (after Esper by Jamie Zawinski). Needs <code>[saver] images</code> or <code>[saver.immich]</code>.</td>
+</tr>
+<tr>
+<td><code>cathode-set</code></td>
+<td>Drifting curved 4:3 CRT screens showing your pictures with scanlines, phosphor grille and gentle channel-change roll (after AnalogTV by Trevor Blackwell). Needs <code>[saver] images</code> or <code>[saver.immich]</code>.</td>
 </tr>
 <tr>
 <td><code>departure-board</code></td>
@@ -549,7 +702,7 @@ missing file means the shipped defaults.</p>
 <h2 id="license">License</h2>
 <p>MIT</p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>layover --help</code> prints it in 0.4.1.</p>
+<p class="note">Every command, as <code>layover --help</code> prints it in 0.7.0.</p>
 
 <pre class="help"><span class="e">layover: a screensaver for Wayland that looks after your monitor
 </span><span class="e">
@@ -563,6 +716,10 @@ missing file means the shipped defaults.</p>
                                  daemon isn&#x27;t running)
 </span><span class="e">  layover now                    start the saver now
 </span><span class="e">  layover stop                   stop the saver
+</span><span class="e">  layover lock                   lock the session now (line.lock_command)
+</span><span class="e">  layover dark [--delay &lt;duration&gt;]
+                                 darken the screens now, until the next input; the delay
+                                 (&quot;600ms&quot;, &quot;1s&quot;) lets go of the key that asked
 </span><span class="e">  layover hold &lt;duration&gt;        hold the saver, the lock and the dark (&quot;1h&quot;, &quot;30m&quot;);
                                  &quot;+15m&quot; or &quot;-15m&quot; lengthens or shortens a hold
 </span><span class="e">  layover next [&lt;id&gt;]            start the next run with a hack, or skip the one up next
@@ -613,8 +770,8 @@ saver = &quot;15m&quot;
 dark = &quot;1h&quot;
 
 # When the session locks: &quot;dark&quot; (as the screens go off), a duration, or
-# &quot;off&quot;. Until Layover has its own lock, hyprlock shows a still screenshot
-# and clock, which is why the default locks as the screens go off.
+# &quot;off&quot;. A hack looks after the panel better than a lock screen does, which
+# is why the default locks as the screens go off.
 lock = &quot;dark&quot;
 
 # While a lock screen is up and the screens are on (you locked by hand, or
@@ -623,17 +780,31 @@ lock = &quot;dark&quot;
 # panel for longer; &quot;off&quot; keeps it there until you come back.
 locked_dark = &quot;1m&quot;
 
-# The program that locks the session. hyprlock needs its own config
-# (~/.config/hypr/hyprlock.conf): without one it exits and nothing locks.
+# The program that locks the session: layover-lock is Layover&#x27;s own. Another
+# locker works too, for example [&quot;swaylock&quot;] or [&quot;hyprlock&quot;] (which needs its
+# own ~/.config/hypr/hyprlock.conf: without one it exits and nothing locks).
 # Layover counts the session as locked only once the lock is up, tries again
 # when it fails, and says so on the lamp.
-lock_command = [&quot;hyprlock&quot;]
+lock_command = [&quot;layover-lock&quot;]
 
 # Lock before the machine sleeps, and wait for the lock to be up. Not used
 # while lock is &quot;off&quot;. `loginctl lock-session` runs lock_command either way.
 # WARNING: false leaves the session open when the machine wakes, unless
 # something else locks it.
 lock_before_sleep = true
+
+# How the dark darkens the screens: &quot;standby&quot; turns every output off and
+# lets the monitors sleep; &quot;black&quot; keeps them on and shows black (a zero
+# gamma ramp, through wlr-gamma-control, over the lock screen too). Use
+# &quot;black&quot; for a monitor whose standby drops its link: it comes back as a
+# hotplug, and a compositor can take that badly (Hyprland 0.57 can drop
+# every client when an output flaps). &quot;black&quot; falls back to &quot;standby&quot; where
+# the compositor has no gamma control or another program holds an output&#x27;s
+# gamma.
+# WARNING: &quot;black&quot; never lets the monitors sleep. A backlight keeps drawing
+# power all night, and an OLED never gets the standby time it uses for its
+# own pixel refresh.
+dark_with = &quot;standby&quot;
 
 # Only used when the compositor lacks wlr-output-power-management: commands
 # that turn the screens off and back on. Hyprland 0.55 and later, for example:

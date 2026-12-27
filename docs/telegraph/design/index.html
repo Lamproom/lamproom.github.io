@@ -46,7 +46,9 @@ spec 1.2:</p>
 <li><code>GetServerInformation</code>: <code>Telegraph</code>, <code>Lamproom</code>, the crate version, <code>1.2</code>.</li>
 <li><code>GetCapabilities</code>: <code>actions</code>, <code>body</code>, <code>body-hyperlinks</code>, <code>body-markup</code>,
 <code>icon-static</code>, <code>persistence</code>.</li>
-<li><code>Notify</code>, <code>CloseNotification</code>, and the signals <code>NotificationClosed</code> and
+<li><code>Notify</code>, <code>CloseNotification</code>, and the signals <code>NotificationClosed</code>,
+<code>ActivationToken</code> and <code>ActionInvoked</code>. When the board supplies an
+activation token, <code>ActivationToken(id, token)</code> is emitted immediately before
 <code>ActionInvoked</code>.</li>
 </ul>
 <p>Hints read: <code>urgency</code>, <code>category</code>, <code>desktop-entry</code>, <code>image-data</code> (and the
@@ -82,7 +84,7 @@ as success.</p>
 <tr>
 <td>You take an action, and it is not resident</td>
 <td><code>acted</code></td>
-<td>2, after <code>ActionInvoked</code></td>
+<td>2, after <code>ActionInvoked</code> (<code>ActivationToken</code> first when available)</td>
 </tr>
 <tr>
 <td>Its app calls <code>CloseNotification</code></td>
@@ -104,8 +106,8 @@ popups in the last snapshot, in order, newest on top, and drops any
 window not in it. A board that loses the socket clears its popups.</li>
 <li>A popup leaves the screen when its time runs out, when the cap
 (<code>popups.max</code>) pushes it off the bottom, when do not disturb comes on,
-or when its notification ends. Leaving the screen does not end the
-notification, except a transient one.</li>
+when a screen share begins, or when its notification ends. Leaving the
+screen does not end the notification, except a transient one.</li>
 <li>A replace (<code>replaces_id</code> of an open notification) keeps the id and the
 first arrival time, updates everything else and pops it up again with a
 fresh clock.</li>
@@ -113,20 +115,30 @@ fresh clock.</li>
 answered when <code>popups.sticky</code> is on; -1 takes the urgency's timeout from
 the config, where 0 also means stay. The pointer on a popup stops its
 clock, and leaving gives it at least 2 seconds.</li>
-<li>An action on a resident notification sends <code>ActionInvoked</code>, takes its
-popup away and leaves it open.</li>
+<li>An action on a resident notification emits <code>ActivationToken</code> (when the
+board supplies one) and <code>ActionInvoked</code>, takes its popup away and leaves
+it open. For a <code>default</code> card action (click or drawer <code>o</code> / fallback
+Enter), if the board gets no token or Hyprland's <code>misc:focus_on_activate</code>
+is <code>false</code>, it falls back to focusing a matching window by <code>desktop_entry</code>
+over Hyprland's IPC socket.</li>
 <li>If no board is connected (it crashed), the daemon lets every held clock
 run again, so nothing waits on a pointer that is gone.</li>
 <li>Do not disturb: new notifications go straight to the drawer, except
 critical ones while <code>dnd.critical</code> is on. Turning it on takes every popup
 that may not pop off the screen. Turning it off shows nothing new: what
 arrived meanwhile is in the drawer.</li>
+<li>A screen share holds popups the same way while <code>share.quiet</code> is on:
+every popup leaves the screen when it begins and new notifications go
+straight to the drawer, critical ones too unless <code>share.critical</code> is on.
+With do not disturb on as well, a popup has to pass both. It is separate
+from do not disturb: it is not kept, changes no <code>DoNotDisturb</code> and sends
+no signal for it.</li>
 </ol>
 <p>A test in <code>desk.rs</code> runs 200 random sequences of 120 calls (notify,
 replace, close, dismiss, dismiss many, invoke, hover, the clock, do not
-disturb, clear routine, clear waiting, clear all), each round with its own
-cap and timing, and checks after every call that every popup belongs to an
-open notification. At the end of a round the pointer leaves, a day passes,
+disturb, a screen share, a new config, clear routine, clear waiting, clear
+all), each round with its own cap and timing, and checks after every call
+that every popup belongs to an open notification and may be up. At the end of a round the pointer leaves, a day passes,
 and only popups that wait for an answer may still be up.</p>
 <p>In the drawer, <strong>Unread</strong> pins waiting and critical notifications (<code>red</code>
 before <code>amber</code>) above routine (<code>frost</code>) ones, keeping waiting and routine
@@ -145,6 +157,28 @@ keeps numbering after the highest stored id. They come back with
 <code>live = false</code>: their app no longer hears about them, so their buttons are
 gone and dismissing them sends no signal. Do not disturb is kept in
 <code>state.json</code> beside the history.</p>
+<h2 id="screen-shares">Screen shares</h2>
+<p>The daemon takes the screen as shared while any of these says so:</p>
+<ul>
+<li>PipeWire's graph has a running or watched screen source, not a camera
+(<code>bar_anchor::screencast</code>): a call or recorder through the portal.</li>
+<li>Logbook records the screen.</li>
+<li>The compositor reports casts, for recorders the first two do not see
+(wlr-screencopy): Hyprland's <code>screencast</code> events and niri's <code>Casts</code>. sway
+reports none.</li>
+</ul>
+<p>Hyprland's events are read with care (<code>telegraph_core::share</code>). A screenshot
+is a start and a stop too, so copying counts once it has gone on for 1
+second. A screen that stands still looks stopped, so the share lasts 10
+seconds past the last stop. PipeWire, Logbook and niri say outright whether
+the screen is shared, so they count at once and end at once. A share through
+Hyprland's portal is in its events too, so quiet ends up to 10 seconds after
+that share does. When niri fails to say, the daemon reconnects after 1
+second and takes the last answer as still true until then.</p>
+<p>PipeWire not answering is never taken for an idle screen: the daemon logs it,
+reconnects, and <code>telegraph doctor</code> fails its <code>screen share</code> check. With
+<code>share.quiet</code> off nothing is watched. A compositor that does not answer for
+about 2 minutes is given up on until the daemon restarts.</p>
 <h2 id="the-lamp">The lamp</h2>
 <p>The bar shows one level, the highest any unread notification asks for:</p>
 <ul>
@@ -155,8 +189,10 @@ gone and dismissing them sends no signal. Do not disturb is kept in
 <li><code>quiet</code>: nothing unread.</li>
 </ul>
 <p>The line is <code>{&quot;text&quot;, &quot;alt&quot;, &quot;class&quot;, &quot;tooltip&quot;}</code>. The text is a bell glyph
-(crossed out under do not disturb, ringing when anything is unread) and, when
-<code>[bar] show_count = true</code> (the default), the unread count. <code>class</code> is <code>[level]</code>, plus <code>&quot;dnd&quot;</code>. <code>alt</code> is the level, or
+(crossed out under do not disturb, asleep while a screen share holds popups,
+ringing when anything is unread) and, when <code>[bar] show_count = true</code> (the
+default), the unread count. <code>class</code> is <code>[level]</code>, plus <code>&quot;dnd&quot;</code> and
+<code>&quot;sharing&quot;</code>. <code>alt</code> is the level, or
 <code>dnd-&lt;level&gt;</code>. The tooltip has counts and app names only: tooltips end up in
 screenshots, and the drawer is where text belongs. The daemon sends a line
 only when it changed.</p>
@@ -165,7 +201,7 @@ only when it changed.</p>
 <code>{&quot;cmd&quot;:&quot;toggle&quot;,&quot;anchor&quot;:{...}}</code> answered by <code>{&quot;ok&quot;:true}</code> or
 <code>{&quot;ok&quot;:false,&quot;error&quot;:&quot;...&quot;}</code>. Commands: <code>ping</code>, <code>snapshot</code>, <code>subscribe</code>
 (<code>kind</code> <code>board</code> or <code>bar</code>), <code>toggle</code> and <code>show</code> (with the bar anchor and the
-caller's Wayland session), <code>hide</code>, <code>dismiss {id}</code>, <code>invoke {id, action}</code>,
+caller's Wayland session), <code>hide</code>, <code>dismiss {id}</code>, <code>invoke {id, action, token?}</code>,
 <code>hover {id, on}</code>, <code>dismiss_many {ids}</code>, <code>clear_routine</code>, <code>clear_waiting</code>,
 <code>clear_all</code>, <code>dnd {on}</code> (null flips), <code>hide_for_capture {ms}</code>, <code>quit</code>.</p>
 <p><code>hide_for_capture</code> is Lineside's clean capture: the popups leave the
@@ -175,14 +211,19 @@ none. The daemon answers once it has told the board; notifications keep
 their clocks meanwhile.</p>
 <p>A <code>bar</code> subscriber gets waybar lines. A <code>board</code> subscriber gets events:
 <code>{&quot;event&quot;:&quot;snapshot&quot;,&quot;snapshot&quot;:{...}}</code> when unread notifications,
-counters or do not disturb change, <code>{&quot;event&quot;:&quot;popups&quot;,&quot;popups&quot;:[...]}</code>
+counters, do not disturb or a screen share change,
+<code>{&quot;event&quot;:&quot;popups&quot;,&quot;popups&quot;:[...]}</code>
 for popup-only updates (timeouts, transient OSDs, resident actions),
 <code>show</code>, <code>toggle</code>, <code>hide</code>, <code>hide_for_capture {ms}</code> and <code>quit</code>. A snapshot
-has <code>dnd</code>, <code>level</code>, <code>unread</code>, <code>needs_you</code> (critical count), <code>waiting</code>
+has <code>dnd</code>, <code>sharing</code> (a screen share holds popups), <code>level</code>, <code>unread</code>,
+<code>needs_you</code> (critical count), <code>waiting</code>
 (critical and waiting count), <code>popups</code> (top first) and the newest 200
 open notifications sorted with waiting and critical ones first (<code>red</code>
 before <code>amber</code>, then newest). The drawer reads anything older and the
 History tab from the database itself, read-only, off the main thread.</p>
+<p>The reply to <code>snapshot</code> also has <code>share</code>, for <code>telegraph doctor</code>: <code>enabled</code>,
+<code>pipewire</code> (it answers), <code>error</code> (why not), <code>compositor</code> (what is followed
+there) and <code>sources</code> (who shares the screen now).</p>
 <p>A <code>ping</code> reply carries <code>stale: true</code> when the daemon's binary was replaced
 by an upgrade; the CLI then restarts it.</p>
 <h2 id="store">Store</h2>
@@ -230,6 +271,7 @@ reads it at start (<code>telegraph restart</code>).</p>
 (seconds, 0 stays), <code>sticky</code> true, <code>max</code> 5, <code>width</code> 400, <code>margin_top</code> 10,
 <code>margin_right</code> 10, <code>icon_size</code> 48.</li>
 <li><code>[dnd]</code>: <code>critical</code> true.</li>
+<li><code>[share]</code>: <code>quiet</code> true, <code>critical</code> false.</li>
 <li><code>[history]</code>: <code>keep_days</code> 30.</li>
 <li><code>[bar]</code>: <code>namespace</code> &quot;waybar&quot;, <code>show_count</code> true.</li>
 <li><code>[drawer]</code>: <code>width</code> 440, <code>max_height</code> 0.8, <code>gap</code> 8.</li>
@@ -241,11 +283,10 @@ then <code>~/.config/telegraph/style.css</code>.</p>
 <p>0.2 and 0.3 add per-app rules (mute, hold, raise, by app, category and
 text), bundles that fold a burst from one app into one popup, a lane for
 agents and long-running jobs keyed on the <code>category</code> hint, snooze, automatic
-quiet during screen shares and full-screen windows, and a weekly noise
-report. The pieces they need are already here: raw hints and the category
-in every row, one place (<code>Desk::notify</code>) that decides whether a
+quiet under full-screen windows, and a weekly noise report. The pieces they
+need are already here: raw hints and the category in every row, one place (<code>Desk::notify</code>) that decides whether a
 notification pops up, and a schema that migrates.</p>
-</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#pieces">Pieces</a></li><li class="l2"><a href="#d-bus">D-Bus</a></li><li class="l2"><a href="#lifecycle">Lifecycle</a></li><li class="l2"><a href="#the-lamp">The lamp</a></li><li class="l2"><a href="#socket-protocol">Socket protocol</a></li><li class="l2"><a href="#store">Store</a></li><li class="l2"><a href="#untrusted-input">Untrusted input</a></li><li class="l2"><a href="#enter-in-the-drawer">Enter in the drawer</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#later">Later</a></li></ol></aside></main></div>
+</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#pieces">Pieces</a></li><li class="l2"><a href="#d-bus">D-Bus</a></li><li class="l2"><a href="#lifecycle">Lifecycle</a></li><li class="l2"><a href="#screen-shares">Screen shares</a></li><li class="l2"><a href="#the-lamp">The lamp</a></li><li class="l2"><a href="#socket-protocol">Socket protocol</a></li><li class="l2"><a href="#store">Store</a></li><li class="l2"><a href="#untrusted-input">Untrusted input</a></li><li class="l2"><a href="#enter-in-the-drawer">Enter in the drawer</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#later">Later</a></li></ol></aside></main></div>
 <footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
 </body>
 </html>

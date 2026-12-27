@@ -446,11 +446,26 @@ each source package, the version unstable fixed it in and its urgency.</li>
 </ul>
 <p>An update fixes a bug when Debian fixed it in an upstream version newer than
 the installed one and no newer than the pending one (epochs, package releases
-and marks such as <code>+dfsg</code> and <code>.arch1</code> dropped; versions compared the way
-<code>vercmp</code> does). Arch names are mapped to Debian's source packages by a table
-(<code>linux-lts</code> is <code>linux</code>, <code>google-chrome</code> is <code>chromium</code>, <code>python</code> 3.13 is
-<code>python3.13</code>); an update Debian has no data for is counted as such, and the
-tab says so. A rebuild is never checked: its version did not move.</p>
+and marks such as <code>+dfsg</code> and <code>.arch1</code> dropped, <code>+really</code> keeping the reverted
+version after it, <code>.pN</code> normalized to <code>pN</code>; versions compared the way <code>vercmp</code>
+does, with Debian <code>~</code> prereleases such as <code>8.21.0~rc2</code> sorting before their
+final release <code>8.21.0</code>). Arch names are mapped to Debian's source packages by a
+table (<code>linux-zen</code> is <code>linux</code>, <code>google-chrome</code> is <code>chromium</code>, <code>python</code> 3.13 is
+<code>python3.13</code>, <code>go</code> 1.26 is <code>golang-1.26</code>); an update Debian has no data for
+is counted as such, and the tab says so. When the pending version is ahead of
+Debian unstable (<code>releases.sid.repositories.sid</code>), matches below unstable are
+still reported, and the update is marked &quot;Debian is behind&quot; so newer fixes are
+never shown as covered. A rebuild is never checked: its version did not move.</p>
+<p>Fixes recorded only in a later Debian revision (<code>-2</code>, <code>-3</code>, ...) may be
+backports whose upstream fix version differs, so they are skipped unless listed
+in <code>UPSTREAM_FIXES</code> (for example <code>sudo</code> CVE-2025-32463 at <code>1.9.17p1</code>); the plain
+fix count is therefore a lower bound (at least N fixes), and matching exploited
+backports whose upstream fix may lie in the update are noted as uncertain
+instead of lighting the lamp.
+Security results store the exact <code>(old, new)</code> versions they checked, so when a
+security refresh fails after a package check succeeds, changed or newly pending
+updates are marked not checked rather than keeping stale alerts or reporting
+silence.</p>
 <p>A pending update that fixes a bug on CISA's list lights the lamp red, unless
 Debian marks that bug <code>unimportant</code> (not a bug in the package as shipped: the
 OpenSSH bug of November 2026 needed a build without PAM). The kernel's fix
@@ -468,8 +483,12 @@ konsole, gnome-terminal and xterm) with the window class
 <code>roundhouse-update</code>, running <code>rh updates run</code>. That runs <code>[updates] command</code>
 (<code>topgrade</code> by default) through <code>sh -c</code> on a pseudo-terminal of its own and
 passes keys and output through, so the command looks and behaves as it would
-run bare. A queued run waits in its terminal: for the job, asking the daemon
-every 15 seconds, or for the time; closing the window calls it off.</p>
+run bare. A queued run waits in its terminal: for the job (on Linux, watching
+the Switchyard job's cgroup by <code>&lt;task&gt;-&lt;run&gt;</code> across phase transitions such as
+<code>-build</code> to <code>-launch</code> and retries suffixed <code>.&lt;try&gt;</code>, though a retry absent past
+two polls (about 5 to 15 s) counts as finished; elsewhere, falling back to daemon
+snapshots, with bounded retries when unreachable before a job is locked), or for
+the time; closing the window calls it off.</p>
 <p>The runner, not the daemon, watches the command, and writes
 <code>update-run.json</code> when anything changes:</p>
 <ul>
@@ -477,9 +496,15 @@ every 15 seconds, or for the time; closing the window calls it off.</p>
 <li><strong>Waiting on you</strong>: nothing printed for 15 s, no CPU used by the
 command's processes for 10 s, and either an unfinished line on screen (a
 prompt: <code>[Y/n]</code>, sudo's password) or one of its processes asleep reading the
-terminal (<code>wchan</code>). Output or a key ends it.</li>
+terminal (<code>wchan</code>; <code>wait_woken</code> also checks for a tty on fd 0 or <code>/dev/tty</code>
+when <code>/proc/&lt;pid&gt;/fd</code> is readable). Output or a key ends it.</li>
 <li><strong>How it ended</strong>: the exit code, and the steps topgrade's summary marks
-<code>FAILED</code>, else the step it was on. It appends the record to
+<code>FAILED</code>, else the post-summary headings when multiple ran after <code>Summary</code>,
+else the step it was on. It handles <code>SIGHUP</code>/<code>SIGTERM</code>/<code>SIGINT</code> by sending
+<code>SIGHUP</code> to the command's process group (when running) and recording <code>Stopped</code>
+with the real end time, then restores default signal handlers before the
+closing prompt. Before starting a new run, any dead live record left behind
+(such as from <code>SIGKILL</code>) is appended as <code>Stopped</code> too. It appends the record to
 <code>update-runs.jsonl</code> and keeps what the command printed under
 <code>update-logs/</code>, the newest 10 runs. <code>rh updates log</code> lists the runs.</li>
 </ul>
@@ -487,7 +512,7 @@ terminal (<code>wchan</code>). Output or a key ends it.</li>
 runner is gone (its pid no longer runs, or runs with another start time) was
 cut short: the window closed. While a run waits, the lamp is a heads-up on the
 Updates tab, and <code>rh toggle</code> without <code>--tab</code> brings the run's terminal
-forward instead of opening the drawer (Hyprland and sway; by window class,
+forward instead of opening the drawer (over Hyprland, sway or niri IPC; by window class,
 else by the pid of each process above the runner). The tab shows the run in a
 card, and while one is live its buttons give way to <strong>Go to terminal</strong>.</p>
 <h3 id="network-by-app">Network by app</h3>

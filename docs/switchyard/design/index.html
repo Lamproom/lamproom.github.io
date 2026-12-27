@@ -722,7 +722,13 @@ file no longer names it is forgotten.</li>
 from <code>act</code> (socket loss never fires a recovery), with <code>YARD_HEALTH_LEVEL</code>,
 <code>YARD_HEALTH_PREV</code>, <code>YARD_HEALTH_REASONS</code>, <code>YARD_HEALTH_KEYS</code> and
 <code>YARD_MACHINE</code>. When available, the compact Roundhouse lamp view is included as
-<code>health</code> on snapshots, <code>PeerView</code> and <code>MachineSummary</code>.</p>
+<code>health</code> on snapshots, <code>PeerView</code> and <code>MachineSummary</code>. On Linux, when
+<code>/sys/class/power_supply</code> exposes a system battery (first <code>type=Battery</code> entry
+whose <code>scope</code> is not <code>Device</code>), it is sent as top-level <code>Snapshot.battery</code>
+(<code>{&quot;percent&quot;: 0..=100, &quot;charging&quot;: bool}</code>) and attached as
+<code>MachineSummary.health.battery</code> even without Roundhouse. <code>Snapshot.health</code> and
+<code>PeerView.health</code> stay Roundhouse-only, and both fields are absent when the
+host has no system battery.</p>
 <p><code>yard probes</code> prints each probe with its lamp (&quot;up since 09:12&quot;, &quot;down since
 03:40: HTTP 502&quot;, &quot;failing since 03:41, held behind proxy&quot;) and
 exits 1 while any is down; <code>--json</code> prints the snapshot's <code>probes</code>.</p>
@@ -882,7 +888,15 @@ bar per run, height for time, color for outcome, the middle half of passing
 runs shaded as &quot;usual&quot;. The card for a run shows where its time went, peak
 memory, queue time (or &quot;scheduled&quot; for a run its schedule started), the
 commit (or the last green commit for a failure), and replays it with the same
-params or opens that run's own log.</p>
+params or opens that run's own log. A task with <code>shot = &quot;path.png&quot;</code> (relative
+to its dir, supporting <code>{param}</code> substitution and <code>~</code>) sends that file to
+Lineside when a run ends <code>ok</code> or <code>failed</code> (never <code>stopped</code> or <code>missed</code>, and
+never by capturing the live screen): the daemon runs
+<code>lineside add FILE --app &lt;task&gt; --what &lt;label&gt; --from yard:&lt;task&gt;/&lt;run&gt; --json</code>
+off the event loop and stores <code>shot: {&quot;path&quot;: &quot;...&quot;, &quot;id&quot;: 42}</code> on the run's
+<code>RunRecord</code>. History's run card links the picture (with a thumbnail on Linux
+when Lineside's cache has one or from the PNG itself), and <code>s</code> opens it via
+<code>OpenWhat::Shot</code>.</p>
 <h2 id="exec">Exec</h2>
 <p><code>yard exec [--mem 4G] [--on &lt;place&gt; | --here] [--once] -- &lt;command&gt;</code> puts any command on the main line
 (<code>yard exec --help</code>, <code>-h</code> or no command prints the usage and runs nothing), so
@@ -1141,7 +1155,8 @@ it&quot;), sends the run back to the queue here for the next lane.</li>
 <li><strong>Image.</strong> On the place, as part of its run: tagged <code>yard/&lt;repo&gt;:&lt;hash&gt;</code>
 from the Dockerfile and the files its <code>COPY</code> and <code>ADD</code> lines take; built
 from the staged tree only when that tag is missing, its log in the run's
-log. The newest three tags of a repo are kept.</li>
+log. The newest three tags of a repo are kept, always keeping the tag just
+built and any tag another live run is starting with.</li>
 <li><strong>Container.</strong> <code>docker run -d --init</code> named <code>yard-&lt;run&gt;</code>, with labels
 <code>yard.run</code>, <code>yard.task</code> and <code>yard.owner</code> (the place's own daemon), the
 tree at <code>/src</code> (working directory the exec's own, relative to its root),
@@ -1543,6 +1558,63 @@ a restart (the board says so), as does removing the table.</p>
 </ul>
 <p><code>yard summary</code> prints the same JSON from the daemon here, whether or not
 <code>[summary]</code> is set, and exits 1 while the lamp is red.</p>
+<h2 id="the-phone">The phone</h2>
+<p><code>android/</code> is a read-only Kotlin and Jetpack Compose viewer app for Android.
+It follows one or more machines running <code>yard serve</code>, keeping the preferred
+hub pinned (or walking the paired list in order) and failing over to any other
+awake hub when one goes down.</p>
+<p><code>yard serve</code> runs beside <code>yard daemon</code> as a normal local socket client (systemd
+user unit <code>packaging/switchyard-serve.service</code>). Every request is <code>GET</code>-only
+(other methods return <code>405</code>) and requires <code>Authorization: Bearer &lt;token&gt;</code> from
+<code>~/.config/switchyard/phone.token</code> (mode <code>0600</code>, re-read per request, compared
+in constant time).</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Route</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /v1/hello</code></td>
+<td>Wire version, current screen version, machine name, <code>read_only</code> and <code>daemon_ok</code> flags.</td>
+</tr>
+<tr>
+<td><code>GET /v1/screen?after=N</code></td>
+<td>Pre-digested <code>yard_core::wire::Screen</code> (depots, cars, stranded, timeline tracks, recent runs, needs, coming up, tasks with chip names, monitors, machines, battery/health, palette). Long-polls up to 25 s when <code>after</code> matches the current version.</td>
+</tr>
+<tr>
+<td><code>GET /v1/glance</code></td>
+<td>Compact <code>Glance</code> payload for the home screen widget, Quick Settings tile, and WorkManager refreshes.</td>
+</tr>
+<tr>
+<td><code>GET /v1/history?task=&lt;id&gt;&amp;limit=&lt;n&gt;</code></td>
+<td>Folded episodes, week stats, and records (defaults to 150 records when <code>task</code> is omitted, capped at 800).</td>
+</tr>
+<tr>
+<td><code>GET /v1/log/&lt;id&gt;?run=&lt;r&gt;&amp;from=&lt;b&gt;</code></td>
+<td>Incremental ANSI-stripped log chunk with <code>error_line</code> and <code>error_text</code> resolution, proxied through the daemon (including peer logs over SSH links).</td>
+</tr>
+<tr>
+<td><code>GET /v1/inspection</code></td>
+<td>Inspection report when <code>[inspection]</code> is configured, or <code>{&quot;configured&quot;:false}</code>.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Live daemon snapshots are coalesced in <code>yard serve</code>: structural changes
+(phase, step, queue, failure, probe, place state) bump the version and wake
+long-polling clients immediately, while pure memory/CPU ticks while builds are
+active are throttled to once every 3 s (idle heartbeat every 60 s).</p>
+<p><code>yard pair [--url URL] [--new]</code> creates or rotates <code>phone.token</code> and prints
+<code>switchyard://pair?url=&lt;url&gt;&amp;token=&lt;token&gt;&amp;name=&lt;machine&gt;</code> (plus an ANSI QR
+code when <code>qrencode</code> is installed). Opening that link on Android asks for
+confirmation and adds the hub alongside any existing paired hubs.</p>
+<p><strong>Watch this run.</strong> Tapping Watch on an active job or the main line starts a
+foreground service (<code>RunWatchService</code>) that shows an ongoing progress
+notification and sends a high-priority alert when the watched job completes or
+fails (checking <code>screen.recent</code> so ephemeral <code>yard exec</code> jobs are caught as
+soon as they finish) or when the main line clears.</p>
 <h2 id="inspection">Inspection</h2>
 <p>An optional tab with one row per repo under the folders in
 <code>inspection.roots</code>. Each row has a lamp and one line: the single thing that
@@ -1794,6 +1866,10 @@ state, logs and run files in <code>%LOCALAPPDATA%\switchyard</code>.</p>
 <td>Global config.</td>
 </tr>
 <tr>
+<td><code>~/.config/switchyard/phone.token</code></td>
+<td>Bearer token shared with paired Android viewers (mode 0600).</td>
+</tr>
+<tr>
 <td><code>~/.config/switchyard/tasks.d/*.toml</code></td>
 <td>Manifests that live outside any repo.</td>
 </tr>
@@ -2043,6 +2119,13 @@ listen = &quot;0.0.0.0:7377&quot;
 allow = [&quot;192.168.1.0/24&quot;]  # who may ask besides this machine
 name = &quot;rime&quot;               # default: the host name up to its first dot
 
+# Optional. Read-only phone viewer server (`yard serve` and `yard pair`).
+[phone]
+listen = &quot;0.0.0.0:8447&quot;     # address and port
+url = &quot;&quot;                    # URL written into pair links; empty picks LAN IP
+cert = &quot;&quot;                   # PEM certificate (enables HTTPS with key)
+key = &quot;&quot;                    # PEM private key
+
 # Optional. Without this table there is no Inspection tab and no scanning.
 [inspection]
 roots = [&quot;~/code/*&quot;]  # each child holding a .git is a repo; worktrees fold in
@@ -2114,6 +2197,7 @@ catch_up = true                       # run a missed slot once the daemon is bac
 timeout = &quot;2h&quot;                        # kill the steps past this and fail; &quot;90s&quot;, &quot;20m&quot;, &quot;1h30m&quot;
 image = &quot;node:22-alpine&quot;              # run the steps in a container of this; see The runner
 target = &quot;deck&quot;                       # what this task delivers the repo to; see Targets
+shot = &quot;work/frame.png&quot;               # picture sent to Lineside when a run ends ok or failed
 
 [task.lanternfall.retry]              # retry a step that crashed
 step = 2                              # 1-based; omit for every step
@@ -2201,7 +2285,7 @@ task is left out.</p>
 pkill -USR1 -f wallpaper.sh
 </code></pre>
 <p>Recognized keys: <code>id</code>, <code>label</code>, <code>desc</code>, <code>tags</code>, <code>alt</code> (adds a variant),
-<code>heavy</code>, <code>confirm</code>, <code>pin</code>, <code>shelf</code>, <code>schedule</code>, <code>catch_up</code>, <code>timeout</code>.</p>
+<code>heavy</code>, <code>confirm</code>, <code>pin</code>, <code>shelf</code>, <code>schedule</code>, <code>catch_up</code>, <code>timeout</code>, <code>shot</code>.</p>
 <h2 id="error-matchers">Error matchers</h2>
 <p>Built-in matchers find the first real error after the last run marker:
 <code>csharp</code> (<code>CS0103</code>), <code>rust</code>, <code>go</code>, <code>typescript</code>, <code>gradle</code> (Kotlin, Java,
@@ -2450,8 +2534,8 @@ on any repo. The CLI has <code>yard inspect [repo] [--tag &lt;tag&gt;] [--json] 
 </tr>
 <tr>
 <td>Strip</td>
-<td><code>r</code>, <code>l</code>, <code>y</code></td>
-<td>replay the run, open its log, copy its error</td>
+<td><code>r</code>, <code>l</code>, <code>s</code>, <code>y</code></td>
+<td>replay the run, open its log, open its shot, copy its error</td>
 </tr>
 <tr>
 <td>Shelf</td>
@@ -2538,7 +2622,7 @@ process of yours can send the confirmation.</li>
 and without hooks, so a cloned repo's config cannot make a scan run code.
 Custom checks (v2) come only from the global config, never from a repo.</li>
 </ul>
-</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#goals">Goals</a></li><li class="l2"><a href="#non-goals">Non-goals</a></li><li class="l2"><a href="#vocabulary">Vocabulary</a></li><li class="l2"><a href="#architecture">Architecture</a></li><li class="l3"><a href="#the-daemon">The daemon</a></li><li class="l3"><a href="#the-runner">The runner</a></li><li class="l3"><a href="#state-machine">State machine</a></li><li class="l3"><a href="#the-main-line">The main line</a></li><li class="l3"><a href="#schedules">Schedules</a></li><li class="l3"><a href="#watched-timers">Watched timers</a></li><li class="l3"><a href="#hooks">Hooks</a></li><li class="l3"><a href="#probes">Probes</a></li><li class="l3"><a href="#anchoring">Anchoring</a></li><li class="l3"><a href="#board">Board</a></li><li class="l2"><a href="#history">History</a></li><li class="l2"><a href="#exec">Exec</a></li><li class="l3"><a href="#once">Once</a></li><li class="l3"><a href="#what-an-exec-asks-for">What an exec asks for</a></li><li class="l2"><a href="#places">Places</a></li><li class="l3"><a href="#what-a-place-is">What a place is</a></li><li class="l3"><a href="#what-a-repo-opts-in-with">What a repo opts in with</a></li><li class="l3"><a href="#a-run-on-a-place">A run on a place</a></li><li class="l3"><a href="#the-line-with-places">The line with places</a></li><li class="l3"><a href="#seeing-it">Seeing it</a></li><li class="l3"><a href="#guarding-a-place">Guarding a place</a></li><li class="l2"><a href="#targets">Targets</a></li><li class="l2"><a href="#links">Links</a></li><li class="l3"><a href="#peers">Peers</a></li><li class="l2"><a href="#summary">Summary</a></li><li class="l2"><a href="#inspection">Inspection</a></li><li class="l3"><a href="#repos-and-tags">Repos and tags</a></li><li class="l3"><a href="#findings-and-severity">Findings and severity</a></li><li class="l3"><a href="#details">Details</a></li><li class="l3"><a href="#actions">Actions</a></li><li class="l3"><a href="#cost-and-caching">Cost and caching</a></li><li class="l3"><a href="#families-to-come">Families to come</a></li><li class="l3"><a href="#non-goals-1">Non-goals</a></li><li class="l2"><a href="#files-and-paths">Files and paths</a></li><li class="l2"><a href="#config-reference">Config reference</a></li><li class="l2"><a href="#manifest-reference">Manifest reference</a></li><li class="l3"><a href="#a-file-that-does-not-parse">A file that does not parse</a></li><li class="l3"><a href="#guarded-tasks">Guarded tasks</a></li><li class="l3"><a href="#overlays">Overlays</a></li><li class="l3"><a href="#script-headers">Script headers</a></li><li class="l2"><a href="#error-matchers">Error matchers</a></li><li class="l2"><a href="#ordering">Ordering</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#keyboard">Keyboard</a></li><li class="l2"><a href="#security-notes">Security notes</a></li></ol></aside></main></div>
+</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#goals">Goals</a></li><li class="l2"><a href="#non-goals">Non-goals</a></li><li class="l2"><a href="#vocabulary">Vocabulary</a></li><li class="l2"><a href="#architecture">Architecture</a></li><li class="l3"><a href="#the-daemon">The daemon</a></li><li class="l3"><a href="#the-runner">The runner</a></li><li class="l3"><a href="#state-machine">State machine</a></li><li class="l3"><a href="#the-main-line">The main line</a></li><li class="l3"><a href="#schedules">Schedules</a></li><li class="l3"><a href="#watched-timers">Watched timers</a></li><li class="l3"><a href="#hooks">Hooks</a></li><li class="l3"><a href="#probes">Probes</a></li><li class="l3"><a href="#anchoring">Anchoring</a></li><li class="l3"><a href="#board">Board</a></li><li class="l2"><a href="#history">History</a></li><li class="l2"><a href="#exec">Exec</a></li><li class="l3"><a href="#once">Once</a></li><li class="l3"><a href="#what-an-exec-asks-for">What an exec asks for</a></li><li class="l2"><a href="#places">Places</a></li><li class="l3"><a href="#what-a-place-is">What a place is</a></li><li class="l3"><a href="#what-a-repo-opts-in-with">What a repo opts in with</a></li><li class="l3"><a href="#a-run-on-a-place">A run on a place</a></li><li class="l3"><a href="#the-line-with-places">The line with places</a></li><li class="l3"><a href="#seeing-it">Seeing it</a></li><li class="l3"><a href="#guarding-a-place">Guarding a place</a></li><li class="l2"><a href="#targets">Targets</a></li><li class="l2"><a href="#links">Links</a></li><li class="l3"><a href="#peers">Peers</a></li><li class="l2"><a href="#summary">Summary</a></li><li class="l2"><a href="#the-phone">The phone</a></li><li class="l2"><a href="#inspection">Inspection</a></li><li class="l3"><a href="#repos-and-tags">Repos and tags</a></li><li class="l3"><a href="#findings-and-severity">Findings and severity</a></li><li class="l3"><a href="#details">Details</a></li><li class="l3"><a href="#actions">Actions</a></li><li class="l3"><a href="#cost-and-caching">Cost and caching</a></li><li class="l3"><a href="#families-to-come">Families to come</a></li><li class="l3"><a href="#non-goals-1">Non-goals</a></li><li class="l2"><a href="#files-and-paths">Files and paths</a></li><li class="l2"><a href="#config-reference">Config reference</a></li><li class="l2"><a href="#manifest-reference">Manifest reference</a></li><li class="l3"><a href="#a-file-that-does-not-parse">A file that does not parse</a></li><li class="l3"><a href="#guarded-tasks">Guarded tasks</a></li><li class="l3"><a href="#overlays">Overlays</a></li><li class="l3"><a href="#script-headers">Script headers</a></li><li class="l2"><a href="#error-matchers">Error matchers</a></li><li class="l2"><a href="#ordering">Ordering</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#keyboard">Keyboard</a></li><li class="l2"><a href="#security-notes">Security notes</a></li></ol></aside></main></div>
 <footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
 </body>
 </html>

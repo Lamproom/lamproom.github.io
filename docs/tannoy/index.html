@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/" class="on" aria-current="page"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/tannoy.svg" alt="" width="56" height="56">
   <div><h1 id="tannoy">Tannoy</h1><p>Now playing from any MPRIS player, with cover art and skips.</p></div>
-  <p class="meta"><span>Version 0.7.1</span><span><code>paru -S lamproom-tannoy-bin</code></span><span><a href="https://github.com/Lamproom/tannoy">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 0.8.0</span><span><code>paru -S lamproom-tannoy-bin</code></span><span><a href="https://github.com/Lamproom/tannoy">Source on GitHub</a></span></p>
 </header><article><p align="center">
   <img src="../tannoy/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop with Neovide open on ~/ledger, under a floating Gantry bar of frosted pills: Tannoy's media pill with a 3-bar equalizer, rounded podcast cover, progress underline and Slow Signals · Where the Night Trains…, cut at a word with a real ellipsis, then the lamps, the volume and the desk pill. A click on the cover opens the Tannoy drawer out of it: the podcast playing in Chrome with its cover, title and show, a scrub bar and its clock, 15 second skips around previous, pause and next (Chrome's tab has no next track, so those two are dim), the players Chrome and Spotify with the media keys following the latest, the output on the desk speakers at 42% and the keys. A click on the forward skip jumps 15 seconds ahead and a click on pause stops it, dimming the bar's pill. A click on the Spotify chip picks Spotify: the cover, the title and the bar's pill swap to Marlow Fen's Paper Lanterns, shuffle and repeat take the skips' places, an Auto chip appears, and a click on play starts it. Do not disturb comes on: Telegraph's bell in the desk pill crosses out, the media pill keeps only a music glyph, and the drawer shrinks to say the title is hidden while its controls stay. Do not disturb goes off again, and a click on the editor closes the drawer.">
 </p>
@@ -60,8 +60,8 @@ shows them. The daemon tells waybar when the cover changes; nothing polls.</li>
 <li><strong>Private on a screen share.</strong> While do not disturb is on (swaync,
 Telegraph, dunst or mako), the bar
 shows a dim music glyph instead of the title, the cover goes away, and the
-drawer says why. Under Hyprland a screen share does the same on its own,
-so you don't have to remember do not disturb before you share
+drawer says why. A screen share or a Logbook recording does the same on its
+own, so you don't have to remember do not disturb before you share
 (<a href="#screen-shares">what it can't see</a>).</li>
 <li><strong>It opens from the icon you clicked.</strong> The drawer springs out of the bar
 on whichever monitor you clicked, using the same anchoring code as
@@ -97,8 +97,8 @@ right in waybar's config). Elsewhere, grab a tarball from the
 <a href="https://github.com/Lamproom/tannoy/releases">releases</a> (each one also
 carries the man page, shell completions, the systemd user unit and example
 configs in <code>examples/</code>) or build from source:</p>
-<pre><code class="language-sh"># Arch: the drawer's libraries
-sudo pacman -S --needed gtk4 gtk4-layer-shell
+<pre><code class="language-sh"># Arch: the drawer's libraries, and PipeWire's (clang reads its headers)
+sudo pacman -S --needed gtk4 gtk4-layer-shell libpipewire clang
 
 git clone https://github.com/Lamproom/tannoy
 cd tannoy
@@ -133,16 +133,21 @@ it, <code>pkill -f 'tannoy daemon'</code>, then delete <code>tannoy</code> and <
 <code>~/.local/bin</code>, the modules from waybar's config, and
 <code>~/.config/tannoy</code>, <code>~/.cache/tannoy</code> and <code>~/.local/state/tannoy</code>.</p>
 <h3 id="screen-shares">Screen shares</h3>
-<p>Hyprland says when something copies the screen, and Tannoy hides the title and
-cover while anything does. After a share ends they come back in about two
-seconds, or in up to half a minute if the shared screen was standing still:
-Hyprland calls a still share stopped, so Tannoy checks that nobody is copying
-the bar before it shows the title again. A screenshot hides them for two
-seconds too.</p>
-<p>It is best effort. Hyprland speaks up once the copying has started, so the
-first frames of a share can show the title, and sway and niri say nothing at
-all (do not disturb works everywhere). If a title must never be captured,
-tell Hyprland to keep the bar and the drawer out of every capture:</p>
+<p>Tannoy hides the title and cover while PipeWire carries your screen (a call in
+a browser, OBS, anything that asks through a portal) or
+<a href="../logbook/">Logbook</a> records it, on any compositor.
+They come back a second or two after it ends. If PipeWire stops answering,
+<code>tannoy status</code> and <code>tannoy doctor</code> say so.</p>
+<p>Hyprland also reports the recorders and screenshot tools that copy the screen
+without PipeWire, such as wf-recorder and grim. It calls a screen that stands
+still stopped, so Tannoy checks that nobody is copying the bar before it shows
+the title again: about two seconds after the end, or up to half a minute after
+a still one. Under niri its own list of casts is read too. Other compositors
+say nothing, so there a recorder that skips PipeWire is not seen (do not
+disturb works everywhere).</p>
+<p>It is best effort: a share is only known once it has started, so its first
+frames can show the title. If a title must never be captured, tell Hyprland to
+keep the bar and the drawer out of every capture:</p>
 <pre><code class="language-lua">hl.layer_rule({
   name            = &quot;bar-private&quot;,
   match           = { namespace = &quot;^(waybar|tannoy)$&quot; },
@@ -300,7 +305,7 @@ an older waybar prints its path.</p>
 </tr>
 <tr>
 <td><code>tannoy doctor</code></td>
-<td>Checks D-Bus, the notification daemon, that the daemon is watching for screen shares, that the daemon and drawer are this build, waybar, the art signal and the drawer</td>
+<td>Checks D-Bus, the notification daemon, that the daemon is watching the compositor and PipeWire for screen shares, that the daemon and drawer are this build, waybar, the art signal and the drawer</td>
 </tr>
 <tr>
 <td><code>tannoy restart</code></td>
@@ -326,7 +331,7 @@ namespace = &quot;waybar&quot;   # the bar's layer-shell namespace
 [dnd]
 hide = true            # hide title and cover while do not disturb is on
 text = &quot;&quot;              # text after icon_hidden, e.g. &quot;hidden&quot;
-screen_share = true    # also hide title and cover while the screen is shared (Hyprland)
+screen_share = true    # also hide title and cover while the screen is shared or recorded
 mako_mode = &quot;do-not-disturb&quot;  # the mako mode that means do not disturb
 
 [art]
@@ -369,11 +374,13 @@ drawer opens from its own icon with the same motion, and the same <code>Anchor</
 JSON, so one could hand another a click. None of them needs the others.</p>
 <h2 id="cost">Cost</h2>
 <p>The daemon holds one D-Bus connection and sleeps until a player, the
-notification daemon or Hyprland sends a signal. It starts no processes to sample anything. Cover downloads
-run on a helper thread with a timeout and never hold up the bar. With the
-drawer open it adds one <code>Position</code> read a second. <code>bar.progress</code> adds a bar
-redraw for every 2% of a playing track (about every 4 seconds in a 3 minute
-song, never more than one a second) and none while paused.</p>
+notification daemon, the compositor, PipeWire or Logbook sends a signal (niri
+is asked for its casts every 2 seconds). It starts no processes to sample
+anything. Cover downloads run on a helper thread with a timeout and never hold
+up the bar. With the drawer open it adds one <code>Position</code> read a second.
+<code>bar.progress</code> adds a bar redraw for every 2% of a playing track (about every
+4 seconds in a 3 minute song, never more than one a second) and none while
+paused.</p>
 <h2 id="development">Development</h2>
 <pre><code class="language-sh">cargo test --workspace
 tools/e2e.sh   # the daemon, bar and CLI against a fake desktop on a private bus
@@ -390,7 +397,7 @@ cargo build -p tannoy-board &amp;&amp; cargo run -p tannoy -- toggle --center
 <h2 id="license">License</h2>
 <p>MIT</p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>tannoy --help</code> prints it in 0.7.1.</p>
+<p class="note">Every command, as <code>tannoy --help</code> prints it in 0.8.0.</p>
 
 <pre class="help"><span class="e">tannoy: now playing for waybar, with cover art and a drawer
 </span><span class="e">
@@ -439,7 +446,7 @@ namespace = &quot;waybar&quot;          # the bar&#x27;s layer-shell namespace, 
 [dnd]
 hide = true                   # hide title and cover while do not disturb is on
 text = &quot;&quot;                     # text after icon_hidden, e.g. &quot;hidden&quot;
-screen_share = true           # also hide them while the screen is shared (Hyprland)
+screen_share = true           # also hide them while the screen is shared or recorded
 mako_mode = &quot;do-not-disturb&quot;  # the mako mode that means do not disturb
 
 [art]

@@ -490,8 +490,8 @@ the lock beside <code>$XDG_RUNTIME_DIR/waybill/board.sock</code> (bar-anchor's
 <code>control</code>): if a board already holds it, the new process sends
 <code>{&quot;present&quot;: {&quot;card&quot;: &lt;uuid or null&gt;}}</code> there and exits. The running board
 opens that card, presents itself and asks the compositor to focus it
-(<code>hyprctl dispatch</code> with a Lua dispatcher, falling back to <code>focuswindow</code>,
-or <code>swaymsg</code>), because a Wayland window cannot bring itself forward from
+(over Hyprland, sway or niri IPC via bar-anchor), because a Wayland
+window cannot bring itself forward from
 another workspace. Without a compositor it knows how to ask, it only
 presents itself.</p>
 <p>This is what lets a board live permanently on one workspace: the drawer

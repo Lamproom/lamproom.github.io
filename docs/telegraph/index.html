@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/" class="on" aria-current="page"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/telegraph.svg" alt="" width="56" height="56">
   <div><h1 id="telegraph">Telegraph</h1><p>One lamp for every notification. Click it and the last 30 days slide out.</p></div>
-  <p class="meta"><span>Version 0.6.1</span><span><code>paru -S lamproom-telegraph-bin</code></span><span><a href="https://github.com/Lamproom/telegraph">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 0.7.0</span><span><code>paru -S lamproom-telegraph-bin</code></span><span><a href="https://github.com/Lamproom/telegraph">Source on GitHub</a></span></p>
 </header><article><p align="center">
   <img src="../telegraph/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, with nothing playing. Telegraph's bell at the front of the desk pill is frost with 1 unread. A Discord message from Ada slides in at the top right with a Reply button, and the bell turns amber with 2: it waits on an answer. A failed nightly build from Switchyard slides in above it with a red edge and a Show log button, and the bell turns red with 3, the only thing that turns it red. The camera comes down to the bar and a click on the bell opens the Telegraph drawer out of it: 3 unread and 1 that needs you, tabs for Unread, Waiting and History, a search over 30 days, a chip per app, and the notifications grouped by app, the build first with its red border, then Ada's message with its amber border and a finished kitty command. A click on the build's x dismisses it, and the header and the bell go back to amber. A click on History shows the last 30 days, the dismissed build and an earlier message from Ada that was answered among them. A click outside closes the drawer, and a right-click on the bell turns do not disturb on: the bell crosses out.">
 </p>
@@ -66,6 +66,10 @@ read it.</li>
 on, critical ones still pop up, and it survives a restart. It is a D-Bus
 property, so Tannoy and anything else can follow it without asking a
 daemon-specific CLI.</li>
+<li><strong>Nothing pops up in a screen share.</strong> While the screen is shared or
+recorded every popup waits in the drawer, critical ones too, and the ones
+on screen leave it at once. The bell sleeps and its tooltip says why. It
+ends with the share and never touches do not disturb.</li>
 </ul>
 <h2 id="whats-in-the-drawer">What's in the drawer</h2>
 <p>A click on the bell opens the drawer out of it, on whichever monitor you
@@ -103,6 +107,7 @@ telegraph dnd [on|off|toggle]     do not disturb (no argument: whether it is on)
 telegraph ls [--app NAME] [--since SPAN] [--unread] [--limit N] [--json]
 telegraph clear [--all]           dismiss routine unread notifications (--all includes waiting/critical)
 telegraph status [--json]         unread counts and do not disturb
+telegraph doctor [--json]         check config, daemon and screen-share watch
 telegraph bar                     the waybar module (prints JSON lines)
 telegraph daemon [--replace]      run the daemon in the foreground
 telegraph restart                 restart the daemon and the drawer
@@ -120,8 +125,9 @@ need a compositor with layer shell (Hyprland, sway, niri). Elsewhere, grab a tar
 <a href="https://github.com/Lamproom/telegraph/releases">releases</a> (each one also
 carries the man page, shell completions, the systemd unit, the D-Bus service
 file and example configs) or build from source:</p>
-<pre><code class="language-sh"># Arch: the drawer's libraries
-sudo pacman -S --needed gtk4 gtk4-layer-shell
+<pre><code class="language-sh"># Arch: the drawer's libraries, and PipeWire to see screen shares (its
+# bindings are generated with clang)
+sudo pacman -S --needed gtk4 gtk4-layer-shell pipewire clang
 
 git clone https://github.com/Lamproom/telegraph
 cd telegraph
@@ -179,7 +185,8 @@ D-Bus service file from <code>~/.local/share/dbus-1/services/</code>,
 </code></pre>
 <p>The module prints a bell and the unread count, and a new line only when
 something changes. Its class is <code>quiet</code>, <code>frost</code>, <code>amber</code> or <code>red</code>, plus
-<code>dnd</code> while do not disturb is on, so you color it in waybar's <code>style.css</code>.
+<code>dnd</code> while do not disturb is on and <code>sharing</code> while a screen share holds
+popups, so you color it in waybar's <code>style.css</code>.
 <a href="https://github.com/Lamproom/telegraph/blob/main/packaging/examples/waybar-style.css"><code>packaging/examples/waybar-style.css</code></a>
 has the colors from the hero. The tooltip shows counts and app names, never
 what a notification says, since tooltips end up in screenshots.</p>
@@ -188,9 +195,10 @@ what a notification says, since tooltips end up in screenshots.</p>
 <a href="https://github.com/Lamproom/telegraph/blob/main/packaging/examples/config.toml"><code>packaging/examples/config.toml</code></a> lists
 them with their defaults: how long popups stay by urgency, how many fit on
 screen, their width and margins, whether critical ones break through do not
-disturb, how many days the history keeps and the drawer's size. The drawer
+disturb or a screen share, whether a share holds popups at all, how many
+days the history keeps and the drawer's size. The drawer
 and popups pick up a change at once; <code>telegraph restart</code> applies the
-daemon's half (timeouts, history).</p>
+daemon's half (timeouts, screen shares, history).</p>
 <p>Restyle every drawer in the suite in <code>~/.config/bar-anchor/style.css</code>, or
 only Telegraph's drawer and popups in <code>~/.config/telegraph/style.css</code>. A
 popup's left edge takes the <code>low</code>, <code>caution</code> and <code>stop</code> classes by its
@@ -204,7 +212,7 @@ lifecycle rules, the store and what 0.2 adds.</p>
 <h2 id="license">License</h2>
 <p>MIT.</p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>telegraph --help</code> prints it in 0.6.1.</p>
+<p class="note">Every command, as <code>telegraph --help</code> prints it in 0.7.0.</p>
 
 <pre class="help"><span class="e">telegraph: notifications for waybar, with a lamp, popups and a drawer
 </span><span class="e">
@@ -217,7 +225,7 @@ lifecycle rules, the store and what 0.2 adds.</p>
                                     2h, 1d or 2w
 </span><span class="e">  telegraph clear [--all]           dismiss routine unread notifications (--all includes waiting/critical)
 </span><span class="e">  telegraph status [--json]         unread counts and do not disturb
-</span><span class="e">  telegraph doctor [--json]         check config, daemon, unread count and DND
+</span><span class="e">  telegraph doctor [--json]         check config, daemon and screen-share watch
 </span><span class="e">  telegraph bar                     the waybar module (prints JSON lines)
 </span><span class="e">  telegraph daemon [--replace]      run the daemon in the foreground
 </span><span class="e">  telegraph restart                 restart the daemon and the drawer
@@ -250,6 +258,13 @@ icon_size = 48
 [dnd]
 # Critical notifications still pop up while do not disturb is on.
 critical = true
+
+[share]
+# Hold popups while the screen is shared or recorded. They wait in the drawer,
+# and do not disturb stays as you set it.
+quiet = true
+# Critical notifications still pop up during a share. Off, nothing does.
+critical = false
 
 [history]
 # Days the history keeps every notification.
@@ -286,7 +301,8 @@ gap = 8.0
 <h3 id="example-waybar-stylecss"><code>waybar-style.css</code></h3><pre>/* Telegraph&#x27;s lamp for ~/.config/waybar/style.css: dim when nothing is
    unread, frost for routine ones, amber when one waits on you or while do
    not disturb holds popups (the bell is crossed out), red only when one
-   needs you, which wins over everything. */
+   needs you, which wins over everything. While a screen share holds popups
+   the bell sleeps and has the class `sharing`; its color stays. */
 #custom-telegraph { color: #9ea6b2; }
 #custom-telegraph.frost { color: #88c0d0; }
 #custom-telegraph.amber,

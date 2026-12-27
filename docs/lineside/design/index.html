@@ -34,6 +34,8 @@ clicked by <code>bar_anchor::drawer</code>). The daemon starts it when it has
 something to show and no board is listening.</li>
 <li><code>lineside bar</code> is the waybar module: it subscribes to the socket and
 prints the daemon's lines.</li>
+<li><code>lineside portal</code> is the screen cast portal for niri, a process of its own
+that D-Bus starts. It asks the daemon what to share.</li>
 <li>The CLI talks to the socket and starts the daemon when none runs. A
 daemon whose binary an upgrade replaced is swapped for the new one by
 the next command.</li>
@@ -43,7 +45,8 @@ shelf, the share picker's format, the bar line, config and the protocol. It
 runs no processes and has no GTK, so every rule below has a test there.</p>
 <h2 id="a-shot">A shot</h2>
 <ol>
-<li><strong>Hide.</strong> If the drawer is open, the daemon closes it and waits 350 ms
+<li>
+<p><strong>Hide.</strong> If the drawer is open, the daemon closes it and waits 350 ms
 for it to leave the screen. <code>--delay</code> waits after that. Then the apps
 in <code>[shots] hide</code> (Telegraph and Tannoy by default) get
 <code>{&quot;cmd&quot;:&quot;hide_for_capture&quot;,&quot;ms&quot;:400}</code> on their sockets
@@ -53,23 +56,39 @@ cover for 400 ms. The daemon waits at most 150 ms for their <code>{&quot;ok&quot
 and, when any said yes, 100 ms more for the bar and compositor to draw
 it. An app that is not running or too old to know the request costs
 nothing and stays in the shot. Hyprland's <code>no_screen_share</code> layer rule
-would only black those layers out, so the apps hide themselves.</li>
-<li><strong>Read the desk.</strong> Monitors and windows from Hyprland's socket
+would only black those layers out, so the apps hide themselves.</p>
+</li>
+<li>
+<p><strong>Read the desk.</strong> Monitors and windows from Hyprland's socket
 (<code>j/monitors</code>, <code>j/clients</code>), topmost first. <code>LINESIDE_DESK</code> (a file
-with both lists) stands in for tests.</li>
-<li><strong>Freeze.</strong> <code>grim -t ppm</code> of the whole desk into
+with both lists) stands in for tests.</p>
+</li>
+<li>
+<p><strong>Freeze.</strong> <code>grim -t ppm</code> of the whole desk into
 <code>$XDG_RUNTIME_DIR/lineside/frame.ppm</code>. The board shows each monitor's
 slice of it as a texture under the picker, so whatever was on screen
-(menus, tooltips, the cursor's hover) stays while you pick.</li>
-<li><strong>Pick.</strong> The daemon sends the board a <code>Pick</code> with the desk, the frame
+(menus, tooltips, the cursor's hover) stays while you pick.</p>
+</li>
+<li>
+<p><strong>Pick.</strong> The daemon sends the board a <code>Pick</code> with the desk, the frame
 and a prompt, and waits for <code>Picked</code>: the selection or nothing. A board
 that does not connect within 6 s fails the shot with &quot;the picker did not
 start; see board.log&quot;. A pick open for 10 minutes is cancelled.
-<code>--active</code> and <code>--focused</code> skip the picker.</li>
-<li><strong>Keep.</strong> The daemon crops the frame, draws the marks on it, writes the PNG (to <code>.png.part</code>,
+<code>--active</code> and <code>--focused</code> skip the picker.</p>
+<p>While a colour is picked (from before the freeze until the pick ends)
+Layover's night light is off: the daemon sends
+<code>{&quot;cmd&quot;:&quot;picking&quot;,&quot;on&quot;:true}</code> to its socket
+(<code>LAYOVER_RUNTIME_DIR/daemon.sock</code>, else
+<code>$XDG_RUNTIME_DIR/layover/daemon.sock</code>) and <code>&quot;on&quot;:false</code> when the pick is made, cancelled or failed, or the
+daemon is told to quit. It waits at most 100 ms for each answer, and an
+absent or older Layover changes nothing.</p>
+</li>
+<li>
+<p><strong>Keep.</strong> The daemon crops the frame, draws the marks on it, writes the PNG (to <code>.png.part</code>,
 then renamed), describes it, indexes it, answers an ask, starts the
 frost, makes the thumbnail, moves the links and copies it. Only the
-crop and the PNG can fail the shot.</li>
+crop and the PNG can fail the shot.</p>
+</li>
 </ol>
 <h3 id="the-pickers-rules">The picker's rules</h3>
 <p><code>pick.rs</code>, a state machine from inputs to an outcome:</p>
@@ -221,7 +240,8 @@ the first four words of its title. A name already taken gets <code>-2</code>, <c
 <p>The index keeps the path, the time, the size, the mode, the app, the title,
 the workspace, the monitor, the shell's directory, the repository and its
 commit, every window in the shot with how much of it each covers, the marks
-drawn on it, and who the shot was sent to.</p>
+drawn on it, and who the shot was sent to, where an added picture came from, and which
+boxes are redacted on outgoing copies.</p>
 <h2 id="text">Text</h2>
 <p><code>lineside text</code> is a shot that keeps nothing: the same freeze and picker
 (region first, Tab for a window or a monitor; <code>--active</code> and <code>--focused</code>
@@ -296,6 +316,58 @@ thread; Enter in the box copies the first shot found, Down goes to the
 shots, Esc clears it.</p>
 <p>Thumbnails (480 by 270, cover) are made by the board on a thread of its own
 into <code>~/.cache/lineside/thumbs/&lt;id&gt;.png</code> and remade when the shot is newer.</p>
+<h2 id="redaction">Redaction</h2>
+<p>Before a shot leaves Lineside (clipboard copy, drag out, paired copy, agent
+ask answer, <code>current.png</code> links, or <code>Outgoing</code>), Lineside scans its OCR words
+with bounding boxes (<code>tesseract stdin stdout tsv</code>, mapped back to original
+pixels) against two layers:</p>
+<ol>
+<li><strong>Token shapes</strong> (<code>redact.rs</code>): OCR-resilient scanning at non-alphanumeric
+boundaries for prefixed tokens (<code>gh[pousr]_</code>, <code>github_pat_</code>, <code>glpat-</code>,
+<code>sk-ant-</code>, <code>sk-</code>/<code>sk_live_</code>/<code>sk_test_</code>, <code>[xX][o0][xX][bpars][a-z]?-</code>
+including a duplicated leading <code>X</code>/<code>x</code>, <code>A[KS][I1l|T]A</code>, <code>A[I1l|T]za</code>),
+JWTs (<code>eyJ...</code>), 32+ char hex runs (tolerating minor OCR glitches) and 32+
+char high-entropy base64/base64url runs, plus split same-line spans and
+multi-line wrapped continuations.</li>
+<li><strong>Optional Signal Box (<code>broker</code>) digest match</strong> (<code>broker.rs</code>): when
+<code>grantd.sock</code> (or <code>LINESIDE_BROKER_SOCK</code>) answers, Lineside requests a
+per-boot HMAC key (<code>{&quot;op&quot;:&quot;digest_key&quot;}</code> -&gt;
+<code>{&quot;key&quot;:&quot;&lt;hex&gt;&quot;,&quot;key_id&quot;:&quot;...&quot;,&quot;min_len&quot;:8,&quot;fold&quot;:&quot;v1&quot;,&quot;live&quot;:true}</code>),
+sends keyed HMAC-SHA256 digests of <code>v1</code> confusable-folded raw and split
+candidate tokens (<code>rn</code> -&gt; <code>m</code>, <code>O</code> -&gt; <code>0</code>, <code>l</code>/<code>I</code>/<code>|</code> -&gt; <code>1</code>, floor 6)
+in batches of 4096 via <code>{&quot;op&quot;:&quot;match_digests&quot;,&quot;key_id&quot;:&quot;...&quot;,&quot;digests&quot;:[...]}</code>
+(retrying once on <code>stale_key</code>), and blacks out every returned word <code>index</code>
+from <code>matches</code>. No secret values or OCR text cross the socket, and an absent,
+slow, empty (<code>live: false</code>), or older broker falls back cleanly to layer 1.</li>
+</ol>
+<p>Hits are filled solid black (not blurred) with a 3 px margin on a
+content-addressed cached copy in <code>~/.cache/lineside/redacted/&lt;id&gt;-&lt;tag&gt;.png</code>
+(tagged by source mtime and sorted boxes); the kept shot on the shelf is never
+modified. Redaction is serialized per shot and fails closed: if secrets are
+known and painting fails, or if an installed <code>tesseract</code> fails while scanning,
+Lineside withholds the clipboard, <code>current.png</code> and agent answers instead of
+sending the original (only a missing <code>tesseract</code> binary falls back). Detected
+boxes persist in the shelf index so redacted shots stay redacted after grants
+expire. Editing a shot from the drawer re-scans it and relinks
+<code>current.png</code>/<code>last.png</code>. <code>lineside last</code> returns the outgoing path unless
+<code>--original</code> is passed (starting the daemon to scan if an offline shot is
+unscanned or edited). <code>ls --json</code> includes <code>outgoing</code> on redacted shots,
+marks unscanned or edited shots with <code>&quot;unscanned&quot;: true</code>, and masks redacted
+tokens as <code>[redacted]</code> in <code>ls --text --json</code>. The drawer shows a <code>redacted N</code>
+chip with a menu (and right-click) to copy the original or its path on purpose.
+<code>[shots] redact = false</code> turns redaction off.</p>
+<h2 id="adding-outside-pictures">Adding outside pictures</h2>
+<p><code>lineside add FILE [--app NAME] [--what TITLE] [--from KIND:REF] [--json]</code>
+sends <code>Add</code> to the daemon, which validates the PNG, copies the raw bytes
+atomically into <code>&lt;shots&gt;/YYYY/MM/</code> (never overwriting an existing name, adding
+<code>-2</code>, <code>-3</code>), records mode <code>added</code> with the given app, title and <code>from</code> source
+(<code>yard:&lt;task&gt;/&lt;run&gt;</code>, <code>logbook:&lt;file&gt;@&lt;seconds&gt;</code>), builds its thumbnail, and
+wakes the background text reader. <code>from</code> must match <code>KIND:REF</code> with an ASCII
+kind (<code>[A-Za-z0-9_-]+</code>), a non-empty ref and no control characters. Unlike a capture, <code>add</code> never touches pending asks, the clipboard, the
+<code>current.png</code>/<code>last.png</code> links or <code>last_region</code> (<code>last.png</code> skips <code>added</code>
+rows when choosing the previous capture). Added pictures join the shelf for
+<code>ls</code>, <code>last</code> and <code>pin</code> (without an ID) in shelf order. The drawer shows
+<code>from &lt;source&gt;</code> in the shot's detail line and <code>ls --json</code> includes <code>from</code>.</p>
 <h2 id="asks">Asks</h2>
 <p><code>lineside request WHAT</code> sends <code>Ask</code>, and the daemon answers when a shot is
 given to it: the next shot taken (<code>Capture</code> with no <code>answer</code> goes to the
@@ -351,12 +423,56 @@ printed is a cancelled share.</p>
 or a connector name) without opening anything. Otherwise it opens the
 picker with window and monitor modes. Either way the line is remembered
 for <code>share.remember_secs</code> and answers the portal's next request once:
-Chrome asks twice per share. When the portal passes <code>--allow-token</code> (the
+Chrome asks twice per share. A portal that names the app gets it back only
+for the same app. When the portal passes <code>--allow-token</code> (the
 app asked to persist the share) and <code>share.restore</code> is on (the default),
 the line carries the <code>r</code> flag (<code>[SELECTION]r/screen:DP-3</code>): the portal
 hands the app a restore token, and its next share of the same source
 starts without the picker. <code>share.restore = false</code> keeps every share
 asking.</p>
+<p><code>lineside share-pick --wlr</code> is <code>chooser_cmd</code> for xdg-desktop-portal-wlr
+(<code>chooser_type = simple</code>). It offers monitors only and prints the bare
+output name (<code>DP-3</code>).</p>
+<h2 id="the-portal">The portal</h2>
+<p><code>lineside portal</code> owns <code>org.freedesktop.impl.portal.desktop.lineside</code> and
+serves <code>org.freedesktop.impl.portal.ScreenCast</code> version 4 at
+<code>/org/freedesktop/portal/desktop</code>: monitors and windows, with the cursor
+hidden, embedded or as metadata. niri does the casting, through its
+<code>org.gnome.Mutter.ScreenCast</code>.</p>
+<ul>
+<li>A session and its request belong to the bus name that made them. Any other
+caller's <code>SelectSources</code> and <code>Start</code> fail, and its <code>Close</code> is
+<code>AccessDenied</code>. At most 64 sessions are open at once; <code>CreateSession</code>
+fails past that.</li>
+<li><code>SelectSources</code> keeps <code>types</code>, <code>cursor_mode</code>, <code>multiple</code> (one stream is
+given either way), <code>persist_mode</code> and <code>restore_data</code>. A cursor mode is one
+bit for the portal (1, 2, 4) and a number for Mutter (0, 1, 2).</li>
+<li><code>Start</code> sends the daemon <code>Share</code> with <code>modes</code>, <code>app</code>, <code>restore</code> and a
+<code>token</code>. The daemon answers with a <code>source</code>: the last answer again, else
+<code>share.monitor</code> with <code>ask = false</code>, else what <code>restore</code> names if it is
+still there, else the picker with those modes. An app that takes only
+windows is always asked. If the app gives up first, or the session ends any
+other way, <code>EndShare {token}</code> takes the picker down.</li>
+<li>Then Mutter's <code>CreateSession</code>, <code>RecordMonitor</code> or <code>RecordWindow</code>, and
+<code>Start</code>. niri may announce the PipeWire node (<code>PipeWireStreamAdded</code>)
+before its <code>Start</code> returns, so one match rule on Mutter's signals is in
+place before the portal owns its name, and the stream is known to the
+session before <code>Start</code> is called. A node that is not there in 5 s fails
+the share.</li>
+<li>Restoring: the app holds a <code>restore_token</code> that only the frontend knows.
+The portal gives and gets <code>restore_data</code>, <code>(suv)</code>: <code>lineside</code>, 1 and a
+JSON string with the source and <code>NIRI_SOCKET</code>. A window is restored only
+in the same niri session and with the same class, since a new session
+gives its ids to other windows. An app that asked to be remembered and is
+not gets <code>persist_mode</code> 0 and no <code>restore_data</code>.</li>
+<li>niri keeps a cast until it is told to stop. So <code>Stop</code> is sent when the
+session or the request is closed, when the start fails, when the frontend
+leaves the bus and when the portal is told to quit. When niri ends the
+cast, or leaves the bus, the session says <code>Closed</code>. Either way its object
+is gone; the request's goes when <code>Start</code> returns.</li>
+<li>The picker offers the windows that have a position. niri gives one only to
+floating windows.</li>
+</ul>
 <h2 id="protocol">Protocol</h2>
 <p>Newline-delimited JSON over the socket, one request per connection, one
 reply line, except <code>Subscribe</code>, which keeps the connection and gets events.</p>
@@ -365,27 +481,28 @@ reply line, except <code>Subscribe</code>, which keeps the connection and gets e
 <code>Text {mode, now, session}</code>,
 <code>Pick {mode, modes, prompt, session}</code>, <code>Picked {id, selection}</code>, <code>Pin {id, session}</code>,
 <code>Ask {what, cwd, timeout_ms}</code>, <code>Answer {ask, shot}</code>, <code>Decline {ask}</code>,
-<code>Share {windows, allow_token, session}</code>, <code>Presence {open}</code>, <code>Quit</code>.</p>
+<code>Share {windows, allow_token, session, modes, app, restore, token}</code>, <code>EndShare {token}</code>, <code>Add {path, app, what, from}</code>, <code>Outgoing {id}</code>, <code>Presence {open}</code>, <code>Quit</code>.</p>
 <p>A selection has its mode, rectangle, monitor, window and <code>marks</code> (in layout
 coordinates). A reply has <code>ok</code> and, as needed, <code>error</code>, <code>snapshot</code>, <code>version</code>, <code>shot</code>,
-<code>selection</code>, <code>colour</code>, <code>text</code>, <code>line</code>, <code>cancelled</code>, <code>stale</code>.</p>
+<code>selection</code>, <code>colour</code>, <code>text</code>, <code>line</code>, <code>source</code>, <code>path</code>, <code>redacted</code>, <code>cancelled</code>, <code>stale</code>.</p>
 <p>Events to the board: <code>Snapshot</code>, <code>Show {anchor}</code>, <code>Toggle {anchor}</code>,
 <code>Hide</code>, <code>Pick {spec}</code>, <code>EndPick {id}</code>, <code>Pin {path, monitor}</code>, <code>Quit</code>. The bar gets its line only.</p>
 <h2 id="config">Config</h2>
 <p><code>~/.config/lineside/config.toml</code>, unknown keys refused with the line that
 has them. <code>packaging/examples/config.toml</code> is every key with its default:
-<code>[shots] dir, clipboard, hide, read_text</code>, <code>[shim] enabled, dir</code>, <code>[marks] color</code>,
+<code>[shots] dir, clipboard, hide, read_text, redact</code>, <code>[shim] enabled, dir</code>, <code>[marks] color</code>,
 <code>[lamp] fresh_minutes</code>,
 <code>[share] ask, monitor, remember_secs, restore</code>, <code>[edit] command</code>, <code>[bar] namespace, show_count</code>,
 <code>[drawer] width, max_height, gap</code>, <code>[theme] font</code>, <code>[[tidy]] app, older_than_days, action, to</code>.</p>
 <h2 id="after-01">After 0.1</h2>
 <p>Filed as tasks in Waybill project <code>lineside</code>:</p>
 <ul>
-<li>Redaction of secrets Signal Box knows, before a shot leaves the shelf.</li>
-<li>Shots Switchyard asks for at the end of a task, and frame grabs from
-Logbook's recordings.</li>
+<li>Broker server side for <code>digest_key</code> / <code>match_digests</code> against granted
+private secrets (Lineside's client and token-shape layer are shipped).</li>
+<li>Switchyard and Logbook callers for <code>lineside add</code> (<code>yard:</code> task run pictures
+and <code>logbook:</code> recording frame grabs).</li>
 </ul>
-</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#pieces">Pieces</a></li><li class="l2"><a href="#a-shot">A shot</a></li><li class="l3"><a href="#the-pickers-rules">The picker's rules</a></li><li class="l3"><a href="#marks">Marks</a></li><li class="l3"><a href="#naming">Naming</a></li><li class="l2"><a href="#text">Text</a></li><li class="l2"><a href="#retakes-and-pairs">Retakes and pairs</a></li><li class="l2"><a href="#pins">Pins</a></li><li class="l2"><a href="#tidy">Tidy</a></li><li class="l2"><a href="#the-shelf">The shelf</a></li><li class="l2"><a href="#asks">Asks</a></li><li class="l2"><a href="#the-lamp">The lamp</a></li><li class="l2"><a href="#the-share-picker">The share picker</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#after-01">After 0.1</a></li></ol></aside></main></div>
+</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#pieces">Pieces</a></li><li class="l2"><a href="#a-shot">A shot</a></li><li class="l3"><a href="#the-pickers-rules">The picker's rules</a></li><li class="l3"><a href="#marks">Marks</a></li><li class="l3"><a href="#naming">Naming</a></li><li class="l2"><a href="#text">Text</a></li><li class="l2"><a href="#retakes-and-pairs">Retakes and pairs</a></li><li class="l2"><a href="#pins">Pins</a></li><li class="l2"><a href="#tidy">Tidy</a></li><li class="l2"><a href="#the-shelf">The shelf</a></li><li class="l2"><a href="#redaction">Redaction</a></li><li class="l2"><a href="#adding-outside-pictures">Adding outside pictures</a></li><li class="l2"><a href="#asks">Asks</a></li><li class="l2"><a href="#the-lamp">The lamp</a></li><li class="l2"><a href="#the-share-picker">The share picker</a></li><li class="l2"><a href="#the-portal">The portal</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#after-01">After 0.1</a></li></ol></aside></main></div>
 <footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
 </body>
 </html>

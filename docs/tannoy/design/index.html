@@ -29,7 +29,8 @@ this is the spec.</p>
 <li><strong>Signals, not polling.</strong> Metadata, state, players and do not disturb all
 arrive as signals. Nothing samples on a timer while the drawer is
 closed. (After a screen share the daemon wakes a few times to learn
-whether it is over; see Screen share.)</li>
+whether it is over, and it asks niri about casts every 2 seconds; see
+Screen share.)</li>
 <li><strong>The player you meant.</strong> Commands and the bar follow the user's pick,
 else the most recently playing player, so two open players never fight
 over the media keys.</li>
@@ -57,6 +58,8 @@ talk to.</li>
   P[&quot;MPRIS players&quot;] -- &quot;PropertiesChanged, Seeked&quot; --&gt; D[&quot;tannoy daemon&quot;]
   S[&quot;swaync, Telegraph, dunst or mako&quot;] -- &quot;SubscribeV2, PropertiesChanged&quot; --&gt; D
   Y[&quot;Hyprland event socket&quot;] -- &quot;screencast&quot; --&gt; D
+  V[&quot;PipeWire graph&quot;] -- &quot;video nodes, links&quot; --&gt; D
+  L[&quot;Logbook&quot;] -- &quot;recording&quot; --&gt; D
   N[&quot;dbus-daemon&quot;] -- &quot;NameOwnerChanged&quot; --&gt; D
   D &lt;-- &quot;local socket, JSON lines&quot; --&gt; B[&quot;tannoy-board (GTK4 layer-shell)&quot;]
   D -- socket --&gt; W[&quot;tannoy bar&lt;br/&gt;waybar custom module&quot;]
@@ -136,8 +139,13 @@ talk to.</li>
 <td><code>TANNOY_RUNTIME_DIR</code></td>
 </tr>
 <tr>
-<td>The share now running</td>
+<td>The share the compositor reports now</td>
 <td><code>$XDG_RUNTIME_DIR/tannoy/share</code></td>
+<td><code>TANNOY_RUNTIME_DIR</code></td>
+</tr>
+<tr>
+<td>The cast PipeWire or Logbook has now</td>
+<td><code>$XDG_RUNTIME_DIR/tannoy/cast</code></td>
 <td><code>TANNOY_RUNTIME_DIR</code></td>
 </tr>
 </tbody>
@@ -220,7 +228,7 @@ everywhere.</p>
 </tr>
 <tr>
 <td>Do not disturb, screen shares</td>
-<td>swaync, Telegraph, dunst, mako; Hyprland</td>
+<td>swaync, Telegraph, dunst, mako; PipeWire, Logbook, Hyprland, niri</td>
 <td>not yet</td>
 <td>not yet</td>
 </tr>
@@ -517,15 +525,57 @@ other programs. With none running, do not disturb is off. One that runs and
 does not answer is not &quot;off&quot;: do not disturb stays as it was (at the start:
 on), and it is asked again after 2, 10 and 30 seconds.</p>
 <h2 id="screen-share">Screen share</h2>
-<p>Under Hyprland the daemon also reads Hyprland's event socket
-(<code>.socket2.sock</code> beside the IPC socket), on its own thread, for the line
-<code>screencast&gt;&gt;STATE,KIND</code>. With <code>dnd.screen_share = true</code> (the default), a
-share hides titles exactly as do not disturb does (the bar, <code>tannoy art</code>, the
-drawer and <code>tannoy status</code>). The snapshot's <code>sharing</code> says whether a share is
-running, and <code>hidden</code> covers both reasons. The bar's tooltip, the drawer's
-card and <code>tannoy status</code> say which one is hiding the title. Notifications are
-left to the notification daemon: Tannoy does not turn on do not disturb for a
-share.</p>
+<p>With <code>dnd.screen_share = true</code> (the default), a share hides titles exactly as
+do not disturb does (the bar, <code>tannoy art</code>, the drawer and <code>tannoy status</code>).
+The snapshot's <code>sharing</code> says whether a share is running, and <code>hidden</code> covers
+both reasons. The bar's tooltip, the drawer's card and <code>tannoy status</code> say
+which one is hiding the title. Notifications are left to the notification
+daemon: Tannoy does not turn on do not disturb for a share.</p>
+<p>Two sources are watched, each on its own thread, and either one hides titles
+(<code>tannoy_core::screencast::union</code>):</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Sees</th>
+<th>Misses</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Casts</code>: PipeWire's graph and Logbook's daemon (<code>bar_anchor::screencast::watch</code>)</td>
+<td>Every share through a portal, on any compositor, for exactly as long as it runs; Logbook's recordings</td>
+<td>Recorders that copy the screen from the compositor themselves (wf-recorder, grim)</td>
+</tr>
+<tr>
+<td><code>Shares</code>: Hyprland's event socket; niri's <code>Casts</code>, asked every 2 seconds</td>
+<td>Under Hyprland, everything that copies the screen; under niri, its casts</td>
+<td>When a share under Hyprland is really over, hence the probe below; other compositors report nothing</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="pipewire-and-logbook">PipeWire and Logbook</h3>
+<p>A cast hides titles from the moment PipeWire has a running or linked screen
+source, or Logbook records, until neither does. A screen that stands still
+stays a cast, so nothing is guessed and nothing wakes the daemon meanwhile.
+While a cast runs, the bar is not asked to redraw for the compositor's sake
+either. The redraw comes once when the cast ends, for 1.2 seconds: something
+PipeWire knows nothing of may have copied the screen beside it.</p>
+<p>PipeWire not answering is not an idle screen. The daemon logs why, keeps
+titles hidden if a cast ran when it was last heard, and connects again on its
+own (after 0.25 seconds, doubling to 5). <code>pipewire_watch</code> in the snapshot says
+whether it answers and <code>pipewire_error</code> why not; <code>tannoy status</code> prints the
+reason and <code>tannoy doctor</code> fails on it.</p>
+<p>While a cast runs, <code>$XDG_RUNTIME_DIR/tannoy/cast</code> says whether PipeWire or
+Logbook had it. A daemon that starts and finds it hides from its first snapshot
+for at least 2 seconds, since the two answer on their own time, and one that
+PipeWire carried until PipeWire has answered.</p>
+<p>The watch ends with the daemon: <code>daemon::retire</code> drops its handle, which waits
+for its threads, before the process exits. The daemon holds its lock then, so
+the watch's callback only passes updates on and never takes it.</p>
+<h3 id="hyprlands-event-socket">Hyprland's event socket</h3>
+<p>The daemon reads <code>.socket2.sock</code>, beside Hyprland's IPC socket, for the line
+<code>screencast&gt;&gt;STATE,KIND</code>.</p>
 <p><strong>A stop is not the end.</strong> Hyprland sends state 1 when a client's session
 copies its first frame, and 0 when the session ends or has copied no frame
 for 500 ms. Clients wait for something to change on screen before they copy,
@@ -553,17 +603,19 @@ bytes: Hyprland cuts them at 1024 bytes, inside a character or not.</p>
 one, so it looks for a socket that accepts: this session's signature first,
 then every directory in <code>$XDG_RUNTIME_DIR/hypr</code>, newest first. When the socket
 closes it looks again, and with none it sleeps in inotify until a directory
-appears. <code>share_watch</code> in the snapshot says whether a socket is open;
-<code>tannoy doctor</code> reports that and not its own environment.</p>
+appears. <code>share_watch</code> in the snapshot says whether a socket is open, and
+<code>share_unsupported</code> why not; <code>tannoy doctor</code> reports that and not its own
+environment.</p>
 <p>While a share runs its Hyprland's name is in <code>$XDG_RUNTIME_DIR/tannoy/share</code>,
 so a daemon that starts in the middle of it (<code>tannoy restart</code>, an upgrade, a
 crash) hides from its first snapshot, until a stop arrives or at most 30
 minutes (2 minutes after a start, which is most likely that share again).</p>
-<p>What this cannot do: Hyprland reports a share once the client is already
-copying, so its first frames can show the title; a share that began before
-the first daemon of the session is not known until its next start; a probe
-cannot be seen while a fullscreen window covers the bar; and other compositors
-report nothing. Hyprland's own <code>no_screen_share</code> layer rule on the <code>waybar</code> and
+<h3 id="what-this-cannot-do">What this cannot do</h3>
+<p>Both sources report a share once it has begun, so its first frames can show the
+title. Of the shares only Hyprland sees, one that began before the first daemon
+of the session is not known until its next start, and a probe cannot be seen
+while a fullscreen window covers the bar. Under sway, GNOME and KDE a recorder
+that does not go through PipeWire is not seen at all. Hyprland's own <code>no_screen_share</code> layer rule on the <code>waybar</code> and
 <code>tannoy</code> namespaces keeps both out of every capture, and is what to use when
 it must never happen.</p>
 <h2 id="cover-art">Cover art</h2>
@@ -722,8 +774,9 @@ subscribed, the daemon starts <code>tannoy-board</code> (next to <code>tannoy</c
 with <code>bus</code>, <code>key</code>, <code>name</code>, <code>desktop_entry</code>, <code>status</code>, <code>track</code>, <code>position</code>,
 <code>shuffle</code> and <code>loop_status</code> (null when the player has neither),
 <code>position_at</code>, <code>rate</code>, the <code>can_*</code> flags and <code>last_playing</code>), <code>active</code>,
-<code>picked</code>, <code>dnd</code>, <code>hidden</code>, <code>sharing</code>, <code>capturing</code> (only while true), <code>share_watch</code>, <code>art</code> and
-<code>config_error</code>. Positions and lengths
+<code>picked</code>, <code>dnd</code>, <code>hidden</code>, <code>sharing</code>, <code>capturing</code> (only while true), <code>share_watch</code>,
+<code>share_unsupported</code> (only when there is a reason), <code>pipewire_watch</code>,
+<code>pipewire_error</code> (the same), <code>art</code> and <code>config_error</code>. Positions and lengths
 are microseconds, times are Unix seconds.</p>
 <h2 id="config-keys">Config keys</h2>
 <div class="scroll"><table>
@@ -778,7 +831,7 @@ are microseconds, times are Unix seconds.</p>
 <tr>
 <td><code>dnd.screen_share</code></td>
 <td><code>true</code></td>
-<td>Hide title and cover while the screen is shared (Hyprland)</td>
+<td>Hide title and cover while the screen is shared or recorded</td>
 </tr>
 <tr>
 <td><code>dnd.mako_mode</code></td>
@@ -907,7 +960,7 @@ the buttons. They follow the keyboard every drawer in the suite shares
 (<code>bar_anchor::keys</code>): Esc closes, the letters and Space never fire with
 Ctrl, Alt, Super, Meta or Hyper held and act once per press (holding one does
 not repeat it), and the arrows repeat while held.</p>
-</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#goals">Goals</a></li><li class="l2"><a href="#non-goals">Non-goals</a></li><li class="l2"><a href="#architecture">Architecture</a></li><li class="l2"><a href="#paths">Paths</a></li><li class="l2"><a href="#platforms">Platforms</a></li><li class="l2"><a href="#mpris">MPRIS</a></li><li class="l2"><a href="#player-pick">Player pick</a></li><li class="l2"><a href="#the-bar">The bar</a></li><li class="l2"><a href="#upgrades">Upgrades</a></li><li class="l2"><a href="#do-not-disturb">Do not disturb</a></li><li class="l2"><a href="#screen-share">Screen share</a></li><li class="l2"><a href="#cover-art">Cover art</a></li><li class="l2"><a href="#anchoring">Anchoring</a></li><li class="l2"><a href="#look">Look</a></li><li class="l2"><a href="#output-device">Output device</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#config-keys">Config keys</a></li><li class="l2"><a href="#keyboard">Keyboard</a></li></ol></aside></main></div>
+</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#goals">Goals</a></li><li class="l2"><a href="#non-goals">Non-goals</a></li><li class="l2"><a href="#architecture">Architecture</a></li><li class="l2"><a href="#paths">Paths</a></li><li class="l2"><a href="#platforms">Platforms</a></li><li class="l2"><a href="#mpris">MPRIS</a></li><li class="l2"><a href="#player-pick">Player pick</a></li><li class="l2"><a href="#the-bar">The bar</a></li><li class="l2"><a href="#upgrades">Upgrades</a></li><li class="l2"><a href="#do-not-disturb">Do not disturb</a></li><li class="l2"><a href="#screen-share">Screen share</a></li><li class="l3"><a href="#pipewire-and-logbook">PipeWire and Logbook</a></li><li class="l3"><a href="#hyprlands-event-socket">Hyprland's event socket</a></li><li class="l3"><a href="#what-this-cannot-do">What this cannot do</a></li><li class="l2"><a href="#cover-art">Cover art</a></li><li class="l2"><a href="#anchoring">Anchoring</a></li><li class="l2"><a href="#look">Look</a></li><li class="l2"><a href="#output-device">Output device</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#config-keys">Config keys</a></li><li class="l2"><a href="#keyboard">Keyboard</a></li></ol></aside></main></div>
 <footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
 </body>
 </html>

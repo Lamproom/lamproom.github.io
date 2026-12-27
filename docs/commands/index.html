@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home on" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc wide"><h1>Every command</h1>
 <p>Each app's <code>--help</code>, as its current release prints it. Type to keep only the commands that match.</p>
 <form class="find" role="search" onsubmit="return false"><label for="q">Filter commands</label><input id="q" type="search" placeholder="doctor, toggle, --json…" autocomplete="off"></form>
-<section class="cmds" id="gantry"><h2><img src="../marks/gantry.svg" alt="" width="28" height="28"><a href="../gantry/#command-reference">Gantry</a> <code>gantry</code></h2><pre class="help"><span class="e">gantry 0.7.0 - GTK4 layer-shell bar for Lamproom
+<section class="cmds" id="gantry"><h2><img src="../marks/gantry.svg" alt="" width="28" height="28"><a href="../gantry/#command-reference">Gantry</a> <code>gantry</code></h2><pre class="help"><span class="e">gantry 0.7.3 - GTK4 layer-shell bar for Lamproom
 </span><span class="e">
 </span><span class="e">Commands:
 </span><span class="e">  run [args...]       Start gantry-bar
@@ -38,7 +38,7 @@
 </span><span class="e">  demo-pulse [id]     Preview escalation and drain animations live
 </span><span class="e">  toggle              Show or hide the bar
 </span><span class="e">  shoot &lt;out.png&gt; ... Render headless screenshot via gantry-bar
-</span></pre></section><section class="cmds" id="depot"><h2><img src="../marks/depot.svg" alt="" width="28" height="28"><a href="../depot/#command-reference">Depot</a> <code>lamproom</code></h2><pre class="help"><span class="e">lamproom 0.3.1 - meta-CLI and theme lamp for the Lamproom suite
+</span></pre></section><section class="cmds" id="depot"><h2><img src="../marks/depot.svg" alt="" width="28" height="28"><a href="../depot/#command-reference">Depot</a> <code>lamproom</code></h2><pre class="help"><span class="e">lamproom 0.4.0 - meta-CLI and theme lamp for the Lamproom suite
 </span><span class="e">
 </span><span class="e">Usage:
 </span><span class="e">  lamproom bar        Waybar/Gantry JSON stream for the theme lamp
@@ -144,6 +144,9 @@
 </span><span class="e">  adopt cron [--from file] [--print]
                            turn your crontab into scheduled tasks
 </span><span class="e">  reload                   re-read config and manifests now
+</span><span class="e">  serve [--listen ADDR] [--demo]
+                           serve read-only viewer API for the phone app
+</span><span class="e">  pair [--url URL] [--new] print pairing link and QR code for the phone app
 </span><span class="e">  bar                      waybar module: stream the aggregate state
 </span><span class="e">  setup [--uninstall]      start Switchyard at login, write a starter config
 </span><span class="e">  doctor                   check the setup
@@ -551,6 +554,10 @@
                                  daemon isn&#x27;t running)
 </span><span class="e">  layover now                    start the saver now
 </span><span class="e">  layover stop                   stop the saver
+</span><span class="e">  layover lock                   lock the session now (line.lock_command)
+</span><span class="e">  layover dark [--delay &lt;duration&gt;]
+                                 darken the screens now, until the next input; the delay
+                                 (&quot;600ms&quot;, &quot;1s&quot;) lets go of the key that asked
 </span><span class="e">  layover hold &lt;duration&gt;        hold the saver, the lock and the dark (&quot;1h&quot;, &quot;30m&quot;);
                                  &quot;+15m&quot; or &quot;-15m&quot; lengthens or shortens a hold
 </span><span class="e">  layover next [&lt;id&gt;]            start the next run with a hack, or skip the one up next
@@ -597,8 +604,10 @@
 </span><span class="e">  daypress theme &lt;name&gt;           Set theme (nord, nord0, gruvbox, catppuccin, tokyo-night, rose-pine, kanagawa, warm-paper, latte, raw, #rrggbb, default)
 </span><span class="e">  daypress card &lt;on|off&gt;          Toggle the left-side Species Info Card on desktop renders
 </span><span class="e">  daypress render &lt;id&gt; --out &lt;png&gt; [--theme &lt;name&gt;] [--width W] [--height H] [--no-card] [--no-matte]
-</span><span class="e">  daypress trace &lt;raster&gt; --out &lt;svg&gt; [--max-k 12] [--k N] [--no-demat] [--turdsize N]
-                                  [--json|--toml]   (--toml prints the almanac.toml colors)
+</span><span class="e">  daypress trace &lt;raster&gt; --out &lt;svg&gt; [--preset sharp|lacy|organic] [--max-k 12] [--k N]
+                                  [--alphamax F] [--opttolerance F] [--min-area N] [--min-de F]
+                                  [--turdsize N] [--no-demat] [--no-overlap] [--json|--toml]
+                                  (--toml prints the almanac.toml colors)
 </span><span class="e">  daypress status                 Print active wallpaper and pool summary
 </span><span class="e">  daypress list [--cat &lt;cat&gt;]     List cataloged plates
 </span><span class="e">  daypress calendar [--month N]   Show themed calendar slots (1..12)
@@ -734,7 +743,7 @@
                                     2h, 1d or 2w
 </span><span class="e">  telegraph clear [--all]           dismiss routine unread notifications (--all includes waiting/critical)
 </span><span class="e">  telegraph status [--json]         unread counts and do not disturb
-</span><span class="e">  telegraph doctor [--json]         check config, daemon, unread count and DND
+</span><span class="e">  telegraph doctor [--json]         check config, daemon and screen-share watch
 </span><span class="e">  telegraph bar                     the waybar module (prints JSON lines)
 </span><span class="e">  telegraph daemon [--replace]      run the daemon in the foreground
 </span><span class="e">  telegraph restart                 restart the daemon and the drawer
@@ -839,8 +848,11 @@
                                     run the [[tidy]] rules now: old shots move to
                                     their archive or the trash (--dry-run: only
                                     list them)
-</span><span class="e">  lineside last [N] [--path | --json]
-                                    the Nth newest shot (1, the default, is the last)
+</span><span class="e">  lineside last [N] [--path | --json] [--original]
+                                    the Nth newest shot (1, the default, is the last);
+                                    returns the outgoing redacted path unless --original
+</span><span class="e">  lineside add FILE [--app NAME] [--what TITLE] [--from KIND:REF] [--json]
+                                    copy an outside PNG onto the shelf with its source
 </span><span class="e">  lineside ls [--since SPAN] [--app NAME] [--text WORDS] [--limit N] [--json]
                                     the shelf, newest first; SPAN is 45s, 30m, 2h,
                                     1d or 2w; WORDS must each be in a shot&#x27;s text
@@ -853,9 +865,13 @@
                                     a selection on the live screen, no shot: prints
                                     X,Y WxH like slurp (MODE: region, window, monitor);
                                     TEXT tops the picker&#x27;s banner
-</span><span class="e">  lineside share-pick [--allow-token]
+</span><span class="e">  lineside share-pick [--allow-token | --wlr]
                                     the screen-share picker for
-                                    xdg-desktop-portal-hyprland (custom_picker_binary)
+                                    xdg-desktop-portal-hyprland (custom_picker_binary);
+                                    --wlr: for xdg-desktop-portal-wlr (chooser_cmd),
+                                    monitors only, prints the bare output name
+</span><span class="e">  lineside portal                   the screen cast portal for niri, which D-Bus
+                                    starts when an app shares the screen
 </span><span class="e">  lineside toggle [--center]        open or close the drawer from the clicked lamp
 </span><span class="e">  lineside show [--center] | hide   open or close the drawer
 </span><span class="e">  lineside status [--json]          today&#x27;s count, the shelf and waiting asks

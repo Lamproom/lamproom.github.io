@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/" class="on" aria-current="page"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/switchyard.svg" alt="" width="56" height="56">
   <div><h1 id="switchyard">Switchyard</h1><p>A dispatch board for the scripts you keep writing.</p></div>
-  <p class="meta"><span>Version 0.13.4</span><span><code>paru -S lamproom-switchyard-bin</code></span><span><a href="https://github.com/Lamproom/switchyard">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 0.16.0</span><span><code>paru -S lamproom-switchyard-bin</code></span><span><a href="https://github.com/Lamproom/switchyard">Source on GitHub</a></span></p>
 </header><article><p align="center">
   <img src="../switchyard/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, with Neovide open on ledger-api's invoice.ts. Switchyard's 3-aspect signal is amber with step bars: storefront is building on the main line. A click springs the board out of it on its Overview tab: the main line with storefront on it and ledger-api and android queued behind, their train of cars over an hour's timeline, then the pinned tasks with their letters. storefront finishes and ledger-api takes the line, then fails in tsc: the signal turns red, the editor underlines minimumCharge on line 212, android takes the line, and ledger-api waits under Needs you. A click on it opens its log on the TypeScript error, which acknowledges the failure: the signal is amber again, for android. The error is copied with its context and a click outside closes the board.">
 </p>
@@ -181,60 +181,35 @@ and probes, and hoarfrost, which never answers:</p>
 <td><strong>Hooks</strong></td>
 <td><code>hooks.on_finish</code> runs your command after every finished run with <code>YARD_TASK</code>, <code>YARD_OUTCOME</code>, <code>YARD_TRIGGER</code>, <code>YARD_ERROR</code> and the run's log in its environment: file a todo when a nightly job fails, close it when the job passes. <code>hooks.on_missed</code> runs the same way when a scheduled slot did not happen. A hook that fails shows on the board.</td>
 </tr>
-<tr>
-<td><strong>Probes</strong></td>
-<td><code>[probe.&lt;id&gt;]</code> tables in <code>tasks.d</code> check that something is up: <code>http</code> (status, a keyword, days left on the certificate), <code>tcp</code>, <code>ping</code>, or a <code>cmd</code> whose exit code decides. Two failures in a row make one down, <code>after = &quot;proxy&quot;</code> holds an app's alert while the proxy in front of it is down, and only changes are recorded and handed to <code>hooks.on_probe</code>, so a check every minute costs nothing while all is well. <code>yard probes</code> shows each one.</td>
-</tr>
-<tr>
-<td><strong>Peers</strong></td>
-<td>Run Switchyard on each machine and add a <code>[[peer]]</code> (its name, the ssh that reaches it, the host) for each other one: the daemon keeps a link to <code>yard link</code> there, shows its lamp and failures, copies its History, says when it went away and links again when it is back. <code>yard peers</code> lists them; the summary covers them all. The boards show the whole swarm: each peer's tiles under a chip of its own (dimmed, &quot;unreachable since 14:02&quot;, while it is away), every machine's probes under Monitors, and a peer's log read over the link. A read-only link's key needs nobody; running or stopping a peer's tasks takes its <code>attended</code> key.</td>
-</tr>
-<tr>
-<td><strong>Summary</strong></td>
-<td><code>[summary] listen = &quot;0.0.0.0:7377&quot;</code> with <code>allow = [&quot;192.168.1.0/24&quot;]</code> serves <code>GET /summary</code>: each machine's lamp, failing and overdue tasks, probes down and next runs as JSON, for a house dashboard, with every job's last runs and every probe's last day hour by hour, and <code>GET /log/&lt;machine&gt;/&lt;task&gt;</code> the end of a task's latest log. Read-only, refused to anyone not allowed. <code>yard summary</code> prints the same JSON.</td>
-</tr>
-<tr>
-<td><strong>Inspection</strong></td>
-<td>Optional: add <code>[inspection]</code> with <code>roots = [&quot;~/code/*&quot;]</code> and a tab lists every repo there with one lamp and the thing that most needs you: commits on no remote, old uncommitted work, merged worktrees and branches, bots committing to your repos. A card shows churn and bug hotspots, monthly rhythm, who writes the code and build output size, and holding <kbd>w</kbd> or <kbd>b</kbd> clears merged worktrees or branches. Tags from each remote (<code>github</code>, your org) filter the list. <code>yard inspect</code> prints the same in a terminal.</td>
-</tr>
-<tr>
-<td><strong>Anchoring</strong></td>
-<td>Reads the bar's position and your click from Hyprland's IPC, so the panel grows out of the icon on any edge. Falls back to a centered panel elsewhere.</td>
-</tr>
-<tr>
-<td><strong>Variants</strong></td>
-<td>Hold a tile (or <kbd>Shift</kbd> + its letter) for its variants: clean build, typed parameters with history (rerun yesterday's branch), open the log, open in your editor, a terminal in the repo, copy the exact command.</td>
-</tr>
-<tr>
-<td><strong>Guarded tasks</strong></td>
-<td><code>confirm = &quot;hold&quot;</code> makes a task fire only after a 1.2 second hold, of its tile, its letter or a row of its variants. <code>confirm = &quot;type&quot;</code> asks you to type its name. The daemon refuses anyone who did neither: <code>yard run</code> asks in a terminal and, without one, wants <code>--confirm &lt;id&gt;</code>. For deploys that drop users.</td>
-</tr>
-<tr>
-<td><strong>Keyboard</strong></td>
-<td>Open it with a keybind and every tile has a letter. Two keystrokes run anything. <code>/</code> filters every task, ranked by how often and how recently you used each task.</td>
-</tr>
-<tr>
-<td><strong>Survives restarts</strong></td>
-<td>Every phase runs in a systemd transient unit. Restarting your bar or the daemon never kills a running app or dev server, and the daemon picks running tasks back up.</td>
-</tr>
-<tr>
-<td><strong>Runtime watch rules</strong></td>
-<td>Regexes on a running task's output raise throttled notifications, for errors that only show up 20 minutes in.</td>
-</tr>
-<tr>
-<td><strong>The Shelf</strong></td>
-<td>A dense list for tasks you rarely run, your installed CLI tools with their descriptions, and your compositor key binds. Stale tasks get a quiet suggestion to move there.</td>
-</tr>
-<tr>
-<td><strong>Waybar module</strong></td>
-<td><code>yard bar</code> streams the aggregate state as waybar JSON. No polling: one idle process instead of a script per button per second.</td>
-</tr>
-<tr>
-<td><strong>Script headers</strong></td>
-<td>Any script with <code># @yard.label ...</code> comments becomes a task without a manifest.</td>
-</tr>
 </tbody>
 </table></div>
+<h2 id="on-your-phone">On your phone</h2>
+<p>Switchyard includes a read-only Android viewer app (<code>android/</code>) that follows one
+or more hosts running <code>yard serve</code>, failing over automatically when a hub goes
+down. Add <code>[phone]</code> to <code>config.toml</code> (optional <code>cert</code> and <code>key</code> for HTTPS),
+enable <code>packaging/switchyard-serve.service</code>, and run <code>yard pair</code> to print the
+pairing link and QR code.</p>
+<div class="scroll"><table>
+  <tr>
+    <td width="25%" valign="top"><img src="../switchyard/assets/docs/assets/screens/android/live.png" alt="Live view on Android: main line status, Watch line toggle, depot cards with running builds and queued jobs, and a 1-hour projected timeline."><br><sub><b>Live</b>: active builds, places, ETAs, timeline, and Watch toggles.</sub></td>
+    <td width="25%" valign="top"><img src="../switchyard/assets/docs/assets/screens/android/tasks.png" alt="Tasks view on Android: filter chips, search box, task rows with status lamps and target badges."><br><sub><b>Tasks</b>: chips, filter, targets and status across peers.</sub></td>
+    <td width="25%" valign="top"><img src="../switchyard/assets/docs/assets/screens/android/history.png" alt="History view on Android: weekly build/wait/failure totals and day-grouped episode cards."><br><sub><b>History</b>: weekly stats, episodes and per-task run strips.</sub></td>
+    <td width="25%" valign="top"><img src="../switchyard/assets/docs/assets/screens/android/fleet.png" alt="Fleet view on Android: machine health cards, battery badge, paired hubs button and probes."><br><sub><b>Fleet</b>: machine health, battery, probes and paired hubs.</sub></td>
+  </tr>
+</table></div>
+| **Probes** | `[probe.<id>]` tables in `tasks.d` check that something is up: `http` (status, a keyword, days left on the certificate), `tcp`, `ping`, or a `cmd` whose exit code decides. Two failures in a row make one down, `after = "proxy"` holds an app's alert while the proxy in front of it is down, and only changes are recorded and handed to `hooks.on_probe`, so a check every minute costs nothing while all is well. `yard probes` shows each one. |
+| **Peers** | Run Switchyard on each machine and add a `[[peer]]` (its name, the ssh that reaches it, the host) for each other one: the daemon keeps a link to `yard link` there, shows its lamp and failures, copies its History, says when it went away and links again when it is back. `yard peers` lists them; the summary covers them all. The boards show the whole swarm: each peer's tiles under a chip of its own (dimmed, "unreachable since 14:02", while it is away), every machine's probes under Monitors, and a peer's log read over the link. A read-only link's key needs nobody; running or stopping a peer's tasks takes its `attended` key. |
+| **Summary** | `[summary] listen = "0.0.0.0:7377"` with `allow = ["192.168.1.0/24"]` serves `GET /summary`: each machine's lamp, failing and overdue tasks, probes down and next runs as JSON, for a house dashboard, with every job's last runs and every probe's last day hour by hour, and `GET /log/<machine>/<task>` the end of a task's latest log. Read-only, refused to anyone not allowed. `yard summary` prints the same JSON. |
+| **Inspection** | Optional: add `[inspection]` with `roots = ["~/code/*"]` and a tab lists every repo there with one lamp and the thing that most needs you: commits on no remote, old uncommitted work, merged worktrees and branches, bots committing to your repos. A card shows churn and bug hotspots, monthly rhythm, who writes the code and build output size, and holding <kbd>w</kbd> or <kbd>b</kbd> clears merged worktrees or branches. Tags from each remote (`github`, your org) filter the list. `yard inspect` prints the same in a terminal. |
+| **Anchoring** | Reads the bar's position and your click from Hyprland's IPC, so the panel grows out of the icon on any edge. Falls back to a centered panel elsewhere. |
+| **Variants** | Hold a tile (or <kbd>Shift</kbd> + its letter) for its variants: clean build, typed parameters with history (rerun yesterday's branch), open the log, open in your editor, a terminal in the repo, copy the exact command. |
+| **Guarded tasks** | `confirm = "hold"` makes a task fire only after a 1.2 second hold, of its tile, its letter or a row of its variants. `confirm = "type"` asks you to type its name. The daemon refuses anyone who did neither: `yard run` asks in a terminal and, without one, wants `--confirm <id>`. For deploys that drop users. |
+| **Keyboard** | Open it with a keybind and every tile has a letter. Two keystrokes run anything. `/` filters every task, ranked by how often and how recently you used each task. |
+| **Survives restarts** | Every phase runs in a systemd transient unit. Restarting your bar or the daemon never kills a running app or dev server, and the daemon picks running tasks back up. |
+| **Runtime watch rules** | Regexes on a running task's output raise throttled notifications, for errors that only show up 20 minutes in. |
+| **The Shelf** | A dense list for tasks you rarely run, your installed CLI tools with their descriptions, and your compositor key binds. Stale tasks get a quiet suggestion to move there. |
+| **Waybar module** | `yard bar` streams the aggregate state as waybar JSON. No polling: one idle process instead of a script per button per second. |
+| **Script headers** | Any script with `# @yard.label ...` comments becomes a task without a manifest. |
 <h2 id="install">Install</h2>
 <p><strong>On Arch</strong>, add <a href="https://github.com/Lamproom/pkgbuilds#install">Lamproom/pkgbuilds</a> to your paru config once, then:</p>
 <pre><code class="language-sh">paru -Sy --pkgbuilds &amp;&amp; paru -S lamproom-switchyard-bin
@@ -418,6 +393,10 @@ attempts = 3
 <td><code>target</code></td>
 <td>Where the task puts the repo, in one word (<code>&quot;web&quot;</code>, <code>&quot;deck&quot;</code>): its last good run's commit is what that place has. See <code>yard where</code>.</td>
 </tr>
+<tr>
+<td><code>shot</code></td>
+<td>Picture produced by the run (relative to the task dir, <code>{param}</code> and <code>~</code> supported): sent to Lineside via <code>lineside add</code> when a run ends <code>ok</code> or <code>failed</code>, and linked on its History card.</td>
+</tr>
 </tbody>
 </table></div>
 <p>The full reference, with every key and the config file, is in
@@ -533,7 +512,7 @@ Switchyard tasks to a repo.</p>
 </tr>
 <tr>
 <td><kbd>←</kbd> <kbd>→</kbd> (a strip)</td>
-<td>step through runs; <kbd>r</kbd> replay, <kbd>l</kbd> its log</td>
+<td>step through runs; <kbd>r</kbd> replay, <kbd>l</kbd> its log, <kbd>s</kbd> its shot</td>
 <td></td>
 </tr>
 <tr>
@@ -598,7 +577,7 @@ things you can run first: <code>cargo fmt --all --check</code>,
 <h2 id="license">License</h2>
 <p><a href="https://github.com/Lamproom/switchyard/blob/main/LICENSE">MIT</a></p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>yard --help</code> prints it in 0.13.4.</p>
+<p class="note">Every command, as <code>yard --help</code> prints it in 0.16.0.</p>
 
 <pre class="help"><span class="e">yard: a dispatch board for the scripts you keep writing
 </span><span class="e">
@@ -648,12 +627,15 @@ things you can run first: <code>cargo fmt --all --check</code>,
 </span><span class="e">  adopt cron [--from file] [--print]
                            turn your crontab into scheduled tasks
 </span><span class="e">  reload                   re-read config and manifests now
+</span><span class="e">  serve [--listen ADDR] [--demo]
+                           serve read-only viewer API for the phone app
+</span><span class="e">  pair [--url URL] [--new] print pairing link and QR code for the phone app
 </span><span class="e">  bar                      waybar module: stream the aggregate state
 </span><span class="e">  setup [--uninstall]      start Switchyard at login, write a starter config
 </span><span class="e">  doctor                   check the setup
 </span><span class="e">  daemon                   run the daemon (the user unit does this)
 </span><span class="e">  version
-</span></pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#why">Why</a></li><li class="l2"><a href="#the-real-thing">The real thing</a></li><li class="l2"><a href="#a-closer-look">A closer look</a></li><li class="l3"><a href="#everything-else-it-does">Everything else it does</a></li><li class="l2"><a href="#install">Install</a></li><li class="l2"><a href="#quick-start">Quick start</a></li><li class="l2"><a href="#manifests">Manifests</a></li><li class="l2"><a href="#cli">CLI</a></li><li class="l3"><a href="#for-coding-agents">For coding agents</a></li><li class="l2"><a href="#keyboard">Keyboard</a></li><li class="l2"><a href="#theming">Theming</a></li><li class="l2"><a href="#how-it-works">How it works</a></li><li class="l2"><a href="#status">Status</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li></ol></aside></main></div>
+</span></pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#why">Why</a></li><li class="l2"><a href="#the-real-thing">The real thing</a></li><li class="l2"><a href="#a-closer-look">A closer look</a></li><li class="l3"><a href="#everything-else-it-does">Everything else it does</a></li><li class="l2"><a href="#on-your-phone">On your phone</a></li><li class="l2"><a href="#install">Install</a></li><li class="l2"><a href="#quick-start">Quick start</a></li><li class="l2"><a href="#manifests">Manifests</a></li><li class="l2"><a href="#cli">CLI</a></li><li class="l3"><a href="#for-coding-agents">For coding agents</a></li><li class="l2"><a href="#keyboard">Keyboard</a></li><li class="l2"><a href="#theming">Theming</a></li><li class="l2"><a href="#how-it-works">How it works</a></li><li class="l2"><a href="#status">Status</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li></ol></aside></main></div>
 <footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
 </body>
 </html>

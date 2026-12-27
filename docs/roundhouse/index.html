@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/" class="on" aria-current="page"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/roundhouse.svg" alt="" width="56" height="56">
   <div><h1 id="roundhouse">Roundhouse</h1><p>One lamp in your bar. Click it and the whole machine slides out.</p></div>
-  <p class="meta"><span>Version 0.11.2</span><span><code>paru -S lamproom-roundhouse-bin</code></span><span><a href="https://github.com/Lamproom/roundhouse">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 0.11.5</span><span><code>paru -S lamproom-roundhouse-bin</code></span><span><a href="https://github.com/Lamproom/roundhouse">Source on GitHub</a></span></p>
 </header><article><p align="center">
   <img src="../roundhouse/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, whose Roundhouse gauge shows three calm frost rings. A click on it springs the Roundhouse drawer out of it and the view rises with it: FROSTYARCH, calm, a sentence saying nothing is waiting and T3code-agents is busiest, then CPU, CPU temperature, GPU, memory, waiting and network each on a gauge with its last minute's low and high, the CPU temperature charted under them with its heads-up line, and CPU by app split into one bar. A click on Memory charts memory instead, and a click on 24h shows the last day as a band. The Network tab shows the way out from here to the router, with the internet and DNS not checked, the public IP hidden behind a button, the links, and each app's download and upload on a log scale. The Storage tab splits all local space by disk and lists each drive's temperature against its limit and its filesystems' fill. A click outside closes the drawer and the view comes back down to the bar.">
 </p>
@@ -125,7 +125,7 @@ it to scripts and agents.</p>
 <pre><code class="language-sh">paru -Sy --pkgbuilds &amp;&amp; paru -S lamproom-roundhouse-bin
 rh doctor
 </code></pre>
-<p>Roundhouse is at 0.9. It runs on Linux with Wayland; on macOS and Windows it
+<p>Roundhouse is at 0.11.5. It runs on Linux with Wayland; on macOS and Windows it
 compiles, but reads nothing yet. Under Hyprland the
 drawer opens at the icon you clicked; under sway and niri it opens on the
 monitor you clicked, at the end of the bar that holds the module (left,
@@ -305,7 +305,7 @@ for how it works.</p>
 <h2 id="license">License</h2>
 <p>MIT</p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>rh --help</code> prints it in 0.11.2.</p>
+<p class="note">Every command, as <code>rh --help</code> prints it in 0.11.5.</p>
 
 <pre class="help"><span class="e">rh: Roundhouse, a system drawer that opens from your bar
 </span><span class="e">
