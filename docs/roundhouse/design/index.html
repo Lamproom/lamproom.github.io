@@ -216,7 +216,7 @@ at once, so the drawer never opens on old data for long.</p>
 </tr>
 <tr>
 <td>CPU model, clock</td>
-<td><code>/proc/cpuinfo</code></td>
+<td><code>/proc/cpuinfo</code> once for model and threads; <code>/sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq</code> while open (falling back to <code>/proc/cpuinfo</code>)</td>
 <td>first sample, then while open</td>
 </tr>
 <tr>
