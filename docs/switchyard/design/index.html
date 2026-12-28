@@ -1566,8 +1566,14 @@ awake hub when one goes down.</p>
 <p><code>yard serve</code> runs beside <code>yard daemon</code> as a normal local socket client (systemd
 user unit <code>packaging/switchyard-serve.service</code>). Every request is <code>GET</code>-only
 (other methods return <code>405</code>) and requires <code>Authorization: Bearer &lt;token&gt;</code> from
-<code>~/.config/switchyard/phone.token</code> (mode <code>0600</code>, re-read per request, compared
-in constant time).</p>
+<code>~/.config/switchyard/phone.token</code> (mode <code>0600</code>, opened per request so rotation,
+deletion, and <code>chmod 000</code> revoke immediately, with a metadata-keyed content
+cache, compared in constant time). Connections support HTTP/1.1 keep-alive (idle
+or malformed/unauthenticated clients close promptly; <code>400</code>/<code>401</code>/<code>405</code> never
+keep alive), <code>/v1/screen</code> and <code>/v1/glance</code> return <code>ETag</code> and honor
+<code>If-None-Match</code> with <code>304 Not Modified</code>, and <code>/v1/screen</code>, <code>/v1/glance</code>,
+<code>/v1/history</code>, <code>/v1/inspection</code>, and <code>/v1/log/*</code> compress responses &gt;= 512 bytes
+when the client sends <code>Accept-Encoding: gzip</code>.</p>
 <div class="scroll"><table>
 <thead>
 <tr>
@@ -2322,7 +2328,9 @@ remembered in <code>state.json</code>, and reversible.</li>
 <p>The socket speaks newline-delimited JSON. Each request is one line and gets one
 reply line, except <code>subscribe</code> and <code>follow</code>, which keep the connection open
 and stream events.</p>
-<pre><code class="language-json">{&quot;cmd&quot;:&quot;run&quot;,&quot;id&quot;:&quot;hollowdeep&quot;,&quot;params&quot;:{&quot;seed&quot;:&quot;7731904&quot;},&quot;variant&quot;:null}
+<pre><code class="language-json">{&quot;cmd&quot;:&quot;ping&quot;}
+{&quot;cmd&quot;:&quot;status&quot;}
+{&quot;cmd&quot;:&quot;run&quot;,&quot;id&quot;:&quot;hollowdeep&quot;,&quot;params&quot;:{&quot;seed&quot;:&quot;7731904&quot;},&quot;variant&quot;:null}
 {&quot;cmd&quot;:&quot;run_at&quot;,&quot;id&quot;:&quot;hollowdeep&quot;,&quot;at&quot;:1795500000,&quot;params&quot;:{}}
 {&quot;cmd&quot;:&quot;run&quot;,&quot;id&quot;:&quot;storefront-deploy&quot;,&quot;confirm&quot;:&quot;storefront-deploy&quot;}
 {&quot;cmd&quot;:&quot;stop&quot;,&quot;id&quot;:&quot;undertow&quot;}
@@ -2343,6 +2351,8 @@ and stream events.</p>
 </code></pre>
 <p>Every reply and every snapshot carries <code>version</code>, the protocol the daemon
 speaks (<code>yard_core::protocol::VERSION</code>; a daemon from before it counts as 0).
+<code>status</code> returns only <code>aggregate</code> (used by the bar module instead of requesting
+a full snapshot).
 The CLI says on stderr, <code>yard doctor</code> fails and a board's banner says which of
 the two to restart when it is not the client's own. Fields either side does not
 know are ignored and missing ones take their default, a state it does not know

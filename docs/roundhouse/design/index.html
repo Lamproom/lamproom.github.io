@@ -231,7 +231,7 @@ at once, so the drawer never opens on old data for long.</p>
 </tr>
 <tr>
 <td>Fans</td>
-<td><code>/sys/class/hwmon/*/fan*_input</code> (spinning ones; label or &quot;chip fanN&quot;), NVML fan percent</td>
+<td><code>/sys/class/hwmon/*/fan*_input</code> (spinning ones; label or &quot;chip fanN&quot;), NVML fan percent (polled every 5 s while open or during a session)</td>
 <td>every sample</td>
 </tr>
 <tr>
@@ -321,7 +321,7 @@ at once, so the drawer never opens on old data for long.</p>
 </tr>
 <tr>
 <td>Ports</td>
-<td><code>/proc/net/{tcp,tcp6}</code> listeners and <code>/proc/net/{udp,udp6}</code> bound service sockets (below 32768, no peer); socket inodes matched to <code>/proc/*/fd</code> for the process, <code>/proc/&lt;pid&gt;/cwd</code> for its directory; exposure from the bound address (<code>0.0.0.0</code>/<code>::</code> every interface, loopback, or one address); IPv4 and IPv6 fold together</td>
+<td>TCP listeners via netlink <code>TCPDIAG_GETSOCK</code> (falling back to <code>/proc/net/{tcp,tcp6}</code>) and <code>/proc/net/{udp,udp6}</code> bound service sockets (below 32768, no peer); socket inodes matched to <code>/proc/*/fd</code> for the process, <code>/proc/&lt;pid&gt;/cwd</code> for its directory; exposure from the bound address (<code>0.0.0.0</code>/<code>::</code> every interface, loopback, or one address); IPv4 and IPv6 fold together</td>
 <td>while open, every 5 s, sharing the owner walk with network by app</td>
 </tr>
 <tr>
@@ -389,9 +389,10 @@ one hides (a share mounted over a local directory, an automount over a
 share) as well as chroots without <code>/</code> or stacked roots, so each path is
 walked through the mount tree by id, and a hidden mount is left out: asking
 about its path would ask, or wake, what covers it.</li>
-<li>Filesystems are sized on helper threads keyed by <code>(mount_id, path)</code> with
-stale entries pruned, local ones too (a failing disk or a FUSE process hangs
-a query as well as a share does), all under one 300 ms deadline. A share's
+<li>Filesystems are sized on persistent helper threads keyed by <code>(mount_id, path)</code>
+with stale entries pruned, local ones too (a failing disk or a FUSE process
+hangs a query as well as a share does), under a shared 300 ms initial deadline
+and 5 ms steady-state wait. A share's
 answer records how long it took (over 300 ms is &quot;slow&quot;). A filesystem that
 keeps its thread busy past two seconds, or answers with an error, is marked
 &quot;not answering&quot; and keeps its last known size; from then on no sample waits
