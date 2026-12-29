@@ -1,6 +1,6 @@
 {
  "bin": "timetable",
- "version": "0.7.3",
+ "version": "0.7.4",
  "screens": [
   {
    "cmd": "timetable --help",
