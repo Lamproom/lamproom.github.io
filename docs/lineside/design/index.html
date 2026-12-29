@@ -64,10 +64,15 @@ would only black those layers out, so the apps hide themselves.</p>
 with both lists) stands in for tests.</p>
 </li>
 <li>
-<p><strong>Freeze.</strong> <code>grim -t ppm</code> of the whole desk into
-<code>$XDG_RUNTIME_DIR/lineside/frame.ppm</code>. The board shows each monitor's
-slice of it as a texture under the picker, so whatever was on screen
-(menus, tooltips, the cursor's hover) stays while you pick.</p>
+<p><strong>Freeze.</strong> With <code>[shots] capture = &quot;auto&quot;</code> (default), Lineside
+captures every <code>wl_output</code> directly via <code>zwlr-screencopy-v1</code> (handling
+<code>Y_INVERT</code>, all eight <code>wl_output</code> transforms, and mixed scales) into
+<code>$XDG_RUNTIME_DIR/lineside/frame.ppm</code> atomically, falling back to
+<code>grim -t ppm</code> if Wayland screencopy is not advertised. <code>&quot;builtin&quot;</code>
+requires <code>zwlr-screencopy-v1</code>; <code>&quot;grim&quot;</code> always spawns <code>grim</code>. The board
+shows each monitor's slice of it as a texture under the picker, so
+whatever was on screen (menus, tooltips, the cursor's hover) stays while
+you pick.</p>
 </li>
 <li>
 <p><strong>Pick.</strong> The daemon sends the board a <code>Pick</code> with the desk, the frame
@@ -127,8 +132,8 @@ crop and the PNG can fail the shot.</p>
 <td></td>
 </tr>
 <tr>
-<td>A, C, D</td>
-<td>arm the pen (arrow, circle, draw); the same letter again puts it away</td>
+<td>A, B, C, D, R</td>
+<td>arm the pen (arrow, box, circle, draw, solid redact); the same letter again puts it away</td>
 <td>the same</td>
 <td>the same</td>
 </tr>
@@ -181,7 +186,7 @@ and these rules take over. <code>mark.rs</code> has the marks and <code>pick.rs<
 <tbody>
 <tr>
 <td>Press</td>
-<td>the mark's first point, then its second: an arrow's tail and tip, two corners of the thing a circle goes around, where a drawn line starts and ends</td>
+<td>the mark's first point, then its second: an arrow's tail and tip, two corners of a box, circle or redaction region, where a drawn line starts and ends</td>
 </tr>
 <tr>
 <td>Motion</td>
@@ -192,7 +197,7 @@ and these rules take over. <code>mark.rs</code> has the marks and <code>pick.rs<
 <td>the mark, from press to release</td>
 </tr>
 <tr>
-<td>A, C, D</td>
+<td>A, B, C, D, R</td>
 <td>that mark from here on; one half placed is dropped</td>
 </tr>
 <tr>
@@ -228,8 +233,10 @@ pixels in <code>marks.color</code> over a dark edge, scaled to the frame.</li>
 and the letters do nothing.</li>
 <li>The shelf keeps the marks in the shot's own pixels, and <code>--json</code> prints
 them as <code>marks</code>: <code>{&quot;arrow&quot;: {&quot;from&quot;: [x, y], &quot;to&quot;: [x, y]}}</code>,
-<code>{&quot;circle&quot;: {&quot;at&quot;: [x, y], &quot;size&quot;: [w, h]}}</code> (the box, not the ellipse) and
-<code>{&quot;draw&quot;: [[x, y], ...]}</code>.</li>
+<code>{&quot;box&quot;: {&quot;at&quot;: [x, y], &quot;size&quot;: [w, h]}}</code>,
+<code>{&quot;circle&quot;: {&quot;at&quot;: [x, y], &quot;size&quot;: [w, h]}}</code> (the box, not the ellipse),
+<code>{&quot;draw&quot;: [[x, y], ...]}</code> and
+<code>{&quot;redact&quot;: {&quot;at&quot;: [x, y], &quot;size&quot;: [w, h]}}</code> (irreversible solid fill).</li>
 </ul>
 <h3 id="naming">Naming</h3>
 <p><code>&lt;dir&gt;/YYYY/MM/DD-HHMM-&lt;app&gt;-&lt;what&gt;.png</code>: the app is the window that covers
@@ -473,6 +480,29 @@ is gone; the request's goes when <code>Start</code> returns.</li>
 <li>The picker offers the windows that have a position. niri gives one only to
 floating windows.</li>
 </ul>
+<h2 id="clipboard-notifications-and-quick-annotate">Clipboard, notifications and Quick Annotate</h2>
+<ul>
+<li><strong>Clipboard.</strong> <code>lineside daemon</code> runs a persistent Wayland clipboard owner
+thread preferring <code>ext-data-control-v1</code> (with <code>zwlr-data-control-v1</code> v2
+fallback). Transfers are served on short-lived non-blocking threads with a
+5 s timeout so a dead reader cannot hang the event loop. <code>text/plain</code>
+items also offer <code>text/plain;charset=utf-8</code> and <code>UTF8_STRING</code>.
+<code>CopyImage</code> caps files at 64 MiB and <code>CopyText</code> caps text at 16 MiB.
+<code>wl-copy</code> is used only as a fallback when native data control or the
+daemon is unavailable.</li>
+<li><strong>Notifications.</strong> <code>lineside colour --notify</code> and <code>lineside text --notify</code>
+call <code>org.freedesktop.Notifications.Notify</code> directly over session D-Bus
+(<code>app_name = &quot;Lineside&quot;</code>, <code>expire_timeout = 4000</code>), failing silently when
+no notification server answers.</li>
+<li><strong>Quick Annotate.</strong> When <code>[edit] backend = &quot;builtin&quot;</code>, or <code>&quot;auto&quot;</code> with
+<code>[edit] command</code> unset, <code>e</code> (or Edit) opens a built-in GTK4 editor with
+Arrow (<code>a</code>), Box (<code>b</code>), Circle (<code>c</code>), Draw (<code>d</code>), solid Redact (<code>r</code>),
+Crop (<code>x</code>), Undo (<code>Ctrl+Z</code>), Save &amp; Copy (<code>Enter</code> / <code>Ctrl+S</code>), Cancel
+(<code>Esc</code>), and optional External handoff (<code>Shift+E</code>). Saving applies crop
+first (shifting marks), paints marks, writes the PNG atomically over the
+shot, calls <code>Outgoing</code> to refresh redaction and shelf dimensions, and
+copies the outgoing image through the daemon.</li>
+</ul>
 <h2 id="protocol">Protocol</h2>
 <p>Newline-delimited JSON over the socket, one request per connection, one
 reply line, except <code>Subscribe</code>, which keeps the connection and gets events.</p>
@@ -481,7 +511,7 @@ reply line, except <code>Subscribe</code>, which keeps the connection and gets e
 <code>Text {mode, now, session}</code>,
 <code>Pick {mode, modes, prompt, session}</code>, <code>Picked {id, selection}</code>, <code>Pin {id, session}</code>,
 <code>Ask {what, cwd, timeout_ms}</code>, <code>Answer {ask, shot}</code>, <code>Decline {ask}</code>,
-<code>Share {windows, allow_token, session, modes, app, restore, token}</code>, <code>EndShare {token}</code>, <code>Add {path, app, what, from}</code>, <code>Outgoing {id}</code>, <code>Presence {open}</code>, <code>Quit</code>.</p>
+<code>Share {windows, allow_token, session, modes, app, restore, token}</code>, <code>EndShare {token}</code>, <code>Add {path, app, what, from}</code>, <code>Outgoing {id, edited, crop, base_size, base_mtime}</code>, <code>CopyImage {path}</code>, <code>CopyText {text}</code>, <code>Presence {open}</code>, <code>Quit</code>.</p>
 <p>A selection has its mode, rectangle, monitor, window and <code>marks</code> (in layout
 coordinates). A reply has <code>ok</code> and, as needed, <code>error</code>, <code>snapshot</code>, <code>version</code>, <code>shot</code>,
 <code>selection</code>, <code>colour</code>, <code>text</code>, <code>line</code>, <code>source</code>, <code>path</code>, <code>redacted</code>, <code>cancelled</code>, <code>stale</code>.</p>
@@ -490,9 +520,9 @@ coordinates). A reply has <code>ok</code> and, as needed, <code>error</code>, <c
 <h2 id="config">Config</h2>
 <p><code>~/.config/lineside/config.toml</code>, unknown keys refused with the line that
 has them. <code>packaging/examples/config.toml</code> is every key with its default:
-<code>[shots] dir, clipboard, hide, read_text, redact</code>, <code>[shim] enabled, dir</code>, <code>[marks] color</code>,
+<code>[shots] dir, clipboard, hide, read_text, redact, capture</code>, <code>[shim] enabled, dir</code>, <code>[marks] color</code>,
 <code>[lamp] fresh_minutes</code>,
-<code>[share] ask, monitor, remember_secs, restore</code>, <code>[edit] command</code>, <code>[bar] namespace, show_count</code>,
+<code>[share] ask, monitor, remember_secs, restore</code>, <code>[edit] command, backend</code>, <code>[bar] namespace, show_count</code>,
 <code>[drawer] width, max_height, gap</code>, <code>[theme] font</code>, <code>[[tidy]] app, older_than_days, action, to</code>.</p>
 <h2 id="after-01">After 0.1</h2>
 <p>Filed as tasks in Waybill project <code>lineside</code>:</p>
@@ -502,7 +532,7 @@ private secrets (Lineside's client and token-shape layer are shipped).</li>
 <li>Switchyard and Logbook callers for <code>lineside add</code> (<code>yard:</code> task run pictures
 and <code>logbook:</code> recording frame grabs).</li>
 </ul>
-</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#pieces">Pieces</a></li><li class="l2"><a href="#a-shot">A shot</a></li><li class="l3"><a href="#the-pickers-rules">The picker's rules</a></li><li class="l3"><a href="#marks">Marks</a></li><li class="l3"><a href="#naming">Naming</a></li><li class="l2"><a href="#text">Text</a></li><li class="l2"><a href="#retakes-and-pairs">Retakes and pairs</a></li><li class="l2"><a href="#pins">Pins</a></li><li class="l2"><a href="#tidy">Tidy</a></li><li class="l2"><a href="#the-shelf">The shelf</a></li><li class="l2"><a href="#redaction">Redaction</a></li><li class="l2"><a href="#adding-outside-pictures">Adding outside pictures</a></li><li class="l2"><a href="#asks">Asks</a></li><li class="l2"><a href="#the-lamp">The lamp</a></li><li class="l2"><a href="#the-share-picker">The share picker</a></li><li class="l2"><a href="#the-portal">The portal</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#after-01">After 0.1</a></li></ol></aside></main></div>
+</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#pieces">Pieces</a></li><li class="l2"><a href="#a-shot">A shot</a></li><li class="l3"><a href="#the-pickers-rules">The picker's rules</a></li><li class="l3"><a href="#marks">Marks</a></li><li class="l3"><a href="#naming">Naming</a></li><li class="l2"><a href="#text">Text</a></li><li class="l2"><a href="#retakes-and-pairs">Retakes and pairs</a></li><li class="l2"><a href="#pins">Pins</a></li><li class="l2"><a href="#tidy">Tidy</a></li><li class="l2"><a href="#the-shelf">The shelf</a></li><li class="l2"><a href="#redaction">Redaction</a></li><li class="l2"><a href="#adding-outside-pictures">Adding outside pictures</a></li><li class="l2"><a href="#asks">Asks</a></li><li class="l2"><a href="#the-lamp">The lamp</a></li><li class="l2"><a href="#the-share-picker">The share picker</a></li><li class="l2"><a href="#the-portal">The portal</a></li><li class="l2"><a href="#clipboard-notifications-and-quick-annotate">Clipboard, notifications and Quick Annotate</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#after-01">After 0.1</a></li></ol></aside></main></div>
 <footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
 </body>
 </html>

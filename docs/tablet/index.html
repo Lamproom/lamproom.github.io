@@ -21,14 +21,14 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/" class="on" aria-current="page"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/tablet.svg" alt="" width="56" height="56">
   <div><h1 id="tablet">Tablet</h1><p>A VPN lamp that only says connected when the tunnel works.</p></div>
-  <p class="meta"><span>Version 0.4.2</span><span><code>paru -S lamproom-tablet-bin</code></span><span><a href="https://github.com/Lamproom/tablet">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 0.6.2</span><span><code>paru -S lamproom-tablet-bin</code></span><span><a href="https://github.com/Lamproom/tablet">Source on GitHub</a></span></p>
 </header><article><p align="center">
   <img src="../tablet/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, whose Tablet network lamp is dim. In a terminal an agent runs tablet need work for a Gradle build, and the lamp turns amber with the word asked. A click opens the Tablet drawer out of it: the agent&#x27;s request with its command, directory and unverified reason, Connect work and Not now, over the work profile, which is off. A click on Connect work starts openvpn3: the lamp pulses an ellipsis, then says sign in while openvpn3 waits for the web sign-in, goes plain once the tunnel is up and frost once both probes answered through it, and the drawer holds work with its traffic graph while the build runs in the terminal. The server goes quiet: the probes fail twice, the lamp says stale in orange and the drawer says openvpn3 says connected but all 2 probes failed twice in a row. A click on Reconnect brings it back. The Checks tab shows both probes, the resolvers and the routing-only zone on tun0 and openvpn3&#x27;s counters; the History tab shows connected, stale, connected, sign in and an older disconnect. A click outside closes the drawer.">
 </p>
 <p align="center">
-  <b>A VPN lamp in your bar that only says connected when the tunnel actually works.</b><br>
-  openvpn3 sessions followed over D-Bus, probes that catch a tunnel gone stale,<br>
-  a drawer that says why, and a way for your agents to ask for the VPN instead of guessing.
+  <b>A unified network and VPN control plane in your bar that only says connected when probes actually answer.</b><br>
+  Ethernet, Wi-Fi (<code>iwd</code> and <code>NetworkManager</code>), openvpn3 and WireGuard tunnels,<br>
+  live interface/route/DNS mapping, captive-portal checks, and 6-stage <code>tablet why</code> traces for agents.
 </p>
 <p>On a single-line railway a driver may only enter the section while carrying
 the tablet, a metal token the signal box hands out one at a time, so two
@@ -82,6 +82,22 @@ a name needs and whether it is up. <code>tablet need work -- ./gradlew build</co
 runs the command once <code>work</code> is connected, and while it is not, the lamp
 turns amber and the drawer shows the request with Connect and Not now.
 Nothing connects until you click.</li>
+<li><strong>Physical links, Wi-Fi, and captive portals.</strong> Netlink (<code>rtnetlink</code>) watches
+Ethernet and Wi-Fi links, addresses, routes, negotiated PHY speed/duplex, and
+drop counters with zero polling stalls. Wi-Fi works with both <code>iwd</code> (for
+<code>systemd-networkd</code> hosts) and <code>NetworkManager</code> without activating inactive
+services, passing passphrases straight to the backend Agent in memory without
+logging or persisting them. Optional HTTP 204 captive-portal checks keep
+redirect URLs private inside the daemon and expose <code>Open portal sign-in</code>.</li>
+<li><strong>WireGuard alongside openvpn3.</strong> A profile can specify <code>wg = &quot;wg0&quot;</code> (or a
+config path) instead of <code>ovpn</code> to get the same probes, DNS checks, <code>why</code>, and
+<code>need</code> workflow.</li>
+<li><strong>Gantry native instrument and notifications.</strong> Tablet emits carrier <code>aspect</code>
+and Wi-Fi signal <code>percentage</code> fields and pushes frames directly to Gantry's
+<code>lamps.sock</code> when present (still streaming JSON lines to Waybar via
+<code>tablet bar</code>). Trouble transitions (<code>link_down</code>, <code>link_degraded</code>, <code>portal</code>,
+<code>stale</code>, <code>dropped</code>, waiting agent requests) notify over
+<code>org.freedesktop.Notifications</code>.</li>
 <li><strong>It opens from the icon you clicked.</strong> The drawer springs out of the bar
 on whichever monitor you clicked, with the same anchoring code as the other
 lamps, and looks and behaves like every other drawer of the suite (their
@@ -90,22 +106,27 @@ shared look is bar-anchor's). Restyle every drawer at once in
 <code>~/.config/tablet/style.css</code>; <code>theme.font</code> sets its font.</li>
 </ul>
 <h2 id="whats-in-the-drawer">What's in the drawer</h2>
-<p><strong>Now</strong> has a card per profile, trouble first: how long it has been held (or
-stale, or since when it is down, and why), the tunnel's interface, a graph of
-the last minute of traffic, how many probes answered, and the buttons that
-fit the state: Connect, Disconnect, Reconnect, Check now, Open sign-in,
-Dismiss. An agent's request sits above the tabs with its command, directory
-and its own (unverified) reason. <strong>Checks</strong> lists each probe with its time or its error,
-the resolvers and domains on the tunnel's link, and openvpn3's counters
-(bytes in and out, keepalive timeouts, reconnects, refused sign-ins).
-<strong>Doctor</strong> is openvpn3's health and the setup. <strong>History</strong> is what happened,
-newest first, kept in <code>~/.local/state/tablet/history.jsonl</code>.</p>
+<p><strong>Now</strong> shows any active captive-portal banner first, then a card per VPN
+profile (trouble first: how long held/stale/down and why, interface, live traffic
+graph, probe count, action buttons), followed by Ethernet and Wi-Fi link cards
+and the non-VPN default-egress strip. An agent's request sits above the tabs
+with its command, directory and unverified reason. <strong>Wi-Fi</strong> provides the radio
+toggle, scan trigger, search filter, signal/band/security rows, hidden network
+form, and inline <code>PasswordEntry</code> wiped immediately on submit. <strong>Map</strong> renders a
+live Cairo topology graph colored from <code>bar-anchor</code>'s active palette, an
+on-demand <code>Reveal</code> strip for public egress IP, outside-rule notes, and the
+resolver/route table. <strong>Checks</strong> lists failures first, a unified probe matrix,
+link resolvers and domains, openvpn3's counters, PHY link counters, and an
+interactive 6-stage <code>tablet why</code> trace card. <strong>Doctor</strong> reports openvpn3's health, network stack
+backends, LLMNR, polkit rule, and any overlapping legacy udev DNS hook.
+<strong>History</strong> is what happened, newest first, kept in
+<code>~/.local/state/tablet/history.jsonl</code>.</p>
 <p><kbd>Enter</kbd> presses the panel's primary button when there is one (accept
 a waiting request, connect, reconnect what is in trouble, open a sign-in
 page) and never ends a tunnel that works, <kbd>r</kbd> reconnects (twice for
-a tunnel that works), <kbd>k</kbd> checks now,
+a tunnel that works), <kbd>k</kbd> checks now, <kbd>w</kbd> jumps to Wi-Fi,
 <kbd>Tab</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd> and <kbd>1</kbd> to
-<kbd>4</kbd> switch tabs, the arrows move among the buttons (then
+<kbd>6</kbd> switch tabs, the arrows move among the buttons (then
 <kbd>Enter</kbd> presses the focused one), and <kbd>Esc</kbd> or a click
 outside closes it (on Hyprland 0.55 or newer with its Lua config, the click
 still lands where you aimed it). A key that is held down counts once, and a
@@ -117,7 +138,7 @@ way. Reconnecting a tunnel that works takes a second press on the button too.</p
 tablet doctor
 </code></pre>
 <p>The polkit rule below is at <code>/usr/share/doc/lamproom-tablet-bin/polkit/50-tablet.rules</code>.</p>
-<p>Tablet is at 0.4. It runs on Linux with Wayland and drives
+<p>Tablet is at 0.6. It runs on Linux with Wayland and drives
 <a href="https://github.com/OpenVPN/openvpn3-linux">openvpn3-linux</a> (the client for
 OpenVPN's Access Server and CloudConnexa; on Arch it is the <code>openvpn3</code> AUR
 package). Under Hyprland the drawer opens at the icon you clicked; under sway
@@ -150,10 +171,10 @@ path of your <code>.ovpn</code> file are enough to begin with.</li>
 <p>To upgrade, install the new binaries the same way. The running daemon,
 drawer and bar module notice that their binary was replaced and switch to the
 new one on the next event; <code>tablet restart</code> does it at once.</p>
-<p>To let Tablet set a tunnel's DNS (<code>apply_dns</code>), install the polkit rule. It
-lets members of <code>wheel</code> set the DNS servers and domains of a link (any link,
-not only the tunnel's) through systemd-resolved without a password, the same
-calls <code>resolvectl</code> makes:</p>
+<p>To let Tablet set a tunnel's DNS (<code>apply_dns</code>), set <code>DefaultRoute</code>, or trigger
+explicit <code>systemd-networkd</code> DHCP renewals from the drawer, install
+the polkit rule. It lets active local members of <code>wheel</code> make those exact
+calls without a password:</p>
 <pre><code class="language-sh">sudo install -Dm644 packaging/polkit/50-tablet.rules /etc/polkit-1/rules.d/50-tablet.rules
 </code></pre>
 <p>The daemon starts the first time waybar runs <code>tablet bar</code>. To start it with
@@ -175,20 +196,22 @@ lists and reload waybar (<code>pkill -SIGUSR2 waybar</code>). A click opens the 
 which has the buttons that fit the state; the click itself never connects or
 disconnects anything. A right-click opens it on the Checks tab and a
 middle-click checks now. The module's classes are the lamp's state: <code>off</code>,
-<code>held</code> (a probe answered through it), <code>unchecked</code> (connected, with nothing to
-prove it works), <code>degraded</code> (connected, but some probes fail, or answer
-without going through the tunnel, or it has no interface, or the DNS is
-missing something, or there is no network; or the config is broken),
-<code>connecting</code>, <code>signin</code>, <code>asking</code>,
-<code>stale</code>, <code>failed</code>, <code>dropped</code>, <code>broken</code> (openvpn3 cannot start) and <code>offline</code>
-(no daemon), plus <code>pulse</code> while it waits on something:</p>
+<code>lan-ok</code> (Ethernet online, no VPN), <code>wifi-ok</code> (Wi-Fi online, no VPN),
+<code>held</code> (a probe answered through a VPN), <code>unchecked</code> (VPN connected, nothing to
+prove it works), <code>degraded</code> (some probes fail, DNS is missing something, a LAN
+probe failed, an Ethernet link negotiated below max speed, or the config is
+broken), <code>portal</code> (captive portal sign-in required), <code>down</code> (no default route),
+<code>connecting</code>, <code>signin</code>, <code>asking</code>, <code>stale</code>, <code>failed</code>, <code>dropped</code>, <code>broken</code>
+(openvpn3 cannot start) and <code>offline</code> (no daemon), plus <code>pulse</code> while it waits
+on something:</p>
 <pre><code class="language-css">#custom-tablet.off, #custom-tablet.offline { color: #616e88; }
+#custom-tablet.lan-ok, #custom-tablet.wifi-ok { color: #a3be8c; }
 #custom-tablet.unchecked { color: #c5c8c6; }
 #custom-tablet.held { color: #88c0d0; }
 #custom-tablet.degraded, #custom-tablet.connecting,
 #custom-tablet.signin, #custom-tablet.asking { color: #ebcb8b; }
-#custom-tablet.stale { color: #d08770; }
-#custom-tablet.failed, #custom-tablet.dropped, #custom-tablet.broken { color: #bf616a; }
+#custom-tablet.stale, #custom-tablet.portal { color: #d08770; }
+#custom-tablet.failed, #custom-tablet.dropped, #custom-tablet.broken, #custom-tablet.down { color: #bf616a; }
 #custom-tablet.pulse { animation: tablet-pulse 1.2s ease-in-out infinite alternate; }
 @keyframes tablet-pulse { to { opacity: 0.45; } }
 </code></pre>
@@ -228,6 +251,19 @@ grace = 90    # seconds connecting or reconnecting before it has failed
 # What `tablet doctor --repair` and the drawer's Repair button run.
 repair = &quot;paru -S --rebuild openvpn3&quot;
 terminal = &quot;kitty --hold sh -c&quot;
+
+[network]
+backend = &quot;auto&quot; # auto, networkd, networkmanager, or netlink
+lan_probes = [&quot;192.0.2.1:53&quot;, &quot;nas.lan:22&quot;]
+portal_url = &quot;&quot;
+egress_url = &quot;&quot;
+notify = true
+gantry_push = true
+
+[[network.peer]]
+name = &quot;nas&quot;
+host = &quot;192.0.2.50&quot;
+note = &quot;file server&quot;
 </code></pre>
 <p>A session is matched to a profile by the file it was started from, so one
 you start by hand with <code>openvpn3 session-start --config ~/work.ovpn</code> shows
@@ -269,12 +305,16 @@ tablet reconnect [profile] [--wait]
 tablet ack [profile]              dismiss a dropped or failed profile
 tablet signin [profile]           open the waiting sign-in page again
 tablet check [profile]            check now
-tablet why &lt;host|url&gt;             which profile a host needs and whether it is up
+tablet why &lt;host|url&gt; [--json]    6-stage trace: match, DNS, addr, route, probe, verdict
+tablet map [--json]               interfaces, PHY speeds, routes and split DNS scopes
+tablet wifi [scan|connect &lt;ssid&gt;|disconnect|forget &lt;ssid&gt;|on|off]
+                                  manage Wi-Fi radio and networks
+tablet portal                     open the waiting captive portal sign-in page
 tablet need [profile] [--reason &lt;text&gt;] [--timeout &lt;secs&gt;] -- &lt;command&gt;...
-tablet status [--json]            every profile and session
+tablet status [--json]            every profile, link, Wi-Fi and session
 tablet history [--count &lt;n&gt;]      what happened, newest first
-tablet doctor [--repair]          check openvpn3, the config and the bar
-tablet toggle | show | hide       the drawer (--tab checks opens it there)
+tablet doctor [--repair]          check openvpn3, backends, DNS, polkit and bar
+tablet toggle | show | hide       the drawer (--tab now|wifi|map|checks|doctor|history)
 tablet bar                        the waybar module
 tablet daemon | restart [--force]
 </code></pre>
@@ -358,9 +398,9 @@ and no history even then.</p>
 <h2 id="license">License</h2>
 <p>MIT</p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>tablet --help</code> prints it in 0.4.2.</p>
+<p class="note">Every command, as <code>tablet --help</code> prints it in 0.6.2.</p>
 
-<pre class="help"><span class="e">tablet: the VPN lamp for waybar, around openvpn3
+<pre class="help"><span class="e">tablet: the unified network and VPN lamp for waybar and Gantry
 </span><span class="e">
 </span><span class="e">Usage:
 </span><span class="e">  tablet connect [profile] [--wait]
@@ -373,18 +413,22 @@ and no history even then.</p>
 </span><span class="e">  tablet signin [profile]           open the waiting sign-in page again
 </span><span class="e">  tablet check [profile]            check now: probes, DNS and traffic (exit 75
                                     when a tunnel does not work)
-</span><span class="e">  tablet why &lt;host|url&gt;             which profile a host needs and whether it
-                                    is up (exit 75 when it is down)
+</span><span class="e">  tablet why &lt;host|url&gt; [--json]    6-stage trace: zone, DNS, addr, route, probe,
+                                    verdict (exit 75 when network/VPN is at fault)
+</span><span class="e">  tablet map [--json]               show interfaces, routes and split DNS scopes
+</span><span class="e">  tablet wifi [scan|connect &lt;ssid&gt;|disconnect|forget &lt;ssid&gt;|on|off]
+                                    manage Wi-Fi radio and networks
+</span><span class="e">  tablet portal                     open the waiting captive portal sign-in page
 </span><span class="e">  tablet need [profile] [--reason &lt;text&gt;] [--timeout &lt;secs&gt;] -- &lt;command&gt;...
                                     run a command once the profile is
                                     connected, asking you on the bar first
                                     (exit 75 when it is not)
-</span><span class="e">  tablet status [--json]            every profile and session
+</span><span class="e">  tablet status [--json]            every profile, link, Wi-Fi and session
 </span><span class="e">  tablet history [--count &lt;n&gt;]      what happened, newest first
-</span><span class="e">  tablet doctor [--repair]          check openvpn3, the config and the bar
+</span><span class="e">  tablet doctor [--repair]          check openvpn3, backends, DNS, polkit and bar
 </span><span class="e">  tablet toggle [--tab &lt;name&gt;] [--center]
                                     open or close the drawer from the clicked icon
-                                    (a tab: now, checks, doctor or history)
+                                    (tab: now, wifi, map, checks, doctor, history)
 </span><span class="e">  tablet show [--tab &lt;name&gt;] [--center]
                                     open the drawer
 </span><span class="e">  tablet hide                       close the drawer
@@ -407,6 +451,8 @@ and no history even then.</p>
 [[profile]]
 name = &quot;work&quot;
 ovpn = &quot;~/work.ovpn&quot;
+# Optional WireGuard interface (`wg0`) instead of `ovpn`.
+wg = &quot;&quot;
 # The profile `tablet connect` and the like mean when none is named. Without
 # one, the first.
 default = false
@@ -456,6 +502,20 @@ addresses = false
 # font = &quot;PragmataPro&quot;   # the drawer&#x27;s font family
 # from and accent are still read but ignored: colors are bar-anchor&#x27;s palette,
 # restyled in ~/.config/bar-anchor/style.css or ~/.config/tablet/style.css.
+
+[network]
+backend = &quot;auto&quot;         # auto, networkd, networkmanager, or netlink
+lan_probes = []          # e.g. [&quot;192.0.2.1:53&quot;, &quot;nas.lan:22&quot;]
+portal_url = &quot;&quot;          # optional HTTP 204 endpoint for captive-portal detection
+egress_url = &quot;&quot;          # optional endpoint queried only when clicking Reveal
+notify = true            # send desktop alerts on portal, link drop, stale, or asking
+gantry_push = true       # push frames directly to Gantry&#x27;s lamps.sock when present
+
+# Optional named LAN peers used by `tablet why` and the Map view:
+# [[network.peer]]
+# name = &quot;nas&quot;
+# host = &quot;192.0.2.50&quot;
+# note = &quot;file server&quot;
 </pre>
 <h3 id="example-waybar-modulesjsonc"><code>waybar-modules.jsonc</code></h3><pre>// Waybar module for Tablet, from the README. Merge it into your
 // ~/.config/waybar/config.jsonc and add &quot;custom/tablet&quot; to a modules list.

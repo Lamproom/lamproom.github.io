@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/" class="on" aria-current="page"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/layover.svg" alt="" width="56" height="56">
   <div><h1 id="layover">Layover</h1><p>A screensaver for Wayland that looks after your monitor.</p></div>
-  <p class="meta"><span>Version 0.7.1</span><span><code>paru -S lamproom-layover-bin</code></span><span><a href="https://github.com/Lamproom/layover">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 0.8.3</span><span><code>paru -S lamproom-layover-bin</code></span><span><a href="https://github.com/Lamproom/layover">Source on GitHub</a></span></p>
 </header><article><p align="center">
   <img src="../layover/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills. In a terminal, layover wear has measured Night Mail and Signal Lamps: each run&#x27;s average level, brightest frame, longest lit dwell, hottest area and flashes, and both pass. The arrow in the bar slides out the quiet lamps, and a click on the dim moon among them springs the Layover drawer out of it. Now says Armed, saver after 15m, lock with the dark, screens off after 1h, with the idle line drawn to scale, nothing holding it, holds of 30m to 4h, and the hacks up next as pictures, Night Mail first, with Start saver now and Skip. Hacks is a gallery under a search box, filter chips (All 47, In rotation 46, Off 1, Starred 1 and the families), Measure and Audition: each card a picture of the hack with its family, passes, a star and a switch; Night Mail is up next, Frost Aurora is switched off and dimmed, Signal Lamps is starred. History shows today as a strip (dark overnight, the saver held while a microphone was recording, the saver at lunch, then the lock and the dark) and what the line did and why. Back on Now, Start saver now closes the drawer and the saver fades in over the whole screen, bar included: a dim mail train with lit windows crosses dark hills while the moon climbs over drifting stars and signal lamps. It hands off through black to Signal Lamps, soft red, green, amber and frost lamps drifting out of focus. The mouse moves and the saver is gone at once. In the terminal layover hold 1h says held by you for 1h more and brings the moon out into the bar, red with 1h beside it; layover release sends it back behind the arrow.">
 </p>
@@ -162,13 +162,13 @@ tar -xzf layover-x86_64-unknown-linux-gnu.tar.gz
 install -Dm755 layover layover-board layover-lock -t ~/.local/bin/
 sudo install -Dm644 pam/layover /etc/pam.d/layover
 </code></pre>
-<p>Or build it, which needs Rust and git (for the commit <code>layover --version</code>
-shows):</p>
+<p>Or build it, which needs Rust, git (for the commit <code>layover --version</code>
+shows), <code>clang</code> and PipeWire development headers (<code>libpipewire</code>):</p>
 <pre><code class="language-sh">cargo build --release --locked
 install -Dm755 target/release/{layover,layover-board,layover-lock} -t ~/.local/bin/
 sudo install -Dm644 packaging/pam/layover /etc/pam.d/layover
 </code></pre>
-<p>It needs a Vulkan driver, <code>pactl</code> (for the audio and microphone holds),
+<p>It needs a Vulkan driver, PipeWire (<code>libpipewire</code>, for the audio and microphone holds),
 GTK4 and <code>gtk4-layer-shell</code> (for the drawer) and a compositor with
 <code>ext-idle-notify-v1</code>, <code>wlr-layer-shell</code>, <code>wlr-output-power-management</code> and
 <code>ext-session-lock-v1</code> (for the lock).</p>
@@ -189,7 +189,7 @@ Lua config):</p>
 <p>Then add the lamp to waybar from <code>packaging/examples/waybar-modules.jsonc</code>
 and <code>packaging/examples/waybar-style.css</code>, and run <code>layover doctor</code>. It
 checks the config, the daemon and <code>layover.service</code>, the three Wayland
-protocols, the Vulkan adapter, <code>pactl</code>, Hyprland's socket, the lock command,
+protocols, the Vulkan adapter, PipeWire, Hyprland's socket, the lock command,
 logind, the feeds, the waybar module and the drawer with its libraries, and
 exits 1 when something is broken.</p>
 <h3 id="upgrading">Upgrading</h3>
@@ -233,10 +233,15 @@ pamu2fcfg &gt; ~/.config/Yubico/u2f_keys      # touch the key when it blinks
 <pre><code>auth sufficient pam_u2f.so
 </code></pre>
 <p><code>sufficient</code> lets the key alone unlock; <code>required</code> asks for the key and your
-password. Keep a root shell open while you try it. Enter on an empty field does
-nothing, so to use the key alone type any one character, press Enter and touch
-the key when it blinks. If you don't touch it, that character is tried as
-your password and counts as a wrong one.</p>
+password. Keep a root shell open while you try it. When <code>pam_u2f.so</code> is
+installed and enabled in <code>/etc/pam.d/layover</code> (or in a dedicated
+<code>/etc/pam.d/layover-u2f</code> service containing only <code>auth required pam_u2f.so cue</code>,
+which avoids touching <code>pam_faillock</code> on cancel), <code>layover-lock</code> shows
+<code>[F2] Key</code> in the password well. <code>layover-greeter</code> checks <code>/etc/pam.d/greetd</code>
+for an active <code>pam_u2f.so</code> line to toggle <code>[F2] Key</code>. Both trigger touch
+directly without typing a dummy character, share the same Signal-Box UI
+(<code>layover-ui</code>), live or Daypress backdrop, and burn-in drift, dimming down to a
+drifting clock on dark ground after idle.</p>
 <h2 id="the-lamp">The lamp</h2>
 <div class="scroll"><table>
 <thead>
@@ -695,6 +700,11 @@ albums = [&quot;Family&quot;]
 favorites = false
 </code></pre>
 <p>Without either source they sit out of the rotation.</p>
+<ul>
+<li><code>layover-lock</code> and <code>layover-greeter</code> share <code>crates/layover-ui</code> (identical frosted Signal-Box card, YubiKey touch pulse, shake/Caps-Lock feedback, <code>pam_faillock</code> countdown, Signal Rail, Switchyard-guarded Power drawer, and 47m x 43m OLED drift); <code>layover-greeter</code> adds the pre-login Session &amp; Arch Recovery picker (<code>Lamproom (Niri)</code>, <code>Safe Shell (TTY)</code>, <code>Minimal Recovery</code>) and <code>greetd</code> IPC.</li>
+<li><code>layover sync-greeter</code> atomically writes <code>theme.json</code>, <code>greeter.toml</code>, OLED-dimmed <code>plate.png</code>, and sanitized count-only <code>signal-rail.json</code> to <code>/var/lib/lamproom/greeter/</code>.</li>
+<li><code>layover backdrop</code> runs a fault-isolated headless <code>layover-hacks</code> child streaming BGRX frames so <code>layover-lock</code> stays zero-GPU in-process.</li>
+</ul>
 <h2 id="config">Config</h2>
 <p><code>~/.config/layover/layover.toml</code>. Every key, with its reason and warning, is
 in <a href="https://github.com/Lamproom/layover/blob/main/packaging/examples/config.toml"><code>packaging/examples/config.toml</code></a>. A
@@ -702,7 +712,7 @@ missing file means the shipped defaults.</p>
 <h2 id="license">License</h2>
 <p>MIT</p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>layover --help</code> prints it in 0.7.1.</p>
+<p class="note">Every command, as <code>layover --help</code> prints it in 0.8.3.</p>
 
 <pre class="help"><span class="e">layover: a screensaver for Wayland that looks after your monitor
 </span><span class="e">
@@ -727,7 +737,7 @@ missing file means the shipped defaults.</p>
 </span><span class="e">  layover warm off|on            turn the night light off until morning, or back on
 </span><span class="e">  layover check                  check the config and list every value looser than shipped
 </span><span class="e">  layover doctor                 check the setup: the daemon, the compositor, Vulkan,
-                                 pactl, the lock, waybar and the drawer
+                                 PipeWire, the lock, waybar and the drawer
 </span><span class="e">  layover hacks                  list the hacks (* in the rotation, ** starred)
 </span><span class="e">  layover rotation &lt;id&gt; never|sometimes|often
                                  take a hack out of the rotation, put it back, or star it
@@ -742,6 +752,7 @@ missing file means the shipped defaults.</p>
 </span><span class="e">  layover thumbs [&lt;id&gt;...] [--force] [--first=&lt;id&gt;,&lt;id&gt;] [--gentle]
                                  draw the drawer&#x27;s thumbnails (only stale ones unless --force),
                                  some of them first, with a pause between
+</span><span class="e">  layover sync-greeter           sync theme, settings, plate and Signal Rail to /var/lib/lamproom/greeter/
 </span><span class="e">  layover --version
 </span><span class="e">
 </span><span class="e">The config is ~/.config/layover/layover.toml; `layover check` explains it.
@@ -972,6 +983,51 @@ albums = []
 
 # When true, show only favorite photos (combined with `people` and `albums`).
 favorites = false
+
+[lock]
+# Backdrop behind the Signal-Box card: &quot;hack&quot;, &quot;daypress&quot; or &quot;black&quot;.
+# In `layover-lock`, &quot;hack&quot; runs in a fault-isolated child process so a GPU
+# hang cannot crash the lock screen.
+backdrop = &quot;hack&quot;
+
+# Hack id drawn when backdrop = &quot;hack&quot;.
+hack = &quot;night-mail&quot;
+
+# Idle time on the active lock screen before hiding the card and dimming to
+# the drifting clock. Shortest is &quot;10s&quot;, or &quot;off&quot;.
+idle_dim = &quot;45s&quot;
+
+# Expose Suspend, Reboot, UEFI Setup and Shut Down inside the lock drawer
+# (with double-press confirmation and Switchyard active-job warnings).
+allow_power = true
+
+# Show the privacy-safe top Signal Rail (network speed, temp, disk %, Yard).
+show_rail = true
+
+# Show the [F2] Touch Key trigger for touch-only pam_u2f authentication.
+yubikey = true
+
+[greeter]
+# Pre-login greeter preferences synced into /var/lib/lamproom/greeter/ so
+# `layover-greeter` mirrors your desk without reading $HOME.
+backdrop = &quot;hack&quot;
+hack = &quot;night-mail&quot;
+
+# Idle time before hiding the auth card and dimming to the drifting clock.
+# Shortest is &quot;15s&quot;, or &quot;off&quot;.
+idle_dim = &quot;2m&quot;
+
+# Idle time before darkening outputs using line.dark_with. Shortest is &quot;1m&quot;.
+idle_dark = &quot;10m&quot;
+
+# Show the privacy-safe top Signal Rail on the login screen.
+show_rail = true
+
+# Username pre-selected at boot (empty uses the last user or first human UID).
+default_user = &quot;&quot;
+
+# Session label pre-selected at boot (empty uses the last session or Lamproom (Niri)).
+default_session = &quot;&quot;
 
 [lamp]
 # What turns the moon in your bar amber (&quot;warn&quot;) or red (&quot;error&quot;) while the

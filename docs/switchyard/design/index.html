@@ -339,15 +339,17 @@ filled the cores while compiling counted as a whole-machine job forever,
 and with the default of 4 the line ran one build at a time nearly always
 (2026-12: 222 hours waited for 61 hours built in a week);</li>
 <li><code>MemAvailable</code> covers <code>min_free</code>, plus the head's memory cap, plus what each
-build on the line may still grow by: up to twice the most it has used, in
+build on the line may still grow by: up to half again the most it has used, in
 this run or a recent good one, and never past its cap (the whole cap while
 it has no good build on record and has run under two minutes).</li>
 </ul>
 <p>Heavy builds are FIFO with one exception, the quick lane: a job whose
-usual run (the median of its last clean ones) is at most <code>mainline.quick</code>
-seconds (default 300) and whose memory is known (learned from its runs, or
-asked for with <code>--mem</code> or <code>mem</code>) may start past jobs that wait ahead of it,
-whenever a lane has room for it by the rules above. A waiting job holds its
+usual run (the median of its last clean ones, or for an unseen <code>yard exec</code>
+variant, the slowest sibling's median in the same command family and repo) is
+at most <code>mainline.quick</code> seconds (default 300) and whose memory is known
+(learned from its runs, its siblings, or asked for with <code>--mem</code> or <code>mem</code>) may
+start past jobs that wait ahead of it, whenever a lane has room for it by the
+rules above. A waiting job holds its
 lanes against everything else behind it. Before this, a 20-second test suite
 could wait five hours behind a batch job that waited for memory; quick jobs
 end long before the one they pass would have started, so it loses minutes at
@@ -619,6 +621,30 @@ limits its steps: past it the run is killed and fails with &quot;ran past its 2h
 timeout&quot;, so a hung job is a failure the hooks hear of rather than a quiet
 run that holds every later slot (a slot finding it still going is missed).
 A server's <code>run</code> is not limited, only its build.</p>
+<p><strong>Stalls.</strong> A heavy build (every exec among them) that goes
+<code>mainline.stall</code> (default 20 minutes) with no new line in its log and
+under 0.02 of a core is stalled: a test waiting on a socket, a lock or a
+child that never comes. Its tile says &quot;stalled 25m&quot; after its elapsed
+time, its message (and so <code>yard exec</code>'s stderr) &quot;stalled: no output or CPU
+for 25m&quot;, and <code>stalled</code> in the snapshot says since when. The line counts
+it at the cores it uses, about none, rather than its usual ones, so it no
+longer keeps a place full; its memory still counts. After
+<code>mainline.stall_stop</code> (default 2 hours) of that it is stopped and fails
+with &quot;stalled: no output or CPU for 2h; stopped&quot;, which the hooks hear
+of, and <code>yard exec</code> exits with the code it was killed by. Any output or
+CPU makes it a build again. The quiet is only what was seen: a reading
+that is missing (a place not heard from, a container not up yet) starts
+it over, and a look counts at most 5 seconds, so a machine that slept
+adds none. A task with its own <code>timeout</code> is held to that and only
+flagged. A place counts its served runs the same way but leaves the stop
+to the machine that sent them, which sees the same quiet through the
+place's CPU and the log it copies.</p>
+<p>Not a timeout learned from a command's usual time: the same <code>cargo test</code>
+took 6 seconds warm and 70 cold in one evening, and a batch capture runs
+for hours while it works. In 2026-12 a <code>cargo test</code> hung at 0% CPU on
+hoarfrost for 61 hours (a test joined a thread that waited in <code>accept</code>);
+counted at its usual 1.08 cores it kept the place <code>full</code> for a 13-core
+capture, and every exec routed there queued for hours.</p>
 <p>Each hook runs off the event loop with a minute to finish (past it, the command and
 everything it started are killed), in the task's directory, and its output
 goes to <code>~/.local/state/switchyard/hooks.log</code>. A hook that
@@ -2052,6 +2078,8 @@ share_cores = 4       # builds share the line while together under this many cor
 quick = 300           # seconds: a job usually done this fast, with known memory, passes jobs that wait; 0: strict order
 max_jobs = 3          # most builds on the line at once
 show_idle_places = false  # true: every place keeps its card and track while idle
+stall = &quot;20m&quot;         # a heavy build this long with no output and no CPU is stalled: flagged, counted at no cores; &quot;never&quot; turns it off
+stall_stop = &quot;2h&quot;     # stopped and failed after this long stalled; &quot;never&quot; only flags it
 
 [board]
 width = 640

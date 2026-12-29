@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home on" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc wide"><h1>Every command</h1>
 <p>Each app's <code>--help</code>, as its current release prints it. Type to keep only the commands that match.</p>
 <form class="find" role="search" onsubmit="return false"><label for="q">Filter commands</label><input id="q" type="search" placeholder="doctor, toggle, --json…" autocomplete="off"></form>
-<section class="cmds" id="gantry"><h2><img src="../marks/gantry.svg" alt="" width="28" height="28"><a href="../gantry/#command-reference">Gantry</a> <code>gantry</code></h2><pre class="help"><span class="e">gantry 0.8.1 - GTK4 layer-shell bar for Lamproom
+<section class="cmds" id="gantry"><h2><img src="../marks/gantry.svg" alt="" width="28" height="28"><a href="../gantry/#command-reference">Gantry</a> <code>gantry</code></h2><pre class="help"><span class="e">gantry 0.10.0 - GTK4 layer-shell bar for Lamproom
 </span><span class="e">
 </span><span class="e">Commands:
 </span><span class="e">  run [args...]       Start gantry-bar
@@ -38,13 +38,21 @@
 </span><span class="e">  demo-pulse [id]     Preview escalation and drain animations live
 </span><span class="e">  toggle              Show or hide the bar
 </span><span class="e">  shoot &lt;out.png&gt; ... Render headless screenshot via gantry-bar
-</span></pre></section><section class="cmds" id="depot"><h2><img src="../marks/depot.svg" alt="" width="28" height="28"><a href="../depot/#command-reference">Depot</a> <code>lamproom</code></h2><pre class="help"><span class="e">lamproom 0.4.1 - meta-CLI and theme lamp for the Lamproom suite
+</span></pre></section><section class="cmds" id="depot"><h2><img src="../marks/depot.svg" alt="" width="28" height="28"><a href="../depot/#command-reference">Depot</a> <code>lamproom</code></h2><pre class="help"><span class="e">lamproom 0.8.0 - meta-CLI and theme lamp for the Lamproom suite
 </span><span class="e">
 </span><span class="e">Usage:
 </span><span class="e">  lamproom bar        Waybar/Gantry JSON stream for the theme lamp
-</span><span class="e">  lamproom toggle [--center]
-                      Open or close the lamproom-board theme drawer
-</span><span class="e">  lamproom doctor [--json] [--fast] [--app &lt;id&gt;]
+</span><span class="e">  lamproom toggle [--tab theme|displays|input|portals|defaults|suite] [--center]
+                      Open or close the lamproom-board workbench drawer
+</span><span class="e">  lamproom display &lt;list|init|apply|confirm|revert|profile|watch&gt;
+                      Manage monitor layouts, hotplug profiles, and 15s rollback
+</span><span class="e">  lamproom input &lt;show|init|set|apply|conflicts&gt;
+                      Manage keyboard, pointer, touchpad, and focus policy
+</span><span class="e">  lamproom portal &lt;status|grants|revoke|release|trigger|doctor&gt;
+                      Manage the Lamproom XDG Desktop Portal backend and shortcuts
+</span><span class="e">  lamproom defaults &lt;list|get|set|apps|apply|prune|doctor|export&gt;
+                      Manage XDG default apps (alias: mime)
+</span><span class="e">  lamproom doctor [--json] [--fast] [--mime] [--app &lt;id&gt;]
                       Run shared suite checks and parallel per-app doctors
 </span><span class="e">  lamproom status [--json]
                       Show active theme, bar host, drawers, daemons, and RSS
@@ -57,6 +65,8 @@
                       Print or set suite drawer backdrop scrim intensity
 </span><span class="e">  lamproom setup [--apply] [--app &lt;id&gt;]
                       Inspect or enable suite user services and print manual steps
+</span><span class="e">  lamproom session &lt;start|stop|preflight|status|timeline|reload|mode|run|setup&gt;
+                      Manage the Lamproom Wayland session lifecycle
 </span><span class="e">  lamproom --version  Print version
 </span></pre></section><section class="cmds" id="roundhouse"><h2><img src="../marks/roundhouse.svg" alt="" width="28" height="28"><a href="../roundhouse/#command-reference">Roundhouse</a> <code>rh</code></h2><pre class="help"><span class="e">rh: Roundhouse, a system drawer that opens from your bar
 </span><span class="e">
@@ -469,7 +479,7 @@
       --private       move an existing public secret to the private tier
       --public        store in the public tier (no touch, not redacted)
       --stdin         read the value from stdin instead of a prompt
-</span></pre></section><section class="cmds" id="tablet"><h2><img src="../marks/tablet.svg" alt="" width="28" height="28"><a href="../tablet/#command-reference">Tablet</a> <code>tablet</code></h2><pre class="help"><span class="e">tablet: the VPN lamp for waybar, around openvpn3
+</span></pre></section><section class="cmds" id="tablet"><h2><img src="../marks/tablet.svg" alt="" width="28" height="28"><a href="../tablet/#command-reference">Tablet</a> <code>tablet</code></h2><pre class="help"><span class="e">tablet: the unified network and VPN lamp for waybar and Gantry
 </span><span class="e">
 </span><span class="e">Usage:
 </span><span class="e">  tablet connect [profile] [--wait]
@@ -482,18 +492,22 @@
 </span><span class="e">  tablet signin [profile]           open the waiting sign-in page again
 </span><span class="e">  tablet check [profile]            check now: probes, DNS and traffic (exit 75
                                     when a tunnel does not work)
-</span><span class="e">  tablet why &lt;host|url&gt;             which profile a host needs and whether it
-                                    is up (exit 75 when it is down)
+</span><span class="e">  tablet why &lt;host|url&gt; [--json]    6-stage trace: zone, DNS, addr, route, probe,
+                                    verdict (exit 75 when network/VPN is at fault)
+</span><span class="e">  tablet map [--json]               show interfaces, routes and split DNS scopes
+</span><span class="e">  tablet wifi [scan|connect &lt;ssid&gt;|disconnect|forget &lt;ssid&gt;|on|off]
+                                    manage Wi-Fi radio and networks
+</span><span class="e">  tablet portal                     open the waiting captive portal sign-in page
 </span><span class="e">  tablet need [profile] [--reason &lt;text&gt;] [--timeout &lt;secs&gt;] -- &lt;command&gt;...
                                     run a command once the profile is
                                     connected, asking you on the bar first
                                     (exit 75 when it is not)
-</span><span class="e">  tablet status [--json]            every profile and session
+</span><span class="e">  tablet status [--json]            every profile, link, Wi-Fi and session
 </span><span class="e">  tablet history [--count &lt;n&gt;]      what happened, newest first
-</span><span class="e">  tablet doctor [--repair]          check openvpn3, the config and the bar
+</span><span class="e">  tablet doctor [--repair]          check openvpn3, backends, DNS, polkit and bar
 </span><span class="e">  tablet toggle [--tab &lt;name&gt;] [--center]
                                     open or close the drawer from the clicked icon
-                                    (a tab: now, checks, doctor or history)
+                                    (tab: now, wifi, map, checks, doctor, history)
 </span><span class="e">  tablet show [--tab &lt;name&gt;] [--center]
                                     open the drawer
 </span><span class="e">  tablet hide                       close the drawer
@@ -518,7 +532,8 @@
 </span><span class="e">  logbook mark [--kind K] [--at S] [NOTE...]
                                       mark this moment with an optional tag and aside
 </span><span class="e">  logbook mark --prompt [--center]    open the anchored quick-note popover
-</span><span class="e">  logbook dictate                     start or stop voxtype dictation
+</span><span class="e">  logbook dictate [toggle|start|stop|cancel|status]
+                                      dictate via the configured STT backend
 </span><span class="e">  logbook queue &lt;dir&gt;                 queue a meeting folder for a transcript
 </span><span class="e">  logbook transcribe &lt;dir&gt;            transcribe a meeting folder now
 </span><span class="e">  logbook brief [dir|latest]          generate brief.md + brief.json (preserves raw)
@@ -565,7 +580,7 @@
 </span><span class="e">  layover warm off|on            turn the night light off until morning, or back on
 </span><span class="e">  layover check                  check the config and list every value looser than shipped
 </span><span class="e">  layover doctor                 check the setup: the daemon, the compositor, Vulkan,
-                                 pactl, the lock, waybar and the drawer
+                                 PipeWire, the lock, waybar and the drawer
 </span><span class="e">  layover hacks                  list the hacks (* in the rotation, ** starred)
 </span><span class="e">  layover rotation &lt;id&gt; never|sometimes|often
                                  take a hack out of the rotation, put it back, or star it
@@ -580,6 +595,7 @@
 </span><span class="e">  layover thumbs [&lt;id&gt;...] [--force] [--first=&lt;id&gt;,&lt;id&gt;] [--gentle]
                                  draw the drawer&#x27;s thumbnails (only stale ones unless --force),
                                  some of them first, with a pause between
+</span><span class="e">  layover sync-greeter           sync theme, settings, plate and Signal Rail to /var/lib/lamproom/greeter/
 </span><span class="e">  layover --version
 </span><span class="e">
 </span><span class="e">The config is ~/.config/layover/layover.toml; `layover check` explains it.
@@ -587,9 +603,10 @@
 </span><span class="e">
 </span><span class="e">Usage:
 </span><span class="e">  daypress bar                    Waybar custom module (prints JSON lines on changes)
+</span><span class="e">  daypress daemon                 Run the built-in Wayland layer-shell wallpaper daemon
 </span><span class="e">  daypress toggle [--center]      Open or close the daypress-board drawer
 </span><span class="e">  daypress show [--center]        Open the daypress-board drawer
-</span><span class="e">  daypress apply [opts]           Render and apply today&#x27;s wallpaper via awww
+</span><span class="e">  daypress apply [opts]           Render and apply today&#x27;s wallpaper (builtin daemon or apply_cmd)
                                   (--plate keeps it for the day; --dry-run only renders)
      [--date YYYY-MM-DD] [--plate &lt;id&gt;] [--theme &lt;name&gt;] [--no-card] [--dry-run]
 </span><span class="e">  daypress next                   Swap today to the next in-season plate and apply
@@ -758,20 +775,35 @@
                                     every device: battery, charging, connected
                                     (ls is the same); KIND is mouse, headset,
                                     keyboard, controller, lights or other
-</span><span class="e">  coupler watch [--json]            every device, then a line per change
+</span><span class="e">  coupler watch [--kind volume] [--json]
+                                    every device (or volume), then a line per change
+</span><span class="e">  coupler volumes [--json]          removable drives, SD cards, and LUKS volumes
+                                    (drives is the same)
+</span><span class="e">  coupler drive mount ID [--ro]     mount a removable volume
+</span><span class="e">  coupler drive eject [ID] [--lazy] [--quick]
+                                    flush, unmount, lock, and power off/eject
+</span><span class="e">  coupler drive unlock ID [--broker|--stdin]
+                                    unlock an encrypted LUKS volume
+</span><span class="e">  coupler drive lock ID             lock an unmounted LUKS container
+</span><span class="e">  coupler drive handles ID [--json] list processes holding a mount open
 </span><span class="e">  coupler light [on|off|toggle|PRESET]
                                     the key lights (no argument: their state)
 </span><span class="e">  coupler connect DEVICE            connect a paired Bluetooth device, by id or
 </span><span class="e">  coupler disconnect DEVICE         name (any part of it, any case)
+</span><span class="e">  coupler forget DEVICE             remove a paired Bluetooth device from BlueZ
+</span><span class="e">  coupler trust DEVICE [on|off]     set a paired Bluetooth device&#x27;s Trusted flag
 </span><span class="e">  coupler log [--since SPAN] [--limit N] [--json]
                                     connects and disconnects, newest first;
                                     SPAN is 45s, 30m, 2h, 1d or 2w
 </span><span class="e">  coupler status [--json]           the lamp, low batteries and the lights
 </span><span class="e">  coupler doctor [--json]           check config, daemon, Bluetooth and lights
-</span><span class="e">  coupler toggle [--center]         open or close the drawer from the clicked lamp
-</span><span class="e">  coupler show [--center] | hide    open or close the drawer
-</span><span class="e">  coupler bar [--lights [on|off]]   a waybar module (prints JSON lines): the
-                                    devices lamp, or the key lights lamp
+</span><span class="e">  coupler toggle [--center] [--tab TAB]
+                                    open or close the drawer from the clicked lamp
+</span><span class="e">  coupler show [--center] [--tab TAB] | hide
+                                    open or close the drawer
+</span><span class="e">  coupler bar [--lights [on|off]|--drives]
+                                    a waybar module (prints JSON lines): the
+                                    devices lamp, key lights lamp, or drives lamp
 </span><span class="e">  coupler daemon                    run the daemon in the foreground
 </span><span class="e">  coupler restart                   restart the daemon and the drawer
 </span><span class="e">  coupler --version
@@ -823,8 +855,8 @@
 </span><span class="e">  lineside region [--delay SECS] [--json]  pick a region with two clicks (Space: the
                                     window under the pointer, Tab: window or monitor
                                     mode, Esc: cancel) and keep it; prints its path.
-                                    A, C or D before the second click: draw an arrow,
-                                    a circle or a line on it, then Space
+                                    A, B, C, D or R before the second click: draw an
+                                    arrow, a box, a circle, a line or redact, then Space
 </span><span class="e">  lineside retake [--json]          the last region again, no picker; the shot pairs
                                     with the one it repeats (before and after)
 </span><span class="e">  lineside window [--active] [--delay SECS] [--json]

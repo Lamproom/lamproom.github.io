@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/" class="on" aria-current="page"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/coupler.svg" alt="" width="56" height="56">
   <div><h1 id="coupler">Coupler</h1><p>The battery that runs out first, Bluetooth devices and key lights, in one drawer.</p></div>
-  <p class="meta"><span>Version 0.4.5</span><span><code>paru -S lamproom-coupler-bin</code></span><span><a href="https://github.com/Lamproom/coupler">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 0.6.0</span><span><code>paru -S lamproom-coupler-bin</code></span><span><a href="https://github.com/Lamproom/coupler">Source on GitHub</a></span></p>
 </header><article><p align="center">
   <img src="../coupler/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills. Coupler's battery gauge shows a mouse at 85 percent. The headset is switched on at 22 percent and the lamp turns amber with a headset and 22 percent: it is now the battery that runs out first. A click on the lamp opens the Coupler drawer out of it: 2 devices, 1 needs a charge, the lights off, and an amber Charge soon chip. Under Connected the MX Master 3S mouse at 85 percent over Bluetooth with 18 days left and Disconnect, and the Arctis Nova Pro headset at 22 percent with 3 hours left, an amber meter and border, connected just now through its base station; under Not connected the Razer Leviathan soundbar with Connect. A click on Connect says Connecting, and the soundbar moves up among the connected devices. A click on the Lights tab shows the switch off, two answering, the camera and evening presets and both lights off; a click on the camera preset turns both lights on at 36 and 11 percent, lighting a warm Kelvin dot beside the gauge and marking the preset on. A click outside closes the drawer.">
 </p>
@@ -77,9 +77,16 @@ with the sliders in the Lights tab and save the result as a preset.</li>
 <a href="../logbook/">Logbook</a> is on air, and the lights
 go off while <a href="../layover/">Layover</a>'s saver or
 dark runs, then back as they were.</li>
-<li><strong>Pair from the drawer.</strong> The Pair tab looks for devices while it is
-open; Pair pairs, trusts and connects in one step, and a passkey to
-confirm shows in red.</li>
+<li><strong>Pair and diagnose from the drawer.</strong> Open <strong>Pair</strong> (or press <code>p</code> on
+Devices) to scan with RSSI sorting, class/UUID icons, and a collapsible
+unnamed BLE drawer; scan stops automatically when you close, switch tabs,
+or start pairing. Coupler handles Just Works, numeric comparison, live
+<code>DisplayPasskey</code> digit progress, and PIN/passkey input with auto-trust.
+Click any paired Bluetooth device (or press <code>i</code>) for link role
+(<code>CENTRAL</code>/<code>PERIPHERAL</code>), transport, RSSI, advertised BlueZ capabilities,
+Trust toggle, Re-pair, hold-to-forget, and per-device connect history.
+Active audio routing and codecs stay in Points. Quiet links open
+<code>blueman-manager</code> or <code>bluetoothctl</code> for edge cases.</li>
 <li><strong>Wear, from the same history.</strong> When a battery drains a fifth faster
 and charges a fifth slower than it did months ago, the drawer says so and
 <code>[battery] wear_command</code> can file a task about it.</li>
@@ -92,7 +99,10 @@ have something to fit.</li>
 as every other drawer in the suite. <strong>Devices</strong> lists everything Coupler
 knows, connected first: its battery and a meter, how long it has been
 connected or when it was last seen, and Connect or Disconnect for a paired
-Bluetooth device. <strong>Lights</strong> has the switch, your presets (a click applies
+Bluetooth device. <strong>Drives</strong> manages removable USB drives, SD cards, and
+encrypted volumes via UDisks2 (auto-mount with lock-screen hold policy,
+credential-broker or passphrase unlock, honest <code>syncfs</code> flush progress, and
+<code>/proc</code> open-handle safe-eject diagnostics). <strong>Lights</strong> has the switch, your presets (a click applies
 one), drift notices when a light changed outside Coupler, sliders to tune
 key, fill and temperature live (with Save as preset), and each light's
 level. <strong>Pair</strong> looks for nearby Bluetooth devices while open, pairs,
@@ -104,15 +114,26 @@ device, <kbd>l</kbd> toggles the lights, <kbd>Tab</kbd> or <kbd>1</kbd>-<kbd>4</
 switch tabs and <kbd>Esc</kbd> closes the drawer.</p>
 <h2 id="commands">Commands</h2>
 <pre><code>coupler devices [--kind KIND] [--json]   every device (ls is the same)
-coupler watch [--json]                   every device, then a line per change
+coupler watch [--kind volume] [--json]   every device or volume, then a line per change
+coupler volumes [--json]                 removable drives, SD cards, and encrypted volumes
+coupler drive mount ID [--ro]            mount a removable volume under /media
+coupler drive eject [ID] [--lazy] [--quick]
+                                         flush, unmount, lock, and power off/eject
+coupler drive unlock ID [--broker|--stdin]
+                                         unlock an encrypted volume
+coupler drive lock ID                    lock an unmounted encrypted volume
+coupler drive handles ID [--json]        list processes holding a mount open
 coupler light [on|off|toggle|PRESET]     the key lights (no argument: their state)
 coupler connect DEVICE                   connect a paired Bluetooth device
 coupler disconnect DEVICE                by id or any part of its name
+coupler forget DEVICE                    remove a paired Bluetooth device
+coupler trust DEVICE [on|off]            set Trusted on a paired device
 coupler log [--since SPAN] [--limit N] [--json]
-coupler status [--json]                  the lamp, low batteries and the lights
-coupler toggle [--center]                open or close the drawer from the clicked lamp
-coupler show [--center] | hide           open or close the drawer
-coupler bar [--lights [on|off]]          a waybar module (prints JSON lines)
+coupler status [--json]                  the lamp, low batteries, lights, and drives
+coupler doctor [--json]                  check config, daemon, adapter health, lights, and udev
+coupler toggle [--center] [--tab TAB]    open or close the drawer from the clicked lamp
+coupler show [--center] [--tab TAB] | hide
+coupler bar [--lights [on|off]|--drives] a waybar module (prints JSON lines)
 coupler daemon                           run the daemon in the foreground
 coupler restart                          restart the daemon and the drawer
 </code></pre>
@@ -287,7 +308,7 @@ merge, the socket protocol, the store and what 0.2 and 0.3 add.</p>
 <h2 id="license">License</h2>
 <p>MIT.</p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>coupler --help</code> prints it in 0.4.5.</p>
+<p class="note">Every command, as <code>coupler --help</code> prints it in 0.6.0.</p>
 
 <pre class="help"><span class="e">coupler: batteries, Bluetooth and key lights for waybar, with a lamp and a drawer
 </span><span class="e">
@@ -296,20 +317,35 @@ merge, the socket protocol, the store and what 0.2 and 0.3 add.</p>
                                     every device: battery, charging, connected
                                     (ls is the same); KIND is mouse, headset,
                                     keyboard, controller, lights or other
-</span><span class="e">  coupler watch [--json]            every device, then a line per change
+</span><span class="e">  coupler watch [--kind volume] [--json]
+                                    every device (or volume), then a line per change
+</span><span class="e">  coupler volumes [--json]          removable drives, SD cards, and LUKS volumes
+                                    (drives is the same)
+</span><span class="e">  coupler drive mount ID [--ro]     mount a removable volume
+</span><span class="e">  coupler drive eject [ID] [--lazy] [--quick]
+                                    flush, unmount, lock, and power off/eject
+</span><span class="e">  coupler drive unlock ID [--broker|--stdin]
+                                    unlock an encrypted LUKS volume
+</span><span class="e">  coupler drive lock ID             lock an unmounted LUKS container
+</span><span class="e">  coupler drive handles ID [--json] list processes holding a mount open
 </span><span class="e">  coupler light [on|off|toggle|PRESET]
                                     the key lights (no argument: their state)
 </span><span class="e">  coupler connect DEVICE            connect a paired Bluetooth device, by id or
 </span><span class="e">  coupler disconnect DEVICE         name (any part of it, any case)
+</span><span class="e">  coupler forget DEVICE             remove a paired Bluetooth device from BlueZ
+</span><span class="e">  coupler trust DEVICE [on|off]     set a paired Bluetooth device&#x27;s Trusted flag
 </span><span class="e">  coupler log [--since SPAN] [--limit N] [--json]
                                     connects and disconnects, newest first;
                                     SPAN is 45s, 30m, 2h, 1d or 2w
 </span><span class="e">  coupler status [--json]           the lamp, low batteries and the lights
 </span><span class="e">  coupler doctor [--json]           check config, daemon, Bluetooth and lights
-</span><span class="e">  coupler toggle [--center]         open or close the drawer from the clicked lamp
-</span><span class="e">  coupler show [--center] | hide    open or close the drawer
-</span><span class="e">  coupler bar [--lights [on|off]]   a waybar module (prints JSON lines): the
-                                    devices lamp, or the key lights lamp
+</span><span class="e">  coupler toggle [--center] [--tab TAB]
+                                    open or close the drawer from the clicked lamp
+</span><span class="e">  coupler show [--center] [--tab TAB] | hide
+                                    open or close the drawer
+</span><span class="e">  coupler bar [--lights [on|off]|--drives]
+                                    a waybar module (prints JSON lines): the
+                                    devices lamp, key lights lamp, or drives lamp
 </span><span class="e">  coupler daemon                    run the daemon in the foreground
 </span><span class="e">  coupler restart                   restart the daemon and the drawer
 </span><span class="e">  coupler --version
@@ -419,6 +455,27 @@ gap = 8            # pixels between the bar and the panel
 
 [theme]
 # font = &quot;JetBrains Mono&quot;   # the drawer&#x27;s font family; the suite&#x27;s when unset
+
+[drives]
+# Watch UDisks2 for removable drives, USB sticks, SD cards, and LUKS volumes.
+enabled = true
+# Auto-mount newly inserted unencrypted drives when the session is unlocked.
+auto_mount = true
+# Policy when plugged in while locked: &quot;hold&quot; (default), &quot;deny&quot;, or &quot;known-only&quot;.
+while_locked = &quot;hold&quot;
+# Send Telegraph notifications for mount, eject, held, and busy drives.
+notify = true
+# Command used to open a mounted directory.
+open_command = [&quot;xdg-open&quot;]
+
+# Per-volume overrides keyed by filesystem or LUKS container UUID:
+# [[drives.device]]
+# uuid = &quot;00000000-0000-0000-0000-000000000000&quot;
+# auto_mount = true
+# read_only = false
+# luks_broker_secret = &quot;BACKUP_DISK_LUKS&quot;
+# open_on_mount = false
+# ignore = false
 </pre>
 <h3 id="example-waybar-modulesjsonc"><code>waybar-modules.jsonc</code></h3><pre>// Coupler&#x27;s lamps for ~/.config/waybar/config.jsonc. Add &quot;custom/coupler&quot;
 // to a modules list. The daemon sends a line when something changes; nothing
@@ -443,6 +500,15 @@ gap = 8            # pixels between the bar and the panel
   &quot;restart-interval&quot;: 5,
   &quot;on-click&quot;: &quot;coupler light toggle&quot;,
   &quot;on-click-right&quot;: &quot;coupler show&quot;,
+  &quot;tooltip&quot;: true
+},
+// Optional: removable drives lamp, hidden (empty text) when nothing is plugged in.
+&quot;custom/coupler#drives&quot;: {
+  &quot;exec&quot;: &quot;coupler bar --drives&quot;,
+  &quot;return-type&quot;: &quot;json&quot;,
+  &quot;restart-interval&quot;: 5,
+  &quot;on-click&quot;: &quot;coupler toggle --tab drives&quot;,
+  &quot;on-click-right&quot;: &quot;coupler drive eject --quick&quot;,
   &quot;tooltip&quot;: true
 }
 </pre>

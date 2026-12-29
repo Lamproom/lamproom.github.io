@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/" class="on" aria-current="page"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/concourse.svg" alt="" width="56" height="56">
   <div><h1 id="concourse">Concourse</h1><p>One box for everything on the desk. Super+D, a few letters, Enter.</p></div>
-  <p class="meta"><span>Version 0.7.0</span><span><code>paru -S lamproom-concourse-bin</code></span><span><a href="https://github.com/Lamproom/concourse">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 0.8.0</span><span><code>paru -S lamproom-concourse-bin</code></span><span><a href="https://github.com/Lamproom/concourse">Source on GitHub</a></span></p>
 </header><article><p align="center">
   <img src="../concourse/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, with Neovide and kitty side by side on ~/Sites/ledger and Switchyard's lamp red. Super+D opens Concourse in the middle of the screen: a search box, a card for Standup in 28 minutes, a red card that says 1 failed, ledger: tests, and recent rows. Typing led lists the failed Switchyard task, the ledger repo with its branch and open tasks, a Waybill task, the Neovide window and ledger.toml in one list, each tagged at the right, with a footer that says Enter runs it and Ctrl+Enter shows its log. Enter closes the box and runs the tests again: Switchyard's lamp turns amber, then green. The arrow in the bar slides out the quiet lamps, and a click on the clipboard among them opens the clipboard history out of it: a cargo test command, an image, a token marked as a secret to be forgotten soon, a line from Slack and a pinned color. A click on the command pastes it into kitty.">
 </p>
@@ -152,7 +152,9 @@ footer names the next one.</p>
 Ctrl+Enter, Shift+Enter and Ctrl+letter do the rest: a repo opens a
 terminal there, the editor or the folder; a task shows its log in the terminal (Ctrl+Enter),
 acks (Ctrl+A) or stops (Ctrl+S); a clip pins (Ctrl+P) or forgets (Ctrl+D);
-a window comes here (Shift+Enter) or closes (Ctrl+W). Alt+Enter lists them all.
+a window comes here (Shift+Enter) or closes (Ctrl+W). Alt+Enter lists them all,
+and on a file row opens an inline Open with picker (Ctrl+D sets the default
+through <code>lamproom defaults set</code>).
 The footer always says what the keys do to the selected row. Reboot and
 shut down ask for a second Enter, and say which builds are still running.</p>
 <h3 id="the-power-screen">The power screen</h3>
@@ -193,11 +195,13 @@ screen.</p>
 <p>Apps start in their own systemd scope, so they are not the box's children
 and the OOM killer sees each one alone.</p>
 <h2 id="clipboard-history">Clipboard history</h2>
-<p>The daemon runs <code>wl-paste --watch</code> for text and for images. It skips what
+<p>The daemon watches and serves the Wayland clipboard directly using
+<code>ext-data-control-v1</code> (with <code>zwlr-data-control-v1</code> fallback). It skips what
 password managers mark sensitive, keeps what looks like a token or a key
 for 10 minutes only, and keeps 200 entries (pinned ones never go). Enter
-on a clip pastes it into the window you came from (Ctrl+Shift+V in a
-terminal); Ctrl+Enter only copies.</p>
+on a clip pastes it into the window you came from via
+<code>zwp-virtual-keyboard-v1</code> (Ctrl+Shift+V in a terminal; falls back to
+<code>wtype</code>, <code>ydotool</code>, or <code>dotool</code> when needed); Ctrl+Enter only copies.</p>
 <p>The waybar lamp says whether it is recording: dim while it is, amber
 while a screen share hides previews or you paused it, red when the watcher
 is down. A click opens the history; a right click pauses it for 30
@@ -223,7 +227,7 @@ exactly as it was sent (leading spaces and all), or its number with
 <pre><code class="language-sh">paru -Sy --pkgbuilds &amp;&amp; paru -S lamproom-concourse-bin
 systemctl --user enable --now concourse.service
 </code></pre>
-<pre><code>sudo pacman -S --needed gtk4 gtk4-layer-shell libpipewire clang wl-clipboard wtype fd
+<pre><code>sudo pacman -S --needed gtk4 gtk4-layer-shell libpipewire clang
 git clone https://github.com/Lamproom/concourse.git ~/Sites/concourse
 cd ~/Sites/concourse &amp;&amp; cargo build --release
 install -Dm755 target/release/concourse target/release/concourse-board -t ~/.local/bin/
@@ -249,7 +253,7 @@ parse is reported in the box, and the defaults run.</p>
 <h2 id="license">License</h2>
 <p>MIT</p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>concourse --help</code> prints it in 0.7.0.</p>
+<p class="note">Every command, as <code>concourse --help</code> prints it in 0.8.0.</p>
 
 <pre class="help"><span class="e">concourse: one box for apps, binds, tasks, files, windows and the clipboard
 </span><span class="e">
@@ -302,10 +306,13 @@ scope = true
 terminal = [&quot;kitty&quot;]
 # Window classes that paste with Ctrl+Shift+V instead of Ctrl+V.
 terminal_classes = [&quot;kitty&quot;, &quot;float-term&quot;, &quot;foot&quot;, &quot;Alacritty&quot;, &quot;org.wezfurlong.wezterm&quot;, &quot;com.mitchellh.ghostty&quot;]
+# How paste chords are sent: &quot;auto&quot; (native virtual keyboard, falling back to
+# wtype, ydotool, or dotool), &quot;builtin&quot;, &quot;wtype&quot;, &quot;ydotool&quot;, or &quot;dotool&quot;.
+paste_backend = &quot;auto&quot;
 
 [files]
-# Folders to index, and fd --exclude globs to leave out below them. Hidden
-# files and what .gitignore lists are left out too.
+# Folders to index, and glob patterns to leave out below them (matching
+# fd --exclude semantics). Hidden files and what .gitignore lists are left out too.
 roots = [&quot;~&quot;]
 exclude = [&quot;go/pkg&quot;, &quot;Android/Sdk&quot;, &quot;Rime/backups&quot;, &quot;node_modules&quot;, &quot;target&quot;, &quot;.godot&quot;, &quot;__pycache__&quot;, &quot;.venv&quot;, &quot;venv&quot;]
 # Rebuild when file search opens and the index is older than this (seconds).
