@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/" class="on" aria-current="page"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a><a href="../freight/"><img src="../marks/freight.svg" alt="" width="22" height="22">Freight</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/waybill.svg" alt="" width="56" height="56">
   <div><h1 id="waybill">Waybill</h1><p>A Taskwarrior board for a desk where agents do the building.</p></div>
-  <p class="meta"><span>Version 0.6.4</span><span><code>paru -S lamproom-waybill-bin</code></span><span><a href="https://github.com/Lamproom/waybill">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 0.7.0</span><span><code>paru -S lamproom-waybill-bin</code></span><span><a href="https://github.com/Lamproom/waybill">Source on GitHub</a></span></p>
 </header><article><p align="center">
   <img src="../waybill/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, whose Waybill dot is dim. In a terminal an agent runs waybill ask with two options for a launch discount, and the dot turns amber with a 1 beside it. A click opens the Waybill drawer out of it: three tasks wait on you, the decision first with its options as buttons, then a backup disk to swap and a foley recording, over a sparkline of the week's finished tasks. A click on the first option writes the ruling: the decision leaves the drawer, the drawer says Ruled, the lamp goes dim, and in the terminal the agent's waybill next starts that task with the ruling on it as a visit. A click outside closes the drawer.">
 </p>
@@ -464,7 +464,7 @@ Waybill alone. An edit to either shows at once, without a restart.
 <code>theme.font</code> sets the font.</p>
 <p><a href="../waybill/design/"><code>docs/design.md</code></a> is the spec.</p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>waybill --help</code> prints it in 0.6.4.</p>
+<p class="note">Every command, as <code>waybill --help</code> prints it in 0.7.0.</p>
 
 <pre class="help"><span class="e">waybill: a board for Taskwarrior
 </span><span class="e">
@@ -522,7 +522,11 @@ Waybill alone. An edit to either shows at once, without a restart.
 </span><span class="e">
 </span><span class="e">The bar:
 </span><span class="e">  waybill bar                           The waybar module (prints a line per change)
-</span><span class="e">  waybill toggle                        Open or close the Desk drawer
+</span><span class="e">  waybill toggle [--center]             Open or close the Desk drawer; --center
+                                        opens it mid-screen, for a key binding
+</span><span class="e">  waybill show [--center]               Open the drawer (with an ID, show prints
+                                        that task instead)
+</span><span class="e">  waybill hide                          Close it
 </span><span class="e">
 </span><span class="e">The phone:
 </span><span class="e">  waybill serve [--listen ADDR]         Serve the list to the phone app (serve.* in
