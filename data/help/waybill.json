@@ -1,6 +1,6 @@
 {
  "bin": "waybill",
- "version": "0.6.3",
+ "version": "0.6.4",
  "screens": [
   {
    "cmd": "waybill --help",
