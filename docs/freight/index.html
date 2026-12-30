@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freight: Lamproom docs</title>
+<meta name="description" content="Wayland file manager, atomic transfer queue and FileChooser portal.">
+<link rel="canonical" href="https://lamproom.github.io/freight/">
+<meta property="og:title" content="Freight: Lamproom docs">
+<meta property="og:description" content="Wayland file manager, atomic transfer queue and FileChooser portal.">
+<meta property="og:image" content="https://lamproom.github.io/social.png">
+<link rel="icon" href="../favicon.ico">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the page</a>
+<div class="top"><div class="bar">
+  <a class="brand" href="../"><img src="../marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
+  <a href="../commands/">Commands</a><a href="../config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
+</div></div>
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a><a href="../freight/" class="on" aria-current="page"><img src="../marks/freight.svg" alt="" width="22" height="22">Freight</a></nav><main id="main"><div class="doc"><header class="apphead">
+  <img src="../marks/freight.svg" alt="" width="56" height="56">
+  <div><h1 id="freight">Freight</h1><p>Wayland file manager, atomic transfer queue and FileChooser portal.</p></div>
+  <p class="meta"><span>Version 0.2.0</span><span><code>paru -S lamproom-freight-bin</code></span><span><a href="https://github.com/Lamproom/freight">Source on GitHub</a></span></p>
+</header><article><p align="center">
+  <img src="../freight/assets/docs/assets/hero.svg" alt="A dark desktop under a floating Gantry bar. The quiet desk drawer opens to show Freight's boxcar lamp turning frost during a det33-linux.pck transfer at 64 percent, then red on a hero_sheet.png conflict alongside a blocked SDCARD eject alert." width="100%">
+</p>
+<p>Freight (<code>LR-22</code>) is the Lamproom-native file manager, non-blocking transfer daemon, Gantry bar lamp/drawer, and <code>org.freedesktop.impl.portal.FileChooser</code> backend for Wayland.</p>
+<h2 id="workspace-layout">Workspace layout</h2>
+<ul>
+<li><code>crates/freight-core</code>: Pure-Rust models, sidecar folding, Godot <code>.pck</code> parser, archive listing/extraction, media/WAV/GLB/Blend inspection, two-phase bulk rename, transfer/conflict/Trash/undo journals, CIFS SWR cache, Concourse <code>files.idx</code> fuzzy search, git metadata, Snapper/Restic parsers, NDJSON protocol, and bar JSON output.</li>
+<li><code>crates/freight</code>: CLI, resident daemon (<code>freight/freight.sock</code>), Coupler drive watcher, <code>org.freedesktop.FileManager1</code>, Telegraph D-Bus notifications, <code>background.slice</code> thumbnail worker, and <code>org.freedesktop.impl.portal.desktop.freight</code> FileChooser backend.</li>
+<li><code>crates/freight-board</code>: GTK4 + <code>bar-anchor</code> UI for the main window (<code>List</code>/<code>Grid</code>/<code>Dual</code>/<code>Time</code>), inspector, bulk rename, conflict resolver, Concourse quick jump, <code>FileChooser</code> modal, Gantry drawer, and headless <code>--shot</code> renderer.</li>
+</ul>
+<h2 id="using-it">Using it</h2>
+<ul>
+<li>The window lists, filters, previews, renames, extracts and trashes. Copies and moves start from the CLI (<code>freight copy</code>, <code>freight move</code>); the window and drawer show them and settle their conflicts.</li>
+<li>Keys: <code>Ctrl+P</code> jump, <code>/</code> filter, <code>F2</code> rename the selection, <code>F5</code> read the folder again, <code>Del</code> trash, <code>Backspace</code> up, <code>Ctrl+Z</code> twice to undo (the first press says what would be undone), <code>Esc</code> back out and then close.</li>
+<li><code>freight copy|move|extract</code> wait for the result and exit 1 when it failed. <code>--detach</code> returns at once.</li>
+<li>A failed transfer keeps the lamp red until <code>freight dismiss</code> or the drawer's <strong>Dismiss</strong>.</li>
+<li><code>freight doctor</code> checks the daemon, the config, the file chooser routing and the suite tools it relies on.</li>
+</ul>
+<p>Settings are in <code>~/.config/freight/config.toml</code>; see <a href="https://github.com/Lamproom/freight/blob/main/packaging/examples/config.toml"><code>packaging/examples/config.toml</code></a>.</p>
+<h2 id="build-and-checks">Build and checks</h2>
+<p>Run checks through <code>lowprio</code> so Switchyard offloads builds to <code>hoarfrost</code>:</p>
+<pre><code class="language-bash">lowprio .githooks/pre-push --checks
+</code></pre>
+<p>Release and install locally via <code>~/Sites/bar-anchor/tools/release.sh vX.Y.Z</code>.</p>
+<h2 id="command-reference">Command reference</h2>
+<p class="note">Every command, as <code>freight --help</code> prints it in 0.2.0.</p>
+
+<pre class="help"><span class="e">freight 0.2.0 - Lamproom file manager, transfer daemon, and XDG FileChooser portal
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  freight [open] [PATH|URI] [--select PATH]  Open the main window
+</span><span class="e">  freight toggle [--center]                  Toggle the Gantry bar drawer
+</span><span class="e">  freight show | hide                        Show or hide the drawer
+</span><span class="e">  freight copy|move SRC.. DEST [--verify] [--detach]
+                                             Transfer files and wait for the result;
+                                             --detach returns at once, and stopping the
+                                             command leaves the transfer running
+</span><span class="e">  freight extract ARCHIVE.. DEST [--detach]  Safely extract each archive into a new folder
+</span><span class="e">  freight pause|resume|cancel JOB            Control a running transfer
+</span><span class="e">  freight dismiss [JOB]                      Forget finished and failed transfers
+</span><span class="e">  freight resolve JOB CONFLICT CHOICE        Answer a transfer that waits for a choice
+                                             (keep-both, skip, replace, skip-all,
+                                             replace-all)
+</span><span class="e">  freight transfers                          Print running and recent transfers as JSON
+</span><span class="e">  freight trash PATH...                      Move item(s) to FreeDesktop Trash
+</span><span class="e">  freight undo [--skip [TOKEN]]              Undo the last operation (or discard a
+                                             blocked one)
+</span><span class="e">  freight snapshots [all|snapper|restic]     List snapshots as JSON
+</span><span class="e">  freight bar [--once]                       Print a Gantry JSON lamp line per change
+</span><span class="e">  freight daemon                             Run the resident daemon
+</span><span class="e">  freight portal                             Run the FileChooser portal backend
+</span><span class="e">  freight thumb-worker [--spawn] PATH        Generate one cached thumbnail
+</span><span class="e">  freight status [--json]                    Show daemon status and failed transfers
+</span><span class="e">  freight doctor [--json]                    Run environment health checks
+</span><span class="e">  freight setup [--apply]                    Install or inspect user unit wiring
+</span><span class="e">  freight quit                               Stop the daemon
+</span></pre>
+<h2 id="example-files">Example files</h2>
+<p class="note">Shipped with the package in <code>/usr/share/doc/lamproom-freight-bin/examples</code>, and in the repo under <a href="https://github.com/Lamproom/freight/tree/main/packaging/examples">packaging/examples</a>.</p>
+<h3 id="example-configtoml"><code>config.toml</code></h3><pre># Freight configuration (~/.config/freight/config.toml)
+# Every line is optional. A value that cannot be read falls back to its default, and
+# `freight doctor` names it.
+
+# Size of the main window and file chooser contents.
+window_scale = 1.0
+show_hidden = false
+fold_godot_sidecars = true
+# How long a network folder may be shown from the cache before it is read again.
+cifs_cache_ttl_secs = 600
+# The least recently used thumbnails go first.
+thumb_cache_max_mb = 512
+# Audio longer than this is marked, as it should not be packed into a .pck.
+pck_audio_warn_secs = 6.0
+# MiB per second over all files of a transfer; 0 is unlimited.
+transfer_limit_mibs = 0
+# Compare every copy with BLAKE3, as --verify does.
+verify_checksums = false
+editor_cmd = &quot;neovide&quot;
+terminal_cmd = &quot;kitty&quot;
+notify_transfers = true
+portal_strip_exif_default = false
+# Never looked at until you open them.
+network_mounts = [&quot;~/Rime&quot;, &quot;/mnt/pd-roms&quot;]
+restic_repo = &quot;~/Rime/backups/frostyarch-restic&quot;
+restic_password_file = &quot;~/.config/home-backup/password&quot;
+snapper_configs = [&quot;home&quot;, &quot;sites&quot;, &quot;root&quot;]
+pinned_repos = [
+  &quot;~/Sites/det33-godot&quot;,
+  &quot;~/Sites/kepler452b&quot;,
+  &quot;~/Sites/jackpot-science&quot;,
+  &quot;~/Sites/freight&quot;,
+]
+
+[[bookmarks]]
+label = &quot;Downloads&quot;
+path = &quot;~/Downloads&quot;
+</pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#workspace-layout">Workspace layout</a></li><li class="l2"><a href="#using-it">Using it</a></li><li class="l2"><a href="#build-and-checks">Build and checks</a></li><li class="l2"><a href="#command-reference">Command reference</a></li><li class="l2"><a href="#example-files">Example files</a></li><li class="l3"><a href="#example-configtoml">config.toml</a></li></ol></aside></main></div>
+<footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
+</body>
+</html>

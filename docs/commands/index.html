@@ -18,10 +18,10 @@
   <a class="brand" href="../"><img src="../marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
   <a href="../commands/">Commands</a><a href="../config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
 </div></div>
-<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home on" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc wide"><h1>Every command</h1>
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home on" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a><a href="../freight/"><img src="../marks/freight.svg" alt="" width="22" height="22">Freight</a></nav><main id="main"><div class="doc wide"><h1>Every command</h1>
 <p>Each app's <code>--help</code>, as its current release prints it. Type to keep only the commands that match.</p>
 <form class="find" role="search" onsubmit="return false"><label for="q">Filter commands</label><input id="q" type="search" placeholder="doctor, toggle, --json…" autocomplete="off"></form>
-<section class="cmds" id="gantry"><h2><img src="../marks/gantry.svg" alt="" width="28" height="28"><a href="../gantry/#command-reference">Gantry</a> <code>gantry</code></h2><pre class="help"><span class="e">gantry 0.13.1 - GTK4 layer-shell bar for Lamproom
+<section class="cmds" id="gantry"><h2><img src="../marks/gantry.svg" alt="" width="28" height="28"><a href="../gantry/#command-reference">Gantry</a> <code>gantry</code></h2><pre class="help"><span class="e">gantry 0.13.3 - GTK4 layer-shell bar for Lamproom
 </span><span class="e">
 </span><span class="e">Commands:
 </span><span class="e">  run [args...]       Start gantry-bar
@@ -567,7 +567,7 @@
 </span><span class="e">  layover toggle [--center]      open or close the drawer from the clicked moon
 </span><span class="e">  layover show [--center]        open the drawer
 </span><span class="e">  layover menu [--center]        the quick menu: holds, start, Audition (the lamp&#x27;s right click)
-</span><span class="e">  layover status                 what the idle line is doing, and why (exits 1 when the
+</span><span class="e">  layover status [--json]        what the idle line is doing, and why (exits 1 when the
                                  daemon isn&#x27;t running)
 </span><span class="e">  layover now                    start the saver now
 </span><span class="e">  layover stop                   stop the saver
@@ -581,7 +581,7 @@
 </span><span class="e">  layover release                end a hold
 </span><span class="e">  layover warm off|on            turn the night light off until morning, or back on
 </span><span class="e">  layover check                  check the config and list every value looser than shipped
-</span><span class="e">  layover doctor                 check the setup: the daemon, the compositor, Vulkan,
+</span><span class="e">  layover doctor [--json]        check the setup: the daemon, the compositor, Vulkan,
                                  PipeWire, the lock, waybar and the drawer
 </span><span class="e">  layover hacks                  list the hacks (* in the rotation, ** starred)
 </span><span class="e">  layover rotation &lt;id&gt; never|sometimes|often
@@ -909,12 +909,12 @@
                                     xdg-desktop-portal-hyprland (custom_picker_binary);
                                     --wlr: for xdg-desktop-portal-wlr (chooser_cmd),
                                     monitors only, prints the bare output name
-</span><span class="e">  lineside portal                   the screen cast portal for niri, which D-Bus
-                                    starts when an app shares the screen
+</span><span class="e">  lineside portal                   the screen cast and screenshot portal for niri,
+                                    which D-Bus starts when an app asks
 </span><span class="e">  lineside toggle [--center]        open or close the drawer from the clicked lamp
 </span><span class="e">  lineside show [--center] | hide   open or close the drawer
 </span><span class="e">  lineside status [--json]          today&#x27;s count, the shelf and waiting asks
-</span><span class="e">  lineside doctor [--json]          check config, daemon, shots and tools
+</span><span class="e">  lineside doctor [--json]          check config, daemon, shots, tools and portals
 </span><span class="e">  lineside bar                      the waybar module (prints JSON lines)
 </span><span class="e">  lineside daemon                   run the daemon in the foreground
 </span><span class="e">  lineside restart                  restart the daemon and the board
@@ -952,6 +952,35 @@
 </span><span class="e">
 </span><span class="e">In the box: : clipboard  / files  ; notes  ++ / ;+ capture  ? logbook  ?+ mark note
 </span><span class="e">  . symbols  $ windows  ! notifications  + new task  = math  &gt; shell line  @TIME yard schedule
+</span></pre></section><section class="cmds" id="freight"><h2><img src="../marks/freight.svg" alt="" width="28" height="28"><a href="../freight/#command-reference">Freight</a> <code>freight</code></h2><pre class="help"><span class="e">freight 0.2.0 - Lamproom file manager, transfer daemon, and XDG FileChooser portal
+</span><span class="e">
+</span><span class="e">Usage:
+</span><span class="e">  freight [open] [PATH|URI] [--select PATH]  Open the main window
+</span><span class="e">  freight toggle [--center]                  Toggle the Gantry bar drawer
+</span><span class="e">  freight show | hide                        Show or hide the drawer
+</span><span class="e">  freight copy|move SRC.. DEST [--verify] [--detach]
+                                             Transfer files and wait for the result;
+                                             --detach returns at once, and stopping the
+                                             command leaves the transfer running
+</span><span class="e">  freight extract ARCHIVE.. DEST [--detach]  Safely extract each archive into a new folder
+</span><span class="e">  freight pause|resume|cancel JOB            Control a running transfer
+</span><span class="e">  freight dismiss [JOB]                      Forget finished and failed transfers
+</span><span class="e">  freight resolve JOB CONFLICT CHOICE        Answer a transfer that waits for a choice
+                                             (keep-both, skip, replace, skip-all,
+                                             replace-all)
+</span><span class="e">  freight transfers                          Print running and recent transfers as JSON
+</span><span class="e">  freight trash PATH...                      Move item(s) to FreeDesktop Trash
+</span><span class="e">  freight undo [--skip [TOKEN]]              Undo the last operation (or discard a
+                                             blocked one)
+</span><span class="e">  freight snapshots [all|snapper|restic]     List snapshots as JSON
+</span><span class="e">  freight bar [--once]                       Print a Gantry JSON lamp line per change
+</span><span class="e">  freight daemon                             Run the resident daemon
+</span><span class="e">  freight portal                             Run the FileChooser portal backend
+</span><span class="e">  freight thumb-worker [--spawn] PATH        Generate one cached thumbnail
+</span><span class="e">  freight status [--json]                    Show daemon status and failed transfers
+</span><span class="e">  freight doctor [--json]                    Run environment health checks
+</span><span class="e">  freight setup [--apply]                    Install or inspect user unit wiring
+</span><span class="e">  freight quit                               Stop the daemon
 </span></pre></section>
 <script>
 {const q=document.getElementById('q'),secs=[...document.querySelectorAll('.cmds')];

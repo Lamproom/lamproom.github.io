@@ -18,7 +18,7 @@
   <a class="brand" href="../../"><img src="../../marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
   <a href="../../commands/">Commands</a><a href="../../config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
 </div></div>
-<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../../">Overview</a><a class="home" href="../../commands/">Every command</a><a class="home" href="../../config/">Every config file</a><p>The bar</p><a href="../../gantry/"><img src="../../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../../depot/"><img src="../../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../../roundhouse/"><img src="../../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../../switchyard/"><img src="../../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../../waybill/" class="on" aria-current="page"><img src="../../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../../credential-broker/"><img src="../../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../../tablet/"><img src="../../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../../logbook/"><img src="../../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../../layover/"><img src="../../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../../daypress/"><img src="../../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../../tender/"><img src="../../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../../timetable/"><img src="../../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../../tannoy/"><img src="../../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../../telegraph/"><img src="../../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../../coupler/"><img src="../../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../../points/"><img src="../../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../../lineside/"><img src="../../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../../concourse/"><img src="../../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><p class="crumb"><a href="../"><img src="../../marks/waybill.svg" alt="" width="22" height="22">Waybill</a> <span aria-hidden="true">/</span> <a href="https://github.com/Lamproom/waybill/blob/main/docs/design.md">docs/design.md</a></p><article><h1 id="waybill-design">Waybill design</h1>
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../../">Overview</a><a class="home" href="../../commands/">Every command</a><a class="home" href="../../config/">Every config file</a><p>The bar</p><a href="../../gantry/"><img src="../../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../../depot/"><img src="../../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../../roundhouse/"><img src="../../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../../switchyard/"><img src="../../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../../waybill/" class="on" aria-current="page"><img src="../../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../../credential-broker/"><img src="../../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../../tablet/"><img src="../../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../../logbook/"><img src="../../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../../layover/"><img src="../../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../../daypress/"><img src="../../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../../tender/"><img src="../../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../../timetable/"><img src="../../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../../tannoy/"><img src="../../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../../telegraph/"><img src="../../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../../coupler/"><img src="../../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../../points/"><img src="../../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../../lineside/"><img src="../../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../../concourse/"><img src="../../marks/concourse.svg" alt="" width="22" height="22">Concourse</a><a href="../../freight/"><img src="../../marks/freight.svg" alt="" width="22" height="22">Freight</a></nav><main id="main"><div class="doc"><p class="crumb"><a href="../"><img src="../../marks/waybill.svg" alt="" width="22" height="22">Waybill</a> <span aria-hidden="true">/</span> <a href="https://github.com/Lamproom/waybill/blob/main/docs/design.md">docs/design.md</a></p><article><h1 id="waybill-design">Waybill design</h1>
 <p>Waybill is a board for a Taskwarrior list that agents write and a person
 steers. It reads the list through <code>task export</code>, sorts it by who each task is
 waiting on, and draws it six ways in a GTK4 window that rereads the list
@@ -175,23 +175,31 @@ reason in a banner over whatever it drew last. A control character in the
 export (Taskwarrior writes them unescaped, which JSON forbids) reads as a
 space rather than failing the whole list.</p>
 <h3 id="staying-current">Staying current</h3>
-<p>The board holds a directory watch on <code>data.location</code> and one on the notes
-folder. A change wakes the loader thread, which waits 350 ms for the burst
-to finish and reads once. It also rereads every 60 seconds so that elapsed
-times (&quot;held 12 min&quot;) keep counting.</p>
+<p>The board, the drawer, <code>waybill bar</code> and <code>waybill serve</code> each watch
+<code>data.location</code>, the notes folder, the claims and the config. A change wakes
+the reader, which waits 350 ms for the burst to finish and reads once. A
+write that lands while a read is running is heard too, and read next.</p>
+<p>Some things change with no write. A snapshot knows when it goes out of date
+by the clock alone (<code>Snapshot::outdated</code>): at midnight, when the next parked
+task comes due (<code>next_due</code>), and a minute after a read that failed, so one
+bad read never sticks. Each reader checks that at least once a minute, which
+also bounds how late it is after the machine slept. A <code>data.location</code> that
+could not be found is asked for again at each read, and a config that changes
+is taken up without a restart. Elapsed times (&quot;held 12 min&quot;) are counted in
+place, without a reread. A read of <code>task</code> that takes over 30 seconds is
+stopped and counts as failed; a write is never cut short.</p>
 <p>Reading the database touches its files: the shared-memory index (<code>-shm</code>)
 every time, and an empty journal. Those never count as a change
 (<code>load::reader_file</code>, for the board, the bar and <code>serve</code> alike), or two
-readers would wake each other forever on an idle list. The loader also keeps
-a <code>quiet</code> deadline: watch events are ignored while a read is running and for
-1.5 seconds after it. A real change that lands inside that window is picked
-up by the next 60-second read. The drawer reads every minute only while it
-is open (bar-anchor's <code>Drawer::every</code>), and once more each time it opens;
-closed, it reads only when the list changes.</p>
+readers would wake each other forever on an idle list. The drawer reads every
+minute only while it is open (bar-anchor's <code>Drawer::every</code>); closed, it notes
+that the list changed and reads when it next opens.</p>
 <p>Views that are not on screen are marked stale and redrawn when they are
 next shown. A reread that found nothing new redraws nothing until the minute
 turns, and a redraw keeps each list's scroll and the row the keyboard is on
-(<code>ui::Place</code>). What pulses does so only while it is on screen.</p>
+(<code>ui::Place</code>). What pulses does so only while it is on screen, on one timer
+about eight times a second (<code>ui::pulse</code>), so a started task does not hold the
+window at the display's frame rate.</p>
 <h2 id="the-model">The model</h2>
 <h3 id="lanes">Lanes</h3>
 <p>An open task (pending, or Taskwarrior 2's <code>waiting</code>) goes to the first lane
@@ -540,8 +548,9 @@ suite scale (<code>default</code>, <code>comfort</code>, or <code>large</code>) 
 (<code>scale-comfort</code> / <code>scale-large</code> classes) and Cairo chart dimensions and
 labels.</p>
 <h2 id="config">Config</h2>
-<p><code>~/.config/waybill/config.toml</code>. Unknown keys are an error; a file that does
-not parse is ignored with a message and the defaults are used.</p>
+<p><code>~/.config/waybill/config.toml</code>. Unknown keys are an error. While the file
+does not parse, the lamp is red and every screen says why: the defaults may
+name another list, and calm would be a guess.</p>
 <div class="scroll"><table>
 <thead>
 <tr>
@@ -638,8 +647,9 @@ not parse is ignored with a message and the defaults are used.</p>
 </tr>
 </tbody>
 </table></div>
-<p><code>WAYBILL_CONFIG_DIR</code> moves the config folder and <code>WAYBILL_RUNTIME_DIR</code> the
-claims and the drawer's socket.
+<p><code>WAYBILL_CONFIG_DIR</code> moves the config folder, <code>WAYBILL_RUNTIME_DIR</code> the
+claims and the drawer's socket, and <code>WAYBILL_STATE_DIR</code> what outlives a
+reboot (<code>state/</code> in the runtime folder when only that one is set).
 The config folder is <code>$XDG_CONFIG_HOME/waybill</code> (<code>~/.config/waybill</code>) on
 Linux and macOS and <code>%APPDATA%\waybill</code> on Windows.</p>
 <h2 id="changing-the-list">Changing the list</h2>
@@ -653,9 +663,9 @@ waits up to 30 seconds for the one before it. <code>task</code> itself does not 
 lock, so a pick-up still tries the next card when one will not start.</p>
 <p>These rules keep a write from touching more than it should:</p>
 <ul>
-<li><strong>A config that did not load writes nothing.</strong> Its defaults name another
-list. Looking still works, with a warning; <code>waybill serve</code> does not start,
-and keeps the config it had when one breaks while it runs.</li>
+<li><strong>A config that did not load writes nothing</strong>, and reads nothing: its
+defaults may name another list. <code>waybill serve</code> does not start, and keeps
+the config it had when one breaks while it runs.</li>
 <li>A task is named by its <strong>full uuid</strong>, checked for shape before the command
 runs. A number or a filter in that position could match many tasks.</li>
 <li><strong>A closed card stays closed.</strong> Start, stop, park, priority, hands and a
@@ -682,7 +692,10 @@ which is how agents already record what the user told them, so both read the
 same in the log.</p>
 <h2 id="claims">Claims</h2>
 <p><code>waybill next</code> and <code>waybill start</code> leave a <strong>claim</strong>: a JSON file in
-<code>$XDG_RUNTIME_DIR/waybill/claims/&lt;uuid&gt;.json</code> naming who holds the task.</p>
+<code>$XDG_RUNTIME_DIR/waybill/claims/&lt;uuid&gt;.json</code> naming who holds the task. A
+task the user started at a screen has its claim in
+<code>$XDG_STATE_HOME/waybill/claims</code> (<code>~/.local/state</code>, or
+<code>%LOCALAPPDATA%\waybill</code> on Windows) instead, which a reboot leaves alone.</p>
 <div class="scroll"><table>
 <thead>
 <tr>
@@ -701,7 +714,7 @@ same in the log.</p>
 </tr>
 <tr>
 <td><code>session</code></td>
-<td><code>WAYBILL_SESSION</code>, else <code>T3CODE_THREAD_ID</code>, else <code>CLAUDE_SESSION_ID</code>.</td>
+<td><code>WAYBILL_SESSION</code>, else <code>T3CODE_THREAD_ID</code>, <code>CLAUDE_CODE_SESSION_ID</code> or <code>CLAUDE_SESSION_ID</code>.</td>
 </tr>
 <tr>
 <td><code>since</code>, <code>touched</code></td>
@@ -750,9 +763,12 @@ reboot ends anyway, and the boot time comes from the uptime.</p>
 </table></div>
 <p>A claim taken before the card's current start was for an earlier one and
 says nothing about it.</p>
-<p>The runtime directory is emptied by a reboot, so no claim outlives the
-machine's session, and nothing that started before the boot can still be
-running. <code>waybill visit</code> touches the claim; <code>done</code> and <code>stop</code> remove it.</p>
+<p>The runtime directory is emptied by a reboot, so no agent's claim outlives
+the machine's session, and nothing an agent started before the boot can still
+be running. The user's own claims do outlive it: their work was never a
+process. <code>waybill visit</code> touches the claim; <code>done</code> and <code>stop</code> remove it. When
+a session is resumed it is a new process under the same session id, and its
+next command moves the claim to that process, if the old one is gone.</p>
 <h2 id="the-agent-protocol">The agent protocol</h2>
 <p><code>agent.rs</code> holds the protocol as functions; the command line prints what
 they return.</p>
@@ -1009,21 +1025,24 @@ meanwhile keeps what was added to its end and refuses anything else. The
 demo list and a saved snapshot are read-only.</p>
 <h2 id="the-bar-and-the-drawer">The bar and the drawer</h2>
 <p><code>waybill bar</code> is the waybar module. It stays running: it reads the
-list, prints one JSON line (<code>text</code>, <code>tooltip</code>, <code>class</code>), then checks the
-modification times of the database files and the claims every 2 seconds and
-reads again when they change, or after a minute, leaving out the files that
-reading touches. It
-prints only when the line changes and exits when waybar is gone.</p>
+list, prints one JSON line (<code>text</code>, <code>tooltip</code>, <code>class</code>) and reads again when
+the list changes or goes out of date (see
+<a href="#staying-current">Staying current</a>); where there is no inotify it looks at
+the files' modification times every 2 seconds. It prints only when the line
+changes and exits when the bar is gone. <a href="../../gantry/">Gantry</a>
+runs it for you; waybar needs the module from the README.</p>
 <p>The lamp follows one rule, shared with the window's header (<code>lamp.rs</code>):
-<code>error</code> when the list cannot be read; <code>alarm</code> while any open task carries the
+<code>error</code> when the list or the config cannot be read; <code>alarm</code> while any open task carries the
 alarm tag, with the alarms' titles in the tooltip; <code>needs-you</code> when a task of
-the user's frees anything or a decision is open; <code>calm</code> otherwise.</p>
+the user's frees anything or a decision is open; <code>calm</code> otherwise. A parked
+task asks for nothing until its date, whatever it holds up. Calm is drawn dim
+on every screen: a lamp that is lit always means something.</p>
 <p>An alarm is for something that broke and should be looked at before
 anything else, such as a nightly job that failed. Whatever files it (a
 script, a hook) adds the tag and closes the task when the thing works
 again; Waybill only shows it. It is not a hands tag: an agent may pick an
 alarm up, find the cause and refile it under the right project.</p>
-<p>The tooltip ends with the projects an agent can be sent to (&quot;Send Claude:
+<p>The tooltip ends with the projects an agent can be sent to (&quot;Send an agent:
 atlas, android, homelab&quot;), the first three and a count when there are more
 than four.</p>
 <p><code>waybill toggle</code> asks the compositor where the pointer is (<code>bar-anchor</code>, a
@@ -1032,15 +1051,24 @@ copy of Tablet's) and sends <code>{&quot;toggle&quot;: &lt;anchor&gt;}</code> to
 <code>waybill-board --drawer</code> and tries again for 4 seconds. The drawer holds the
 lock beside that socket (bar-anchor's <code>control</code>), so a second
 <code>waybill-board --drawer</code> finds it held and exits. A SIGTERM or SIGINT gives
-the compositor its mouse binds back before the drawer exits.</p>
+the compositor its mouse binds back before the drawer exits.
+<code>waybill show</code> and <code>waybill hide</code> send <code>{&quot;show&quot;: &lt;anchor&gt;}</code> and
+<code>{&quot;hide&quot;: true}</code>, for a script or a key that must not flip it, and
+<code>--center</code> (on <code>toggle</code> and <code>show</code>) opens it centered rather than under the
+pointer. When Gantry is running the drawer opens at its edge without waiting
+for a click on the bar. Until the first read arrives the drawer says it is
+reading, with no lamp lit.</p>
 <p>The drawer is a layer-shell overlay (namespace <code>waybill</code>) holding one panel,
 placed at the anchor and opened out of the icon by bar-anchor's
 <code>drawer::Drawer</code>, which every drawer in the suite shares (along with its
 <code>scale</code>, <code>auto_width</code>, <code>scrim</code>, and <code>panel_alpha</code> settings). Its header carries the roster's tally (&quot;3 to send · 1
 running&quot;), with the projects to send in its tooltip, and an <code>Open board</code> button (<code>b</code>). Open alarms come first, under a red &quot;Something broke.&quot; in the
 headline, then decisions with their rationale (<code>Why the pick:</code> or <code>Left to you:</code>) and up to three option buttons (stacked when labels are long or there are three), then the
-user's tasks by what they free, each with a recessed mark badge and a one-line <code>then:</code> summary of what it unblocks. The shared footer shows key hints (<code>b</code> open board, <code>Esc</code> close) and action toasts. A click on a row opens the
-board on that card (<code>waybill-board --card &lt;uuid&gt;</code>). Esc closes it and <code>b</code> opens the board.
+user's tasks by what they free, each with a recessed mark badge and a one-line <code>then:</code> summary of what it unblocks. The arrows (or <code>j</code> and <code>k</code>) walk the rows, Enter opens the one the keyboard is
+on, and on a decision <code>1</code> to <code>3</code> settle it with that option; a digit does
+nothing anywhere else. The shared footer shows those keys and action toasts. A
+click on a row opens the board on that card (<code>waybill-board --card &lt;uuid&gt;</code>).
+Esc closes the drawer and <code>b</code> opens the board.
 Under a compositor without layer-shell it opens as a plain window.</p>
 <p>A click anywhere outside the panel, on any monitor, closes the drawer and
 still lands where it was aimed (<code>bar_anchor::outside</code>). The surface takes the
@@ -1088,7 +1116,7 @@ project's color and each outcome's.</li>
 </tr>
 <tr>
 <td><code>Glance</code></td>
-<td>Every alarm and open decision in full (a missing one means it is settled), the drawer's other cards, the lamp, the lane counts, the week's finished and dropped and two weeks of finished tasks: what the widget, the tile and notifications need.</td>
+<td>Every alarm and open decision in full (a missing one means it is settled), the drawer's other cards, the lamp, the lane counts, the week's finished and dropped and two weeks of finished tasks: what the widget, the tile and notifications need, and the palette's colors for them (<code>tint</code>).</td>
 </tr>
 <tr>
 <td><code>Page</code></td>
@@ -1098,6 +1126,11 @@ project's color and each outcome's.</li>
 </table></div>
 <p>Every field the outcomes added is optional on the phone's side, so an older
 phone reads a newer server; the <code>wire</code> number did not move.</p>
+<p>The phone keeps the last <code>Glance</code> with the time it came. The widget always
+shows that time. When a look at the desk fails, or 50 minutes pass without
+one, the widget and the tile stop showing the lamp's color and say so: out of
+reach, or that the desk refused the phone's token. Calm is never shown for a
+desk nobody has heard from.</p>
 <p>A <code>wire</code> number in each payload goes up when a change would break an
 older phone.</p>
 <h3 id="waybill-serve"><code>waybill serve</code></h3>
@@ -1105,7 +1138,8 @@ older phone.</p>
 Every request carries <code>Authorization: Bearer &lt;token&gt;</code>; the token is made on
 first use and kept in <code>phone.token</code> beside the config (mode 0600), and read
 from there for each request, so a new one counts at once. A request's head is
-at most 16 KiB, it has 20 seconds to arrive, and 48 are served at a time.</p>
+at most 16 KiB, it has 20 seconds to arrive, and 48 are served at a time, 12
+of them from one address. Answers are gzipped when the client takes it.</p>
 <div class="scroll"><table>
 <thead>
 <tr>
@@ -1140,9 +1174,10 @@ at most 16 KiB, it has 20 seconds to arrive, and 48 are served at a time.</p>
 </tr>
 </tbody>
 </table></div>
-<p>It rereads the list the way the bar module does: when a file under
-<code>data.location</code>, the notes folder or the claims changes (checked every 2
-seconds), after each write it runs, and every minute. A reread that finds
+<p>It rereads the list the way the bar module does, after each write it runs,
+and on the hour. When the config or the theme changes the phone gets the new
+colors at once. A read that fails keeps the cards it had, with the reason.
+A reread that finds
 nothing new keeps the version, so a waiting phone is not woken for
 nothing; the phone moves the desk's time on by itself between readings. The
 version starts from the clock, so a number from before a restart is never
@@ -1171,8 +1206,8 @@ said about a heads-up, the way <code>waybill rule</code> records a ruling.
 (<code>claude &quot;$(waybill go waybill)&quot;</code>).</p>
 <p><code>waybill doctor</code> checks the setup, one <code>ok</code>, <code>fail</code> or <code>info</code> line each:
 the config, <code>task _version</code> (3 or newer), <code>data.location</code>, an export, the
-<code>ref</code> UDA, the drop fields (<code>resolution</code>, <code>dupof</code>), the notes folder, the waybar config and the <code>waybill bar</code> process
-under waybar, the compositor, <code>waybill-board</code> beside <code>waybill</code>, GTK 4 and
+<code>ref</code> UDA, the drop fields (<code>resolution</code>, <code>dupof</code>), the notes folder, the bar (Gantry when it is running, else the waybar config
+and the <code>waybill bar</code> process under it), the compositor, <code>waybill-board</code> beside <code>waybill</code>, GTK 4 and
 gtk4-layer-shell, the launcher entry (and that a launcher, running with
 the systemd user manager's <code>PATH</code>, can find what its <code>Exec</code> names), and the phone (paired or not, and
 whether the HTTPS certificate loads). It only reads, and exits 1 when a

@@ -18,11 +18,14 @@
   <a class="brand" href="../"><img src="../marks/lamproom.svg" alt="" width="30" height="30"><span>Lamproom</span><small>docs</small></a>
   <a href="../commands/">Commands</a><a href="../config/">Config</a><a href="https://github.com/Lamproom">GitHub</a>
 </div></div>
-<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/" class="on" aria-current="page"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
+<div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/" class="on" aria-current="page"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a><a href="../freight/"><img src="../marks/freight.svg" alt="" width="22" height="22">Freight</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/waybill.svg" alt="" width="56" height="56">
   <div><h1 id="waybill">Waybill</h1><p>A Taskwarrior board for a desk where agents do the building.</p></div>
   <p class="meta"><span>Version 0.6.4</span><span><code>paru -S lamproom-waybill-bin</code></span><span><a href="https://github.com/Lamproom/waybill">Source on GitHub</a></span></p>
 </header><article><p align="center">
+  <img src="../waybill/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, whose Waybill dot is dim. In a terminal an agent runs waybill ask with two options for a launch discount, and the dot turns amber with a 1 beside it. A click opens the Waybill drawer out of it: three tasks wait on you, the decision first with its options as buttons, then a backup disk to swap and a foley recording, over a sparkline of the week's finished tasks. A click on the first option writes the ruling: the decision leaves the drawer, the drawer says Ruled, the lamp goes dim, and in the terminal the agent's waybill next starts that task with the ruling on it as a visit. A click outside closes the drawer.">
+</p>
+<p align="center">
   <b>A board for Taskwarrior on a desk where agents do the building.</b><br>
   Six views of one task list, redrawn as your sessions write to it,<br>
   a lamp in your bar that turns amber only when the work is waiting on you,<br>
@@ -34,9 +37,6 @@
   <img src="../waybill/assets/docs/assets/screens/android/desk.png" width="24%" alt="Waybill on Android, the Desk: 12 tasks wait on you, 4 of them hold up 8 others, then the tasks that free the most and two decisions with their options as buttons.">
   <img src="../waybill/assets/docs/assets/screens/android/lines.png" width="24%" alt="Lines on the phone: each dependency chain drawn as a rail line running down the screen, square stops for you and round ones for agents.">
   <img src="../waybill/assets/docs/assets/screens/android/pulse.png" width="24%" alt="Pulse on the phone: tiles for finished today and this week, six weeks of finished and added tasks, and who the open work waits on.">
-</p>
-<p align="center">
-  <img src="../waybill/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, whose Waybill dot is dim. In a terminal an agent runs waybill ask with two options for a launch discount, and the dot turns amber with a 1 beside it. A click opens the Waybill drawer out of it: three tasks wait on you, the decision first with its options as buttons, then a backup disk to swap and a foley recording, over a sparkline of the week's finished tasks. A click on the first option writes the ruling: the decision leaves the drawer, the drawer says Ruled, the lamp goes dim, and in the terminal the agent's waybill next starts that task with the ruling on it as a visit. A click outside closes the drawer.">
 </p>
 <p>A waybill is the paper that rides with every freight car: what it carries,
 where it is bound and who handled it at each stop.
@@ -98,7 +98,7 @@ it.</li>
 <p align="center"><sub><b>Pulse.</b> Six weeks of what was added and finished, open work split by who it waits on, when the work happens, where it goes and how long a task lives. Hover any chart for the numbers.</sub></p>
 <div class="scroll"><table>
   <tr>
-    <td width="50%" valign="top"><img src="../waybill/assets/docs/assets/screens/board.png" alt="The Board view on its Projects face: a centered list of projects grouped by verdict (send Claude, take picks, running), each with a lane bar, its counts, the card it is about and a Send or Take button."><br><b>Board.</b> Where is everything right now? It opens on every project and what it needs: which ones an agent can take (Send copies the line that starts one), which have picks waiting, which need your call or your hands, and which are running. <code>p</code> swaps to the lanes: ready for agents, doing, needs you, held, done today, where a card drags to the lane you mean.</td>
+    <td width="50%" valign="top"><img src="../waybill/assets/docs/assets/screens/board.png" alt="The Board view on its Projects face: a centered list of projects grouped by verdict (send an agent, take picks, running), each with a lane bar, its counts, the card it is about and a Send or Take button."><br><b>Board.</b> Where is everything right now? It opens on every project and what it needs: which ones an agent can take (Send copies the line that starts one), which have picks waiting, which need your call or your hands, and which are running. <code>p</code> swaps to the lanes: ready for agents, doing, needs you, held, done today, where a card drags to the lane you mean.</td>
     <td width="50%" valign="top"><img src="../waybill/assets/docs/assets/screens/desk.png" alt="The Desk view: the user's tasks ranked by how many others each one frees, decisions with their options as buttons, and a ring of who the open work waits on."><br><b>Desk.</b> What is waiting on me, and what does it free? My tasks ranked by how much agent work each one releases, and decisions with their options as buttons.</td>
   </tr>
   <tr>
@@ -139,7 +139,8 @@ of its options as buttons, or two and a reply in your own words. A tap
 writes the ruling, signed with your name, just as a click on the board
 does. An alarm comes first, in red.</li>
 <li><strong>The drawer as a widget.</strong> The lamp, the headline, the top of your
-queue and the day's count, on the home screen.</li>
+queue and the day's count, on the home screen, with the time the desk last
+answered. When the desk can't be reached the lamp goes out and it says so.</li>
 <li><strong>The lamp as a tile.</strong> A Quick Settings tile lit while something waits
 on you.</li>
 </ul>
@@ -148,13 +149,13 @@ notifications (Android's shortest period), and follows it live while the
 app is open.</p>
 <h3 id="setting-it-up">Setting it up</h3>
 <p>On the desk, start the server and pair the phone:</p>
-<pre><code class="language-sh">waybill serve      # leave it running; packaging/waybill-serve.service does that
+<pre><code class="language-sh">systemctl --user enable --now waybill-serve   # or leave `waybill serve` running
 waybill pair       # prints a QR code: scan it with the phone's camera
 </code></pre>
-<p>Build the app with <code>./gradlew assembleRelease</code> in <code>android/</code> and install
-<code>app/build/outputs/apk/release/app-release.apk</code> (or <code>adb install</code> it), or
-take the APK from the <a href="https://github.com/Lamproom/waybill/releases/latest">latest release</a>.
-It needs Android 10 or newer.</p>
+<p>Install the APK from the <a href="https://github.com/Lamproom/waybill/releases/latest">latest release</a>,
+or build it with <code>./gradlew assembleRelease</code> in <code>android/</code>. It needs Android
+10 or newer. The service comes with the package; from a source build, copy
+<code>packaging/waybill-serve.service</code> to <code>~/.config/systemd/user</code> first.</p>
 <p>The phone has to reach the desk: the same Wi-Fi, or a VPN to your home
 network. Without a certificate <code>waybill serve</code> speaks plain HTTP, which
 anyone on that network can read; set <code>serve.cert</code> and <code>serve.key</code> (a LAN
@@ -173,15 +174,13 @@ the two binaries for Linux (they need GTK 4.12 or newer, gtk4-layer-shell and
 Taskwarrior 3). To build them yourself you also need Rust:</p>
 <pre><code class="language-sh">git clone https://github.com/Lamproom/waybill &amp;&amp; cd waybill
 cargo build --release
-install -Dm755 target/release/waybill target/release/waybill-board -t ~/.local/bin
-mkdir -p ~/.local/share/applications
-sed &quot;s|^Exec=|Exec=$HOME/.local/bin/|&quot; packaging/io.github.nathanielinman.Waybill.desktop \
-  &gt; ~/.local/share/applications/io.github.nathanielinman.Waybill.desktop
-install -Dm644 docs/assets/mark.svg ~/.local/share/icons/hicolor/scalable/apps/lamproom-waybill.svg
+sudo install -Dm755 target/release/waybill target/release/waybill-board -t /usr/local/bin
+sudo install -Dm644 packaging/io.github.nathanielinman.Waybill.desktop -t /usr/local/share/applications
+sudo install -Dm644 docs/assets/mark.svg /usr/local/share/icons/hicolor/scalable/apps/lamproom-waybill.svg
 waybill doctor
 </code></pre>
-<p>The launcher entry names the board by its full path because app launchers
-run with the session's <code>PATH</code>, which usually leaves out <code>~/.local/bin</code>.</p>
+<p>The bar, launchers and systemd all look in <code>/usr/local/bin</code>, which they often
+don't do for <code>~/.local/bin</code>.</p>
 <p>Waybill keeps a task's marker in a <code>ref</code> field and a dropped task's reason
 in <code>resolution</code> and <code>dupof</code>, so the taskrc needs:</p>
 <pre><code class="language-ini">uda.ref.type=string
@@ -190,7 +189,7 @@ uda.resolution.type=string
 uda.dupof.type=string
 </code></pre>
 <p><code>waybill doctor</code> checks those, Taskwarrior 3 and its data location, the
-config, the notes folder, the waybar module, GTK 4 and gtk4-layer-shell, and
+config, the notes folder, the bar, GTK 4 and gtk4-layer-shell, and
 the launcher entry (that a launcher can find the board), and exits 1 when
 something is broken.</p>
 <p>Then <code>waybill-board</code>, or <code>waybill-board --demo</code> to look around first.</p>
@@ -242,7 +241,7 @@ Taskwarrior 3 as <code>task</code> on the <code>PATH</code> (or <code>task.comma
 </tr>
 <tr>
 <td>Bar lamp (<code>waybill bar</code>)</td>
-<td>waybar</td>
+<td>Gantry, waybar</td>
 <td>no bar to sit in</td>
 <td>no bar to sit in</td>
 </tr>
@@ -387,20 +386,26 @@ reaches the list; <code>--force</code> files it anyway.</p>
 <p>A task is named by its uuid or the first 8 characters of it. Waybill never
 uses Taskwarrior's numbers, which change whenever a task closes.</p>
 <h2 id="the-bar">The bar</h2>
+<p><a href="../gantry/">Gantry</a> shows Waybill's lamp on its own
+once Waybill is installed. On waybar, add the module:</p>
 <pre><code class="language-jsonc">&quot;custom/waybill&quot;: {
-  &quot;exec&quot;: &quot;~/.local/bin/waybill bar&quot;,
+  &quot;exec&quot;: &quot;waybill bar&quot;,
   &quot;restart-interval&quot;: 5,
   &quot;return-type&quot;: &quot;json&quot;,
-  &quot;on-click&quot;: &quot;~/.local/bin/waybill toggle&quot;,
-  &quot;on-click-right&quot;: &quot;~/.local/bin/waybill-board&quot;,
+  &quot;on-click&quot;: &quot;waybill toggle&quot;,
+  &quot;on-click-right&quot;: &quot;waybill-board&quot;,
   &quot;tooltip&quot;: true
 }
 </code></pre>
 <p>The lamp is amber when a task of yours holds other work up or a decision is
 open, and shows how many. It turns red while a task tagged <code>alarm</code> is open:
 something broke and should be looked at first, like a nightly job that
-failed. Otherwise it is calm. A click opens the drawer at
-the icon; a right-click opens the board. The module's class is <code>calm</code>,
+failed, or while Waybill can't read the list or its own config. Otherwise it
+is calm, and dim. A task you parked stays quiet until its date.</p>
+<p>A click opens the drawer at the icon; a right-click opens the board. In the
+drawer the arrows walk the cards, Enter opens one, and <code>1</code> to <code>3</code> settle a
+decision. <code>waybill show</code>, <code>waybill hide</code> and <code>waybill toggle --center</code> are
+there for a key binding. The waybar module's class is <code>calm</code>,
 <code>needs-you</code>, <code>alarm</code> or <code>error</code>:</p>
 <pre><code class="language-css">#custom-waybill.calm { color: #616e88; }
 #custom-waybill.needs-you { color: #ebcb8b; }
@@ -428,8 +433,15 @@ fills whatever the compositor gives it.</li>
 <pre><code class="language-ini">exec-once = [workspace 6 silent] waybill-board
 windowrule = workspace 6, class:io.github.nathanielinman.Waybill
 </code></pre>
-<p>Coming forward across workspaces is asked of the compositor (Hyprland and
-sway today); elsewhere the board asks for attention and stays where it is.</p>
+<p>On Niri, the same in <code>config.kdl</code>:</p>
+<pre><code class="language-kdl">spawn-at-startup &quot;waybill-board&quot;
+window-rule {
+    match app-id=&quot;^io\\.github\\.nathanielinman\\.Waybill$&quot;
+    open-on-workspace &quot;tasks&quot;
+}
+</code></pre>
+<p>(<code>workspace &quot;tasks&quot;</code> has to be declared there too.) Coming forward across
+workspaces is asked of the compositor (Hyprland, sway and Niri today); elsewhere the board asks for attention and stays where it is.</p>
 <h2 id="config">Config</h2>
 <p><code>~/.config/waybill/config.toml</code>. Every key is optional
 (<a href="https://github.com/Lamproom/waybill/blob/main/packaging/examples/config.toml"><code>packaging/examples/config.toml</code></a> has them
