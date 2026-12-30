@@ -97,3 +97,8 @@ group = "lamp"
 repo = "concourse"
 bin = "concourse"
 group = "lamp"
+
+[[app]]
+repo = "freight"
+bin = "freight"
+group = "lamp"

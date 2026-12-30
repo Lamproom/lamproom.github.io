@@ -67,6 +67,7 @@ CONFIG_SRC = {
     "points": ["crates/points-core/src/config.rs"],
     "lineside": ["crates/lineside-core/src/config.rs"],
     "concourse": ["crates/concourse-core/src/config.rs"],
+    "freight": ["crates/freight-core/src/config.rs"],
     "gantry": ["crates/gantry-core/src/config.rs"],
     "depot": ["../bar-anchor/src/config.rs"],
 }
