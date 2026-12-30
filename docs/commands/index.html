@@ -144,7 +144,7 @@
                            by hand): ok at head or sha, or failed
 </span><span class="e">  where [--json]           what each task&#x27;s target has: at head, behind or
                            failed, by repo
-</span><span class="e">  status                   one-line summary
+</span><span class="e">  status [--json]          one-line summary
 </span><span class="e">  history [id] [--json]    what ran, folded into episodes by day
 </span><span class="e">  inspect [repo] [--tag t] [--json] [--refresh]
                            what each repo needs from you (needs [inspection])
@@ -159,9 +159,13 @@
 </span><span class="e">  pair [--url URL] [--new] print pairing link and QR code for the phone app
 </span><span class="e">  bar                      waybar module: stream the aggregate state
 </span><span class="e">  setup [--uninstall]      start Switchyard at login, write a starter config
-</span><span class="e">  doctor                   check the setup
+</span><span class="e">  doctor [--json]          check the setup; 1 when something is broken
+</span><span class="e">  restart                  restart the daemon; what runs goes on
 </span><span class="e">  daemon                   run the daemon (the user unit does this)
 </span><span class="e">  version
+</span><span class="e">
+</span><span class="e">config: ~/.config/switchyard/config.toml, tasks in tasks.d beside it and in
+</span><span class="e">each repo&#x27;s .yard.toml
 </span></pre></section><section class="cmds" id="waybill"><h2><img src="../marks/waybill.svg" alt="" width="28" height="28"><a href="../waybill/#command-reference">Waybill</a> <code>waybill</code></h2><pre class="help"><span class="e">waybill: a board for Taskwarrior
 </span><span class="e">
 </span><span class="e">Working a task (add --json to any of these, or to a Looking command, for JSON):
