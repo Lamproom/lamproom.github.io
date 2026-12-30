@@ -89,7 +89,12 @@ When the system bus is unreachable the daemon retries every 5 seconds.</p>
 <code>Percentage</code>. Only paired devices are listed. The kind comes from <code>Icon</code>:
 <code>input-mouse</code> and <code>input-tablet</code> are a mouse, <code>audio-headset</code> and <code>audio-headphones</code> a headset,
 <code>input-keyboard</code> a keyboard, <code>input-gaming</code> a controller, anything else
-other. <code>Adapter1.Powered</code> is the lamp's Bluetooth on or off.</p>
+other. Bluetooth is on while any adapter's <code>Adapter1.Powered</code> is, and a
+device paired with two adapters is one entry, taken from the adapter it is
+connected through.</p>
+<p>BlueZ sends a new <code>RSSI</code> for every nearby device about once a second during
+a scan. A change that is only signal waits up to a second and goes out with
+the others, so a busy room is one redraw a second, not dozens.</p>
 <p>Connect and Disconnect call <code>Device1.Connect</code> and <code>Device1.Disconnect</code> on
 their own connection with a 30 second timeout, off the daemon's lock, and
 the drawer shows the tile busy until BlueZ reports the result. Errors come
@@ -108,7 +113,9 @@ reports, the battery and charging come from UPower (it reads HID++ and
 knows when it charges) and everything else from BlueZ. A disconnected
 device has no battery: the old percent is history, not state. A UPower
 device that vanishes (the mouse asleep) stays listed as not connected for
-the rest of the session.</p>
+the rest of the session. A device you forget leaves the list at once and
+does not come back as a UPower row; its last public line has
+<code>&quot;removed&quot;: true</code>.</p>
 <p>The list is ordered connected first, then by kind (mouse, keyboard,
 headset, controller, other, lights), then by name. Each device carries
 <code>since</code>: when it last connected or disconnected.</p>
@@ -135,6 +142,10 @@ on&quot;, and the tile's Connect and Disconnect work the Bluetooth side. The
 address is a config key rather than a name match: the base and BlueZ may
 name it differently, and a second headset of the same model must not fold
 in.</p>
+<p>A base that stops answering (three asks in a row) says nothing about the
+headset: it is listed as not connected, without a battery, until a report
+comes. <code>[headset]</code> applies as soon as the config is saved; with
+<code>enabled = false</code> nothing is read or asked.</p>
 <p>No base station: the reader waits on inotify for <code>/dev</code> and starts when
 one appears. A read error (the base unplugged) closes the node and goes
 back to waiting. The headset is listed as <code>hid:1038:12e0</code> once a base has
@@ -204,8 +215,8 @@ agent callback pins requests to the active target device path (except
 flows:</p>
 <ul>
 <li>Just Works (<code>RequestAuthorization</code>): inline stage trail, zero modal popup.</li>
-<li>Numeric comparison (<code>RequestConfirmation</code>): red tile with 6-digit code,
-30s countdown, bar lamp red, and Telegraph toast when the drawer is hidden.</li>
+<li>Numeric comparison (<code>RequestConfirmation</code>): caution tile with 6-digit code,
+30s countdown, bar lamp amber, and Telegraph toast when the drawer is hidden.</li>
 <li>Keyboard passkey (<code>DisplayPasskey</code>, <code>DisplayPinCode</code>): frost tile with
 per-digit slots driven live by BlueZ's <code>entered</code> counter and Cancel.</li>
 <li>PIN / passkey input (<code>RequestPinCode</code>, <code>RequestPasskey</code>): caution tile
@@ -217,14 +228,19 @@ Bluetooth devices have an inline Device Details card (click row or press <code>i
 showing <code>CENTRAL</code> / <code>PERIPHERAL</code> HCI link role (via unprivileged
 <code>AF_BLUETOOTH</code> <code>HCIGETCONNLIST</code> ioctl), transport, RSSI, advertised BlueZ
 capability UUIDs, Connect/Disconnect, Trust toggle, atomic Re-pair, a
-1200ms hold-to-forget guard, and per-device history. Active audio routing
-and codecs (A2DP vs HFP/mSBC) remain strictly in Points.</p>
+1200ms hold-to-forget guard, and per-device history. Audio routing stays in
+Points.</p>
 <p>An optional polkit rule (<code>packaging/polkit/50-coupler.rules</code>) lets active
 local <code>wheel</code> users start <code>bt-dongle-watchdog.service</code> (replug a
 firmware-stuck UB500) and <code>bt-force-central.service</code> (force classic links
-back to <code>CENTRAL</code>) from the drawer. Quiet escape-hatch links launch
-<code>blueman-manager</code> or <code>kitty --class float-term -e bluetoothctl</code> for OBEX,
-PAN, or raw CLI edge cases.</p>
+back to <code>CENTRAL</code>) from the drawer. Each button shows only where its unit is
+installed. Quiet escape-hatch links launch <code>blueman-manager</code>, or
+<code>bluetoothctl</code> in a terminal, for OBEX, PAN, or raw CLI edge cases. The
+terminal is <code>[drawer] terminal</code>, else <code>$TERMINAL</code>, else the first of kitty,
+foot, alacritty, ghostty, wezterm, konsole, gnome-terminal and xterm that is
+installed, with the window class <code>io.github.nathanielinman.Coupler.terminal</code>
+where the terminal can set one. A <code>terminal</code> with arguments is run as
+written, with the program after it.</p>
 <h2 id="socket-protocol">Socket protocol</h2>
 <p>Newline-delimited JSON over the socket, one request per connection except
 <code>subscribe</code>. Requests carry <code>cmd</code>; replies carry <code>ok</code> and, on failure or
@@ -347,17 +363,40 @@ when there is something to say, <code>message</code>:</p>
 </table></div>
 <p>A <code>bar</code> subscriber gets its waybar line at once and again only when it
 changes. A <code>watch</code> subscriber gets each device's public JSON (the README's
-contract) once, then one line per change. A <code>board</code> subscriber gets the
+contract) once, then one line per change; with <code>kind</code> <code>volume</code> in the CLI
+it is each volume's. A <code>board</code> subscriber gets the
 snapshot at once and after every change, plus <code>show</code>, <code>toggle</code>, <code>hide</code> and
 <code>quit</code> events.</p>
 <p>The public JSON (<code>coupler devices --json</code>, <code>coupler watch --json</code>) has
 exactly <code>id</code>, <code>kind</code>, <code>name</code>, <code>connected</code>, <code>battery_percent</code>, <code>charging</code>
-and <code>hours_left</code> (added in 0.4); <code>Device::public</code> and the <code>public_shape</code> test hold it to that.
+and <code>hours_left</code> (added in 0.4), and <code>removed: true</code> (0.7) only on the last
+line of a device that is gone for good; <code>Device::public</code> and the
+<code>public_shape</code> test hold it to that. <code>coupler volumes --json</code> and
+<code>coupler watch --kind volume --json</code> have <code>id</code>, <code>label</code>, <code>device</code>, <code>uuid</code>,
+<code>fs_type</code>, <code>mount_point</code>, <code>size_bytes</code>, <code>used_bytes</code>, <code>read_only</code>,
+<code>encrypted</code>, <code>unlocked</code>, <code>state</code>, <code>blocker_count</code> and <code>removed</code>.
+<code>coupler status --json</code> has <code>level</code>, <code>lamp</code> (a device), <code>low</code>, <code>connected</code>,
+<code>bluetooth</code> (<code>null</code> when BlueZ is not running), <code>lights</code> (<code>configured</code>,
+<code>reachable</code>, <code>on</code>, <code>preset</code>), <code>drives</code> (volumes), <code>flushing_drives</code> and
+<code>drives_level</code> (0.7); the <code>public_drive_and_status_shapes</code> test holds both.
 Fields may be added, never renamed or removed.</p>
+<p>When its stream ends, <code>coupler watch --json</code> prints <code>{&quot;daemon&quot;:&quot;away&quot;}</code>: a
+line with no <code>id</code>, after which everything printed before it is out of date
+until the daemon is back and every device is printed again.</p>
+<p>The daemon checks that the socket at its path is still its own. If
+something removed or replaced it, nobody can reach that daemon, so it exits
+with 1 and systemd starts one that can be reached.</p>
+<p>A program with a runtime folder of its own (<code>COUPLER_RUNTIME_DIR</code>, or an
+<code>XDG_RUNTIME_DIR</code> that is not the session's) never reaches the installed
+daemon. In the second case the CLI does not start one there either: it says
+so, because a test of another app is not asking for a second daemon that
+mounts drives. <code>coupler volumes</code>, <code>status</code> and <code>watch</code> never start one.</p>
 <h2 id="the-lamp">The lamp</h2>
 <p>The devices lamp shows the connected device with the lowest battery that
 is not charging; with none, the one that is charging; with none at all, the
-Bluetooth glyph (crossed out while the adapter is off). Its level:</p>
+Bluetooth glyph, crossed out while the adapter is off (class
+<code>bluetooth-off</code>) or BlueZ or its adapter is missing (<code>bluetooth-missing</code>).
+Its level:</p>
 <div class="scroll"><table>
 <thead>
 <tr>
@@ -376,7 +415,7 @@ Bluetooth glyph (crossed out while the adapter is off). Its level:</p>
 </tr>
 <tr>
 <td><code>amber</code></td>
-<td>a connected device at or under <code>amber</code> (25), or with fewer than <code>amber_hours</code> (8) left at its own drain</td>
+<td>a connected device at or under <code>amber</code> (25), or with fewer than <code>amber_hours</code> (8) of use left at its own drain; a passkey or PIN waiting for you</td>
 </tr>
 <tr>
 <td><code>red</code></td>
@@ -388,7 +427,14 @@ Bluetooth glyph (crossed out while the adapter is off). Its level:</p>
 another. The devices lamp emits the battery value as <code>percentage</code> and shows
 it beside the glyph when <code>[bar] show_percent = true</code> (the default). The
 tooltip lists each connected device and its battery; it never holds anything
-but device names and numbers.</p>
+but device names and numbers. When the config names lights, the line also
+has <code>lights_on</code> (<code>true</code> or <code>false</code>), for a bar that draws both on one lamp.</p>
+<p>The drives lamp (<code>--drives</code>) shows the most urgent thing any drive is
+doing. Its first class is the color and its second the state, which is also
+<code>alt</code>: <code>red blocked</code>, <code>amber flushing</code>, <code>red error</code>, <code>amber locked</code> (also
+held while the screen is locked), <code>frost mounted</code>, <code>quiet</code> for a drive that
+is only plugged in, and empty text with none. The drawer's header chip says
+the same when it is more urgent than any battery.</p>
 <p>The lights lamp is a bulb, on or off. <code>--lights on</code> and <code>--lights off</code>
 print empty text (waybar hides the module) unless the lights are in that
 state, and every variant prints nothing when no light is configured.</p>
@@ -408,7 +454,10 @@ reported.</li>
 </ul>
 <p>Lights are not recorded. Rows older than <code>[history] keep_days</code> (400) are
 pruned at start and once a day. The store has its own thread; the daemon
-never waits on the disk.</p>
+never waits on the disk. A history that cannot be opened (a newer version's
+file, a damaged one, a full disk) does not stop Coupler: it logs why, leaves
+the file alone and keeps this run's history in memory, and <code>coupler doctor</code>
+warns.</p>
 <h2 id="time-left">Time left</h2>
 <p><code>forecast.rs</code> fits each device's drain from its readings over the last 8
 weeks. A battery reports in steps (the MX Master 3S in 5%, the headset in
@@ -426,6 +475,11 @@ changes, and every device at start, and hands the fit to the yard
 date it reaches <code>red</code> (<code>charge by Tue</code>, within a fortnight), the tooltip
 with each device, and the lamp turns amber under <code>[battery] amber_hours</code>
 and shows the device that runs out first.</p>
+<p>A headset that is off all night drains over days but lasts hours on a call.
+So the fit also counts only the time the device was connected
+(<code>in_use_per_hour</code>, from the connects and disconnects in the store), and
+<code>hours_in_use</code> from it is what the lamp, <code>amber_hours</code> and the call warning
+use. The public <code>hours_left</code> stays the time by the clock.</p>
 <h2 id="wear">Wear</h2>
 <p>At start and once a day the store thread compares each device's first 60
 days of the last 180 with its last 60 (<code>forecast::wear</code>): drain per day
@@ -452,9 +506,10 @@ the bookkeeping, so turning them back on does not alert mid-discharge.</p>
 call (<code>calls.rs</code>): not all day, with a meeting link or kind, running or
 starting within <code>lookahead_hours</code> (4). The yard warns for each device of
 <code>[calls] kinds</code> (headset, mouse) that is connected, discharging and has
-fewer hours left than until the call ends. A warning turns the lamp amber,
+fewer hours of use left than until the call ends. A warning turns the lamp amber,
 adds a line to the tooltip and to the top of the Devices tab, and sends one
-notification per device per call. A missing Timetable is logged once and
+notification per device per call (a call that moves is a new one, and a
+notification that could not be sent is tried again at the next ask). A missing Timetable is logged once and
 means no call.</p>
 <h2 id="config">Config</h2>
 <p><code>~/.config/coupler/config.toml</code> (<code>packaging/examples/config.toml</code> lists
@@ -474,11 +529,17 @@ daemon start are tracked without auto-mounting.</p>
 <li><strong>Lock-screen guard (<code>lock_guard.rs</code>):</strong> fail-closed 3-signal check using
 Layover's <code>lock.pid</code> (<code>flock</code> + <code>locked</code> line + live PID), live non-zombie
 <code>/proc</code> locker processes, and <code>org.freedesktop.login1.Session.LockedHint</code>
-(falling back to <code>User.Display</code> when <code>XDG_SESSION_ID</code> is unset). While
-locked, a lightweight timer re-checks every 1.5 s so unlock reminders fire
-reliably even right as <code>layover-lock</code> exits. <code>[drives] while_locked</code> supports
+(falling back to <code>User.Display</code> when <code>XDG_SESSION_ID</code> is unset). Nothing
+polls for the unlock: a running lock screen is followed by its process
+(<code>pidfd</code>, with a look once a minute as a backstop) and a bare <code>LockedHint</code>
+by its signal. Only a state that could not be read is retried, every 5 s.
+<code>[drives] while_locked</code> supports
 <code>hold</code> (default), <code>deny</code>, and <code>known-only</code> (note: UUIDs are trivially copied
 on cloned media, so <code>known-only</code> is convenience policy, not physical auth).</li>
+<li><strong>What counts as new:</strong> a volume's id and its block device, so a clone of a
+stick you just pulled is a new drive. Plugging one in is a burst of
+signals: Coupler waits 50 ms and reads UDisks2 once for all of them, and
+ignores UDisks2's job objects.</li>
 <li><strong>Encrypted unlock:</strong> prompts in a centered <code>Layer::Overlay</code> dialog
 (<code>unlock_dialog.rs</code>) with <code>PasswordEntry</code> undo disabled and raw-buffer
 overwrite, or invokes <code>broker exec &lt;SECRET&gt; --request --reason ... -- coupler _unlock-from-env</code> with cancellation and a 115 s child timeout. Passphrases
@@ -490,8 +551,9 @@ PIDs unless forced. Flushes run <code>syncfs</code> on a worker thread, reportin
 bytes written, smoothed rate, and in-flight I/O without inventing global
 percentages. Eject checks all raw sibling blocks on the same <code>drive_path</code>
 or sharing the same UDisks2 <code>SiblingId</code> (including ignored/system partitions
-and multi-slot card readers) and announces &quot;Safe to remove&quot; only when clean
-and not lazy.</li>
+and multi-slot card readers), and that the volume itself is not mounted a
+second time (a bind mount, a btrfs subvolume), and announces &quot;Safe to
+remove&quot; only when clean and not lazy.</li>
 </ul>
 <h2 id="drawer">Drawer</h2>
 <p>Tabs Devices, Drives, Lights, Pair and Log. Keys: <code>j</code>/<code>k</code> and the arrows move,

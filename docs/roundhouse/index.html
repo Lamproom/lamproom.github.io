@@ -28,7 +28,7 @@
 <p align="center">
   <b>One lamp in your bar. Click it and the whole machine slides out of that icon.</b><br>
   CPU, GPU and memory pressure, every disk and network share, memory by app,<br>
-  who is talking out and what is listening. Styled from your own waybar.
+  who is talking out and what is listening. For Gantry or waybar.
 </p>
 <p>A roundhouse is the building where a railroad brings locomotives in to inspect
 and service them. Roundhouse tells you whether your machine is fit to run.</p>
@@ -152,7 +152,10 @@ with <code>pkill -x rh</code> and restart waybar.)</p>
 <p>NVIDIA GPUs are read through NVML, which ships with the driver. Without it the
 GPU reading shows AMD cards or hides.</p>
 <h2 id="put-it-in-your-bar">Put it in your bar</h2>
-<p>In waybar's <code>config.jsonc</code>, define the module and list it where you want it:</p>
+<p><strong><a href="../gantry/">Gantry</a></strong> needs nothing: it finds <code>rh</code>
+on your <code>PATH</code> and shows Roundhouse as three rings (CPU, memory, GPU) in the
+lamp's color. A click opens the drawer.</p>
+<p><strong>Waybar:</strong> in <code>config.jsonc</code>, define the module and list it where you want it:</p>
 <pre><code class="language-jsonc">&quot;modules-right&quot;: [&quot;custom/roundhouse&quot;, &quot;clock&quot;],
 
 &quot;custom/roundhouse&quot;: {
@@ -165,9 +168,10 @@ GPU reading shows AMD cards or hides.</p>
 <p>Use full paths: a waybar started by systemd usually does not have
 <code>~/.local/bin</code> on its <code>PATH</code>. From the Arch package, <code>rh</code> is in <code>/usr/bin</code>, so
 write plain <code>rh bar</code> and <code>rh toggle</code>. <code>rh doctor</code> checks that the module is
-listed and that its command exists. <code>rh bar</code> starts the daemon the first time it
+listed and that its command exists.</p>
+<p><strong>The daemon.</strong> <code>rh bar</code> starts the daemon the first time it
 runs, and the daemon starts the drawer the first time you click. To have
-systemd keep the daemon running instead, enable the user unit
+systemd keep the daemon running instead (then the bar, a click and <code>rh restart</code> all start it through systemd), enable the user unit
 (<code>systemctl --user enable --now roundhouse</code>). The package installs it; from
 the release tarball, put <code>roundhouse.service</code> in <code>~/.config/systemd/user/</code>;
 from source, copy <code>packaging/systemd/roundhouse.service</code> there and replace
@@ -177,19 +181,20 @@ start finds it running and stops without an error. The unit starts with
 <code>graphical-session.target</code>, which uwsm and most desktops reach; a plain
 Hyprland or sway login does not, and there the bar starting the daemon is the
 simpler way.</p>
-<p>The module's class follows the lamp (<code>calm</code>, <code>heads-up</code>, <code>act</code>, <code>offline</code>), so
+<p>The waybar module's class follows the lamp (<code>calm</code>, <code>heads-up</code>, <code>act</code>, <code>offline</code>), so
 the bar can color it:</p>
 <pre><code class="language-css">#custom-roundhouse.calm { color: #a3be8c; }
 #custom-roundhouse.heads-up { color: #ebcb8b; }
 #custom-roundhouse.act { color: #bf616a; }
 #custom-roundhouse.offline { color: #616e88; }
 </code></pre>
-<p>In the drawer, <kbd>1</kbd>-<kbd>5</kbd> or <kbd>Tab</kbd> switch tabs, and
+<p>In the drawer, <kbd>1</kbd>-<kbd>5</kbd> or <kbd>Tab</kbd> switch tabs,
+<kbd>[</kbd> and <kbd>]</kbd> switch machines (linked Switchyard peers), and
 <kbd>Esc</kbd> or a click outside closes it (on Hyprland the click still lands
 where you aimed it).</p>
 <h2 id="config">Config</h2>
 <p>Everything is optional. <code>~/.config/roundhouse/config.toml</code>:</p>
-<pre><code class="language-toml">[bar]
+<pre><code class="language-toml">[bar]                 # icon* and namespace are for waybar; Gantry draws its own
 icon = &quot;\U000F0765&quot;   # the dot (Nerd Font md-circle); any glyph works
 icon_heads_up = &quot;\U000F0028&quot;  # per-state glyphs, so the lamp reads without
 icon_act = &quot;\U000F0029&quot;       # color; set them to icon for one plain dot
@@ -237,6 +242,7 @@ probe_name = &quot;example.com&quot;
 [remote]
 # switchyard = true           # watch linked Switchyard peers from yard.sock
 # switchyard_socket = &quot;&quot;      # override the yard.sock path
+# switchyard_sleeps = [&quot;deck&quot;] # peers that are often off: down lights nothing
 # listen = &quot;100.101.102.103&quot;  # serve this lamp on one address (a tailnet IP); never 0.0.0.0
 # token = &quot;long-random-string&quot;
 # [[remote.hosts]]            # watch other machines' lamps
@@ -263,10 +269,10 @@ redefining one of the <code>@define-color ba_*</code> tokens (<code>ba_accent</c
 Roundhouse's own widgets are in <a href="https://github.com/Lamproom/roundhouse/blob/main/crates/rh-board/src/style.css">style.css</a>.
 An edit to either file shows at once, even with the drawer open.</p>
 <h2 id="when-something-does-not-work">When something does not work</h2>
-<p>Run <code>rh doctor</code> first: it checks the config, the daemon, the waybar module,
+<p>Run <code>rh doctor</code> first: it checks the config, the daemon, the bar,
 the drawer and its libraries, and the sensors.</p>
 <ul>
-<li><strong>The module does not show.</strong> It must be listed in <code>modules-left</code>,
+<li><strong>The waybar module does not show.</strong> It must be listed in <code>modules-left</code>,
 <code>modules-center</code> or <code>modules-right</code>, and its <code>exec</code> must exist. A box
 instead of a dot means the bar's font has no Nerd Font glyphs: set
 <code>bar.icon</code> to <code>&quot;\u25CF&quot;</code>.</li>
@@ -283,7 +289,8 @@ one, and <code>daemon.log</code> says why the last one ended.</li>
 <p>The daemon reads <code>/proc</code>, <code>/sys</code> and NVML directly and never starts a
 subprocess. With the drawer closed it samples every 5 seconds and only what
 the lamp needs; storage refreshes every 30 seconds. With the drawer open it
-samples every second and adds CPU, memory and network by app.</p>
+samples every second and adds the lists by app, every second for the tab you
+are looking at and every few seconds for the rest.</p>
 <h2 id="whats-next">What's next</h2>
 <ol>
 <li><strong>Timeline:</strong> what happened while I was away? OOM kills, thermal spikes,

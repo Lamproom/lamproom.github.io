@@ -34,7 +34,7 @@ opens the link.</li>
 before the next event.</li>
 <li><strong>The address is a secret.</strong> The secret iCal address never leaves the
 daemon's memory.</li>
-<li><strong>Cheap.</strong> A redraw a minute, a read every 5 minutes, nothing in between.</li>
+<li><strong>Cheap.</strong> A redraw a minute, a read every 5 to 30 minutes, nothing in between.</li>
 </ol>
 <h2 id="non-goals">Non-goals</h2>
 <ul>
@@ -51,13 +51,13 @@ events.</li>
 </ul>
 <h2 id="architecture">Architecture</h2>
 <pre><code class="language-mermaid">flowchart LR
-  G[&quot;iCal feed (https or file)&quot;] -- &quot;every 5 min, own thread&quot; --&gt; D[&quot;timetable daemon&quot;]
+  G[&quot;iCal feed (https or file)&quot;] -- &quot;every 5 to 30 min, own thread&quot; --&gt; D[&quot;timetable daemon&quot;]
   K[&quot;url_command (broker get)&quot;] -. &quot;at start, on 401/403/404/410, on refresh&quot; .-&gt; D
   D &lt;-- &quot;local socket, JSON lines&quot; --&gt; B[&quot;timetable-board (GTK4 layer-shell)&quot;]
-  D -- socket --&gt; W[&quot;timetable bar&lt;br/&gt;waybar custom module&quot;]
+  D -- socket --&gt; W[&quot;timetable bar&lt;br/&gt;Gantry or waybar&quot;]
   D &lt;-- socket --&gt; C[&quot;timetable CLI&quot;]
-  D -- &quot;notify-send&quot; --&gt; N[&quot;swaync&quot;]
-  D -- &quot;dispatch hl.dsp.focus&quot; --&gt; H[&quot;Hyprland IPC&quot;]
+  D -- &quot;D-Bus notification&quot; --&gt; N[&quot;Telegraph, swaync&quot;]
+  D -- &quot;switch workspace&quot; --&gt; H[&quot;Hyprland, Niri or sway IPC&quot;]
   C -. &quot;anchor from&quot; .-&gt; H
 </code></pre>
 <div class="scroll"><table>
@@ -70,7 +70,7 @@ events.</li>
 <tbody>
 <tr>
 <td><a href="https://github.com/Lamproom/bar-anchor"><code>bar-anchor</code></a></td>
-<td>Anchoring and panel placement, shared by the waybar apps and pinned by tag in the root <code>Cargo.toml</code>.</td>
+<td>Anchoring and panel placement, shared by the Lamproom apps and pinned by tag in the root <code>Cargo.toml</code>.</td>
 </tr>
 <tr>
 <td><code>timetable-core</code></td>
@@ -127,6 +127,11 @@ events.</li>
 <td><code>TIMETABLE_STATE_DIR</code></td>
 </tr>
 <tr>
+<td>Meetings joined</td>
+<td><code>$XDG_STATE_HOME/timetable/joined.json</code></td>
+<td><code>TIMETABLE_STATE_DIR</code></td>
+</tr>
+<tr>
 <td>Drawer's day view</td>
 <td><code>$XDG_STATE_HOME/timetable/view</code> (<code>strip</code> or <code>timeline</code>)</td>
 <td><code>TIMETABLE_STATE_DIR</code></td>
@@ -156,13 +161,24 @@ events.</li>
 <p>The runtime directory is mode 0700, the socket 0600, the logs 0600, and the
 state and cache files are written 0600 through a temporary file. The daemon holds an
 <code>flock</code> on the lock file for its lifetime: two bars (one per monitor) start
-<code>timetable bar</code> at the same moment, and the loser exits instead of
-unlinking the winner's socket. A daemon whose socket file is gone or is
+<code>timetable bar</code> at the same moment, and the loser exits (status 75) instead
+of unlinking the winner's socket. A daemon whose socket file is gone or is
 another one (the runtime directory was cleaned) cannot be reached: it exits
 within 2 seconds and the bar starts a new one. The cache holds expanded events (titles,
-times, links) and when they were read, never the address; it is used at
-start when it is under a week old, so the bar has an agenda before the
-first read finishes.</p>
+times, links), the window they cover, when they were read and a hash of the
+settings that say which calendar it is, never the address; it is used at
+start when it is under a week old and that calendar is still the one
+configured, so the bar has an agenda before the first read finishes. Away
+events in it stand until their feed is read again.</p>
+<h3 id="the-daemons-life">The daemon's life</h3>
+<p><code>timetable bar</code> starts the daemon when none answers. Then it belongs to
+whatever runs the bar, and restarting that service stops it. The packaged
+<code>timetable.service</code> (<code>packaging/systemd</code>, part of <code>graphical-session.target</code>)
+owns it instead: when the unit is enabled or running, the installed binary
+starts the daemon through systemd. The unit restarts it after a crash and
+after <code>timetable restart</code>, except on status 75: another daemon holds the
+lock, or this one ended for want of use. A daemon with no calendar, no bar
+and no drawer ends after an hour, so one left by a test does not stay.</p>
 <p>On Windows the config is under <code>%APPDATA%\timetable</code>; state, cache and the
 runtime directory are <code>state</code>, <code>cache</code> and <code>run</code> under
 <code>%LOCALAPPDATA%\timetable</code>. macOS keeps the Linux layout, with <code>$TMPDIR</code>
@@ -185,8 +201,16 @@ a read answers HTTP 401, 403, 404 or 410, on <code>timetable refresh</code>, or 
 minute to half an hour, since the command may ask for a password.</p>
 <p>The fetcher thread reads the feed with ureq and rustls (gzip accepted),
 <code>calendar.timeout</code> seconds, at most 96 MB once unpacked, every
-<code>calendar.refresh</code> minutes, or every minute while reads are failing. An
-answer counts only when it is a whole calendar (<code>ical::decode</code>): it opens
+<code>calendar.refresh</code> minutes, or every minute while reads are failing. A
+server that answers a conditional request with &quot;not modified&quot; costs
+nothing; Google always sends the whole feed, so <code>calendar.refresh</code> holds
+only while an answer can matter: on weekdays from an hour before <code>day.start</code>
+to <code>day.end</code>, with a meeting running or within 2 hours, and while the
+drawer is open. Otherwise, and while quiet, reads are 30 minutes apart (or
+<code>calendar.refresh</code>, if longer). A <code>calendar.file</code> is always read at
+<code>calendar.refresh</code>. The wait follows the wall clock, so a machine that slept
+reads when it wakes. An away feed is read every 30 minutes, with a wait of
+its own when it fails. An answer counts only when it is a whole calendar (<code>ical::decode</code>): it opens
 with <code>BEGIN:VCALENDAR</code> and every one is closed. A sign-in page, an empty
 body, a download cut short or a file caught half written is a failed read.
 A failed read keeps the previous agenda and records the error; errors never
@@ -441,16 +465,26 @@ at 12:53:00 a 13:00 start is &quot;in 7m&quot;. Titles are cut to <code>bar.max_
 a word boundary. All-day events never set a state.</p>
 <p>A meeting Join opened is never <code>soon</code> or <code>now</code>: joined early it counts
 down calmly as <code>next</code>, and from its start it is <code>in</code>. The daemon keeps the
-joined keys (<code>uid@start</code>) in memory, pruned a day after the start, so a
-restart forgets them.</p>
+joined keys (<code>uid@start</code>) in <code>joined.json</code>, pruned a day after the start.</p>
 <p>The class is a list: the state, <code>away</code> with an automatic <code>quiet</code> state,
 <code>pulse</code> with <code>now</code>, <code>config-error</code> when
 the config file cannot be read (the tooltip says why), and <code>stale</code> when the
-agenda is older than three refresh intervals (at least 15 minutes), which
-also puts the dim <code>icon_offline</code> before the clock. <code>alt</code> is the state. The
+agenda is older than it should be, which also puts the dim <code>icon_offline</code>
+before the clock: three refresh intervals and at least 15 minutes when
+reads are failing, at least 45 when none has failed. A failing read shows
+in the tooltip from the first one (&quot;now failing: ...&quot;). <code>alt</code> is the state. The
 tooltip lists what is left today, a running focus block, the zones
 (<code>Chicago 12:50 CST · EET 20:50 · GMT 18:50</code>) and the agenda's age or the
 last error. Text and tooltip are escaped for Pango markup.</p>
+<p>A line may also carry <code>strip</code>, the day Gantry draws beside the clock: <code>now</code>,
+<code>events</code> (meetings, overlapping ones as one block), <code>next</code> and <code>focus</code>, as
+fractions of <code>day.start</code> to <code>day.end</code>. It is left out until the calendar
+was read; waybar ignores it.</p>
+<p>Colors are by meaning, the same in the bar and the drawer: <code>now</code> red,
+<code>soon</code> amber, <code>next</code> and <code>in</code> frost, <code>focus</code> and <code>own</code> green, <code>away</code> violet,
+<code>stale</code> orange, <code>config-error</code> yellow. A clock with nothing to say (<code>free</code>)
+is violet in the bar, as the local clock is in the drawer; green there
+marks free time, not the clock.</p>
 <h2 id="join">Join</h2>
 <p><code>timetable join</code> (middle-click), the drawer's Join button and <code>j</code>, and a
 reminder's Join button all ask the daemon. The target is the event named by
@@ -464,13 +498,17 @@ joined without its key, whatever link it carries. When the bar calls for a
 meeting without a link, Join says so instead of opening one hours away.</p>
 <p>The daemon closes the drawer first if it is open (while a layer surface
 holds the keyboard exclusively, Hyprland keeps its workspace focused and
-undoes the switch) and waits 450 ms. Then, when <code>join.workspace</code> is set
-and Hyprland's socket exists, it writes <code>dispatch &lt;join.dispatch&gt;</code> to
-Hyprland's IPC socket, with <code>{workspace}</code> replaced by the workspace (bare
+undoes the switch) and waits until it says its surface is gone
+(<code>board_hidden</code>), 450 ms at most. Then, when <code>join.workspace</code> is set, it
+switches to it through bar-anchor: on Niri and sway by the workspace's
+number or name, on Hyprland by writing <code>dispatch &lt;join.dispatch&gt;</code> to its
+IPC socket, with <code>{workspace}</code> replaced by the workspace (bare
 when it is a number, a quoted Lua string otherwise); the default is the
 Lua config's <code>hl.dsp.focus({ workspace = 2 })</code>. Last it runs
-<code>sh -c '&lt;join.opener&gt; &quot;$1&quot;' timetable &lt;link&gt;</code> detached and marks the event
-joined (see the bar). <code>--dry-run</code> only reports the event and link.</p>
+<code>sh -c '&lt;join.opener&gt; &quot;$1&quot;' timetable &lt;link&gt;</code> detached. An opener that
+fails within 300 ms is an error, shown in the drawer or as a &quot;Could not
+join&quot; notification when a reminder's button asked; otherwise the event is
+marked joined (see the bar). <code>--dry-run</code> only reports the event and link.</p>
 <h2 id="editing-in-google-calendar">Editing in Google Calendar</h2>
 <p>Timetable never changes the calendar; it gets you to where you can. A
 click on an event in the drawer (in the day, the rows under it, or the
@@ -513,14 +551,15 @@ marked <code>away</code> and <code>own</code> with UIDs prefixed <code>away-&lt;
 collide with the primary calendar or open a wrong Google Calendar event
 page (clicking opens that day instead). A failed read on an away feed
 keeps its previously matched events and reports a warning so a transient
-blip does not un-quiet an active vacation. <code>timetable doctor</code> checks
+blip does not un-quiet an active vacation, across a restart too. <code>timetable doctor</code> checks
 each away feed's location without printing its address.</p>
 <p><code>timetable quiet [on|off|auto|toggle|status] [--for SPAN | --until WHEN]</code>
 sets manual quiet or overrides an active away event. State persists in
 <code>quiet.json</code> as <code>{&quot;mode&quot;:&quot;on&quot;,&quot;until&quot;:...}</code> or
 <code>{&quot;mode&quot;:&quot;override&quot;,&quot;until&quot;:...}</code>; <code>auto</code> removes the file. Turning
 quiet off while an away event runs stores an override until that event
-ends or local midnight, whichever comes first. Expired deadlines revert
+ends or local midnight, whichever comes first; <code>toggle</code> takes a running
+override back (<code>auto</code>) rather than muting with no end. Expired deadlines revert
 to <code>auto</code>.</p>
 <p>In the drawer, the header <strong>Quiet</strong> button (and <code>q</code>) toggles an inline
 picker (<strong>2 hours</strong>, <strong>Rest of today</strong>, <strong>Until Mon ...</strong>, <strong>Until turned
@@ -546,24 +585,29 @@ than 2 minutes ago (the machine slept) ends silently.</p>
 <h2 id="reminders">Reminders</h2>
 <p>For every timed occurrence and every <code>reminders.minutes</code> value (5 and 1),
 a reminder is due from <code>start - minutes</code> for 90 seconds. Each wake sends
-the due ones not sent yet with <code>notify-send --app-name=Timetable --urgency=normal</code>: &quot;Standup in 5 min&quot;, &quot;13:00 to 13:15 · Zoom&quot;, and a Join
-button when the event has a link. The text comes from invitations: it
-follows <code>--</code>, so a title is never read as an option, and the body is
-escaped, so it is never markup. More than 5 due at once share one
+the due ones not sent yet to <code>org.freedesktop.Notifications</code> over D-Bus, at
+normal urgency: &quot;Standup in 5 min&quot;, &quot;13:00 to 13:15 · Zoom&quot;, and a Join
+button when the event has a link. <code>notify-send</code> is the fallback when that
+fails. The text comes from invitations: for <code>notify-send</code> it follows <code>--</code>,
+so a title is never read as an option, and the body is escaped, so it is
+never markup. One that nothing could show (no notification service yet) is
+tried again every 15 seconds while it is due. More than 5 due at once share one
 notification after the fifth. Sent keys (<code>uid@start#minutes</code>) go to
 <code>reminded.json</code> and are pruned a day after the event, so a restart never
 repeats one. A reminder missed by more than 90 seconds (the machine slept
 or the daemon was down) is skipped, not sent late. Urgency stays normal so
-swaync's do not disturb applies. A meeting already joined gets no more
+Telegraph's or swaync's do not disturb applies. A meeting already joined gets no more
 reminders, and your own time gets none.</p>
 <h2 id="anchoring-and-the-drawer">Anchoring and the drawer</h2>
-<p>As in Tannoy: <code>timetable toggle</code> asks Hyprland's IPC socket for the cursor,
-its monitor and the bar's layer surface (<code>bar.namespace</code>) while the cursor
-is still on the clock, and sends the <code>Anchor</code> with the request. The drawer
+<p>As in Tannoy: <code>timetable toggle</code> asks bar-anchor where the clock is and
+sends the <code>Anchor</code> with the request. Gantry says itself which lamp was
+clicked, on any compositor. Under waybar Hyprland's IPC socket gives the
+cursor, its monitor and the bar's layer surface (<code>bar.namespace</code>) while the
+cursor is still on the clock. The drawer
 covers the monitor with a transparent overlay surface, places the panel
 next to the bar centered on the click (<code>bar_anchor::place</code>), and unfolds it
 out of the click point from the bar's side (<code>bar_anchor::drawer</code>, the same
-motion in every drawer; nothing is drawn scaled). Without Hyprland, or with <code>--center</code>, it opens
+motion in every drawer; nothing is drawn scaled). With neither, or with <code>--center</code>, it opens
 centered.</p>
 <p><code>Esc</code> closes the drawer. So does a click anywhere outside the panel, on any
 monitor, and it still lands where it was aimed (<code>bar_anchor::outside</code>). The
@@ -668,13 +712,16 @@ span pushed out by newer ones is asked for again; a failed request shows as
 such and is not repeated until the next read. An event in both is taken
 from the snapshot. Children are
 placed at fractions of the space they get (<code>canvas.rs</code>), so the day fills
-any width. Copy link uses the Wayland clipboard; the drawer stays
-resident, so the copy survives it closing.</p>
+any width. Copy link uses the Wayland clipboard, which the copying process
+serves: the drawer's process ends after 10 minutes closed, but not while
+its link is still what was copied last.</p>
 <h2 id="theme">Theme</h2>
 <p>The drawer wears the look every drawer in the family shares
 (<code>bar_anchor::look</code>): its palette as <code>@ba_</code> color tokens and a base
 stylesheet for the panel, the header, buttons, the notice, the footer and
-scrollbars. It no longer follows waybar's colors or font. Timetable's
+scrollbars. It no longer follows waybar's colors or font. Text is never under 10.5 px, and with
+bar-anchor's larger text the strip, the ribbons and the month's cells grow
+with it. Timetable's
 <code>style.css</code> adds only its own widgets, in those tokens, with state colors by
 meaning: free time and focus <code>go</code>, a meeting coming or under way <code>frost</code>,
 one about to start and the next one <code>caution</code>, one starting now and the now
@@ -723,6 +770,7 @@ request. Shapes follow Roundhouse's, Switchyard's and Tannoy's.</p>
 {&quot;cmd&quot;:&quot;show&quot;,&quot;anchor&quot;:null}
 {&quot;cmd&quot;:&quot;hide&quot;}
 {&quot;cmd&quot;:&quot;board_visible&quot;,&quot;visible&quot;:true}
+{&quot;cmd&quot;:&quot;board_hidden&quot;}
 {&quot;cmd&quot;:&quot;join&quot;,&quot;key&quot;:null,&quot;dry_run&quot;:false}
 {&quot;cmd&quot;:&quot;open&quot;,&quot;key&quot;:&quot;&lt;uid&gt;@1794411000&quot;,&quot;dry_run&quot;:false}
 {&quot;cmd&quot;:&quot;refresh&quot;}
@@ -738,16 +786,19 @@ SIGTERM or SIGINT, gives Hyprland's mouse binds back first
 (<code>bar_anchor::drawer</code>).</p>
 <p><code>toggle</code> and <code>show</code> take an optional <code>&quot;view&quot;:&quot;day&quot;</code> or <code>&quot;view&quot;:&quot;month&quot;</code>,
 passed on to the drawer in its <code>show</code> and <code>toggle</code> events.</p>
+<p><code>board_hidden</code> says the drawer's surface is gone, after its close motion;
+<code>board_visible</code> with <code>false</code> comes when that starts.</p>
 <p><code>range</code> expands the last read of the calendar for <code>[from, to)</code>, at most 100
 days, and replies with <code>events</code> (shaped as in the snapshot, own time
 marked). The daemon keeps the parsed feed in memory for this, never on
 disk; it copies the feed's handle and the config under the lock and expands
 without it. Before the first read (started from the cache) it answers with
-what the agenda holds.</p>
+what the agenda holds, and with an error for days outside it: those were
+not read, which is not the same as empty.</p>
 <p>Replies are <code>{&quot;ok&quot;:true}</code> with optional <code>snapshot</code>, <code>version</code>, <code>message</code>
 (what a command did) or <code>error</code>. A <code>board</code> subscription receives
 <code>{&quot;event&quot;:&quot;snapshot&quot;,&quot;snapshot&quot;:{...}}</code> whenever the snapshot changes
-(ignoring its times), plus <code>show</code>, <code>toggle</code>, <code>hide</code> and <code>quit</code> events. The
+(ignoring its times) and after every read, plus <code>show</code>, <code>toggle</code>, <code>hide</code> and <code>quit</code> events. The
 drawer keeps its subscription through <code>bar_anchor::link</code>: it reconnects
 every 800 ms while the daemon is away, skips a line it cannot read (a newer
 daemon's event) instead of dropping the link, and on reconnecting sends
@@ -765,7 +816,9 @@ the show until it subscribes. One that cannot start, or stops within 300 ms
 the last five left out when not set), <code>fetched_at</code>,
 <code>attempted_at</code>, <code>error</code>, <code>cached</code>, <code>focus</code>, <code>quiet</code> (left out when
 <code>auto</code>), <code>joined</code> (the keys of events
-Join opened, left out when empty), <code>config_error</code>, <code>warnings</code> (left out
+Join opened, left out when empty), <code>window</code> (<code>[from, to)</code>, what <code>events</code>
+covers), <code>revision</code> (goes up when a read changed something), <code>reads</code> and
+<code>unchanged</code> (whole downloads, and &quot;not modified&quot; answers), <code>config_error</code>, <code>warnings</code> (left out
 when empty), <code>google</code>, <code>fetching_since</code> (while a read is under way) and
 <code>ticked_at</code> (the ticker's last wake). <code>doctor</code> reads the last two to tell a
 daemon that is stuck from one with nothing to do. Times are
@@ -803,7 +856,7 @@ Unix seconds. It never contains the address.</p>
 <tr>
 <td><code>calendar.refresh</code></td>
 <td><code>5</code></td>
-<td>Minutes between reads</td>
+<td>Minutes between reads; 30 when nothing is near (see Reading the calendar)</td>
 </tr>
 <tr>
 <td><code>calendar.timeout</code></td>
@@ -848,7 +901,7 @@ Unix seconds. It never contains the address.</p>
 <tr>
 <td><code>clock.zone</code></td>
 <td><code>&quot;&quot;</code></td>
-<td>Your IANA zone; empty reads <code>TZ</code>, then <code>/etc/localtime</code></td>
+<td>Your IANA zone; empty reads <code>TZ</code>, then <code>/etc/localtime</code>, and follows it when it changes</td>
 </tr>
 <tr>
 <td><code>clock.zones</code></td>
@@ -928,7 +981,7 @@ Unix seconds. It never contains the address.</p>
 <tr>
 <td><code>bar.namespace</code></td>
 <td><code>&quot;waybar&quot;</code></td>
-<td>The bar's layer-shell namespace</td>
+<td>Waybar's layer-shell namespace</td>
 </tr>
 <tr>
 <td><code>join.workspace</code></td>
@@ -1023,10 +1076,12 @@ change to <code>[calendar]</code> or <code>clock.zone</code> reads the calendar 
 <h2 id="commands">Commands</h2>
 <p>Every command refuses a flag it does not know, and <code>--help</code> anywhere prints
 the help and does nothing else. <code>agenda --days</code> takes 1 to
-<code>calendar.future_days</code> + 1, and fails when the calendar was never read.
+<code>calendar.future_days</code> + 1, and fails when the calendar was never read; a
+day outside what was read says &quot;not read yet&quot; (<code>&quot;read&quot;: false</code> in <code>--json</code>).
 <code>doctor</code> exits 1 when anything it checks fails: the config, the calendar,
 the daemon (its version, its clock, a read that hangs), the agenda,
-<code>notify-send</code>, the program <code>join.opener</code> runs, the waybar config, and
+notifications, the program <code>join.opener</code> runs, the bar (Gantry, or the
+waybar config), and
 whether <code>timetable-board</code> starts and is the same version.</p>
 <h2 id="keyboard">Keyboard</h2>
 <div class="scroll"><table>
@@ -1107,7 +1162,7 @@ whether <code>timetable-board</code> starts and is the same version.</p>
 taken before a focused button sees them, so Tab switches the view instead
 of moving the focus; a letter never acts with Ctrl, Alt or Super held (those
 chords are GTK's), and holding one acts once.</p>
-</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#goals">Goals</a></li><li class="l2"><a href="#non-goals">Non-goals</a></li><li class="l2"><a href="#architecture">Architecture</a></li><li class="l2"><a href="#paths">Paths</a></li><li class="l2"><a href="#reading-the-calendar">Reading the calendar</a></li><li class="l2"><a href="#ical-handling">iCal handling</a></li><li class="l2"><a href="#meeting-links">Meeting links</a></li><li class="l2"><a href="#the-bar">The bar</a></li><li class="l2"><a href="#join">Join</a></li><li class="l2"><a href="#editing-in-google-calendar">Editing in Google Calendar</a></li><li class="l2"><a href="#quiet-and-away">Quiet and away</a></li><li class="l2"><a href="#focus-blocks">Focus blocks</a></li><li class="l2"><a href="#reminders">Reminders</a></li><li class="l2"><a href="#anchoring-and-the-drawer">Anchoring and the drawer</a></li><li class="l3"><a href="#the-month">The month</a></li><li class="l2"><a href="#theme">Theme</a></li><li class="l2"><a href="#windows-and-macos">Windows and macOS</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#config-keys">Config keys</a></li><li class="l2"><a href="#commands">Commands</a></li><li class="l2"><a href="#keyboard">Keyboard</a></li></ol></aside></main></div>
+</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#goals">Goals</a></li><li class="l2"><a href="#non-goals">Non-goals</a></li><li class="l2"><a href="#architecture">Architecture</a></li><li class="l2"><a href="#paths">Paths</a></li><li class="l3"><a href="#the-daemons-life">The daemon's life</a></li><li class="l2"><a href="#reading-the-calendar">Reading the calendar</a></li><li class="l2"><a href="#ical-handling">iCal handling</a></li><li class="l2"><a href="#meeting-links">Meeting links</a></li><li class="l2"><a href="#the-bar">The bar</a></li><li class="l2"><a href="#join">Join</a></li><li class="l2"><a href="#editing-in-google-calendar">Editing in Google Calendar</a></li><li class="l2"><a href="#quiet-and-away">Quiet and away</a></li><li class="l2"><a href="#focus-blocks">Focus blocks</a></li><li class="l2"><a href="#reminders">Reminders</a></li><li class="l2"><a href="#anchoring-and-the-drawer">Anchoring and the drawer</a></li><li class="l3"><a href="#the-month">The month</a></li><li class="l2"><a href="#theme">Theme</a></li><li class="l2"><a href="#windows-and-macos">Windows and macOS</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#config-keys">Config keys</a></li><li class="l2"><a href="#commands">Commands</a></li><li class="l2"><a href="#keyboard">Keyboard</a></li></ol></aside></main></div>
 <footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
 </body>
 </html>

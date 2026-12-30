@@ -59,7 +59,7 @@ waits in the drawer until you dismiss it, act on it or its app takes it
 back. Notifications the app marked transient (a volume change) are the
 exception: they only ever pop up and never reach the history.</li>
 <li><strong>History that stays.</strong> Every notification goes into SQLite as it
-arrives, with its raw hints, and stays for 30 days whether you dismissed
+arrives, with its raw hints, and stays for 30 days (<code>history.keep_days</code>) whether you dismissed
 it, clicked it or never saw it. <code>telegraph ls</code> and the drawer's search
 read it.</li>
 <li><strong>Do not disturb you can read.</strong> Popups wait in the drawer while it is
@@ -76,7 +76,7 @@ ends with the share and never touches do not disturb.</li>
 clicked, with the same look and keys as every other drawer in the suite.
 <strong>Unread</strong> holds everything you have not dealt with, waiting and critical
 alerts pinned at the top, grouped by app, newest first; <strong>Waiting</strong> holds
-only the ones that need an answer; <strong>History</strong> is the last 30 days, with a
+only the ones that need an answer; <strong>History</strong> is the last 30 days (<code>history.keep_days</code>), with a
 badge saying how each one ended. Above the list are a search box, a chip
 per app to filter by, do not disturb and Clear. Clear is two-tier: it
 sweeps routine notifications first (<strong>Clear routine</strong>) so waiting and
@@ -107,7 +107,7 @@ telegraph dnd [on|off|toggle]     do not disturb (no argument: whether it is on)
 telegraph ls [--app NAME] [--since SPAN] [--unread] [--limit N] [--json]
 telegraph clear [--all]           dismiss routine unread notifications (--all includes waiting/critical)
 telegraph status [--json]         unread counts and do not disturb
-telegraph doctor [--json]         check config, daemon and screen-share watch
+telegraph doctor [--json]         check config, daemon, popups, history and screen-share watch
 telegraph bar                     the waybar module (prints JSON lines)
 telegraph daemon [--replace]      run the daemon in the foreground
 telegraph restart                 restart the daemon and the drawer
@@ -120,8 +120,8 @@ miss while I was out. SPAN is <code>45s</code>, <code>30m</code>, <code>2h</code
 </code></pre>
 <p>Then hand it your notifications, <a href="#coming-from-swaync">below</a>: with the package, skip the two
 <code>sed</code> commands, since the unit and the D-Bus file are already in place.</p>
-<p>Telegraph is at 0.2. It runs on Linux with Wayland; the drawer and popups
-need a compositor with layer shell (Hyprland, sway, niri). Elsewhere, grab a tarball from the
+<p>Telegraph runs on Linux with Wayland; the drawer and popups
+need a compositor with layer shell (niri, Hyprland, sway). Elsewhere, grab a tarball from the
 <a href="https://github.com/Lamproom/telegraph/releases">releases</a> (each one also
 carries the man page, shell completions, the systemd unit, the D-Bus service
 file and example configs) or build from source:</p>
@@ -185,7 +185,7 @@ D-Bus service file from <code>~/.local/share/dbus-1/services/</code>,
 </code></pre>
 <p>The module prints a bell and the unread count, and a new line only when
 something changes. Its class is <code>quiet</code>, <code>frost</code>, <code>amber</code> or <code>red</code>, plus
-<code>dnd</code> while do not disturb is on and <code>sharing</code> while a screen share holds
+<code>muted</code> while do not disturb is on and <code>sharing</code> while a screen share holds
 popups, so you color it in waybar's <code>style.css</code>.
 <a href="https://github.com/Lamproom/telegraph/blob/main/packaging/examples/waybar-style.css"><code>packaging/examples/waybar-style.css</code></a>
 has the colors from the hero. The tooltip shows counts and app names, never
@@ -208,7 +208,7 @@ not disturb in <code>~/.local/state/telegraph/state.json</code>, pictures apps s
 pixels in <code>~/.cache/telegraph/images</code> (pruned with the history), and the
 logs beside the history.</p>
 <p><a href="../telegraph/design/">docs/design.md</a> is the full spec: the D-Bus surface, the
-lifecycle rules, the store and what 0.2 adds.</p>
+lifecycle rules, the store and what may come later.</p>
 <h2 id="license">License</h2>
 <p>MIT.</p>
 <h2 id="command-reference">Command reference</h2>
@@ -299,14 +299,13 @@ gap = 8.0
 }
 </pre>
 <h3 id="example-waybar-stylecss"><code>waybar-style.css</code></h3><pre>/* Telegraph&#x27;s lamp for ~/.config/waybar/style.css: dim when nothing is
-   unread, frost for routine ones, amber when one waits on you or while do
-   not disturb holds popups (the bell is crossed out), red only when one
-   needs you, which wins over everything. While a screen share holds popups
-   the bell sleeps and has the class `sharing`; its color stays. */
+   unread, frost for routine ones, amber when one waits on you, red only when
+   one needs you. Under do not disturb the bell is crossed out (class
+   `muted`), and while a screen share holds popups it sleeps (`sharing`);
+   its color stays that of what is unread. */
 #custom-telegraph { color: #9ea6b2; }
 #custom-telegraph.frost { color: #88c0d0; }
-#custom-telegraph.amber,
-#custom-telegraph.dnd { color: #ebcb8b; }
+#custom-telegraph.amber { color: #ebcb8b; }
 #custom-telegraph.red { color: #ea858e; }
 #custom-telegraph.offline { color: #4c566a; }
 </pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#why">Why</a></li><li class="l2"><a href="#whats-in-the-drawer">What's in the drawer</a></li><li class="l2"><a href="#commands">Commands</a></li><li class="l2"><a href="#install">Install</a></li><li class="l3"><a href="#coming-from-swaync">Coming from swaync</a></li><li class="l2"><a href="#put-it-in-your-bar">Put it in your bar</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li><li class="l2"><a href="#example-files">Example files</a></li><li class="l3"><a href="#example-configtoml">config.toml</a></li><li class="l3"><a href="#example-waybar-modulesjsonc">waybar-modules.jsonc</a></li><li class="l3"><a href="#example-waybar-stylecss">waybar-style.css</a></li></ol></aside></main></div>

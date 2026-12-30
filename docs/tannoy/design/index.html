@@ -29,8 +29,7 @@ this is the spec.</p>
 <li><strong>Signals, not polling.</strong> Metadata, state, players and do not disturb all
 arrive as signals. Nothing samples on a timer while the drawer is
 closed. (After a screen share the daemon wakes a few times to learn
-whether it is over, and it asks niri about casts every 2 seconds; see
-Screen share.)</li>
+whether it is over; see Screen share.)</li>
 <li><strong>The player you meant.</strong> Commands and the bar follow the user's pick,
 else the most recently playing player, so two open players never fight
 over the media keys.</li>
@@ -373,10 +372,19 @@ kept only if the player still plays that track. A change of <code>Rate</code> fi
 settles the position at the old rate.</p>
 <h2 id="the-bar">The bar</h2>
 <p><code>tannoy bar</code> subscribes to the daemon and prints a waybar JSON line whenever
-it changes. If the daemon is not running it starts one (detached, in its own
-session), at most every 10 seconds, so a crash heals itself; while it
+it changes. If the daemon is not running it starts one, at most every 10
+seconds, so a crash heals itself; while it
 cannot connect it prints an empty <code>offline</code> line and retries every 2
 seconds.</p>
+<p>A daemon started that way has its own session but stays in the cgroup of
+whatever runs the bar, so restarting <code>gantry.service</code> or <code>waybar.service</code>
+stops it. When the packaged <code>tannoy.service</code> is enabled
+(<code>graphical-session.target.wants</code>), the packaged binary asks systemd to start
+that instead; an isolated or self-built <code>tannoy</code> never does.</p>
+<p>Run by Gantry (an ancestor process named <code>gantry...</code>), it subscribes with
+<code>&quot;host&quot;:&quot;gantry&quot;</code>. While every connected bar is such a one, <code>bar.cover</code> and
+<code>bar.progress</code> count as on unless the config sets them: Gantry's lamp draws
+both, and waybar needs its own config for either.</p>
 <h2 id="upgrades">Upgrades</h2>
 <p>Installing a new <code>tannoy</code> replaces the file (<code>install</code> and <code>cargo install</code>
 write a new one), and Linux then shows a running copy's <code>/proc/self/exe</code> as
@@ -441,7 +449,7 @@ cover. Waybar cannot style a group by what its modules show (a group of
 empty modules keeps its padding and border), so a bar that wants the cover
 and text in one pill draws the pill on the modules and uses <code>with-art</code> to
 join them.</p>
-<p>With <code>bar.progress = true</code> (off by default) a playing or paused track of known
+<p>With <code>bar.progress = true</code> (the default under Gantry, off elsewhere) a playing or paused track of known
 length also has the classes <code>progress</code> and <code>progress-N</code>, N the percentage
 played rounded down to a step of 2. They are never there with <code>hidden</code>.
 Waybar has no progress bar for a custom module and no way to hand CSS a
@@ -453,7 +461,7 @@ position, the length and the rate (at least 1 second, so a short clip skips
 steps), and sends only the bar line: the drawer and the cover are not touched.
 Every refresh wakes it to work that out again. It sleeps until then while
 there is no next step: paused, hidden, no length, at the end, or off.</p>
-<p>With <code>bar.cover = true</code> (off by default) every text that is not empty starts
+<p>With <code>bar.cover = true</code> (the default under Gantry, off elsewhere) every text that is not empty starts
 with the cover in waybar's icon notation, <code>\0icon\1f&lt;path&gt;\n</code> with literal
 backslashes, which a custom module with <code>&quot;icon&quot;: true</code> shows before its text
 (waybar 0.16). It is the path <code>tannoy art</code> prints, so never a cover while
@@ -519,6 +527,9 @@ told apart by its own interface (<code>tannoy_core::swaync</code>, <code>tannoy_
 </tr>
 </tbody>
 </table></div>
+<p>The daemon subscribes to the signals first and then reads the state again, so
+a change between the first read and the subscription is not lost. An answer
+older than a signal that arrived while it was on its way is dropped.</p>
 <p>Before calling any of them the daemon asks <code>NameHasOwner</code>: a call to a name
 nobody owns can make the bus start that service, and Tannoy never starts
 other programs. With none running, do not disturb is off. One that runs and
@@ -548,7 +559,7 @@ daemon: Tannoy does not turn on do not disturb for a share.</p>
 <td>Recorders that copy the screen from the compositor themselves (wf-recorder, grim)</td>
 </tr>
 <tr>
-<td><code>Shares</code>: Hyprland's event socket; niri's <code>Casts</code>, asked every 2 seconds</td>
+<td><code>Shares</code>: Hyprland's event socket; niri's event stream</td>
 <td>Under Hyprland, everything that copies the screen; under niri, its casts</td>
 <td>When a share under Hyprland is really over, hence the probe below; other compositors report nothing</td>
 </tr>
@@ -586,7 +597,8 @@ after the last stop:</p>
 <ol>
 <li>keeps titles hidden for 0.5 seconds;</li>
 <li>asks the bar to redraw with nothing new to see (the hidden glyph gains a
-zero-width space) and waits 1.2 seconds. A client copying that monitor
+zero-width space; GTK4 repaints nothing for that, so Gantry also moves the
+label's opacity by a hundredth while it is there) and waits 1.2 seconds. A client copying that monitor
 copies the redraw, and Hyprland sends 1: the share is alive, and the next
 wait is twice as long, up to 30 seconds;</li>
 <li>shows titles only when nothing copied the redraw. The frame that shows a
@@ -610,13 +622,25 @@ environment.</p>
 so a daemon that starts in the middle of it (<code>tannoy restart</code>, an upgrade, a
 crash) hides from its first snapshot, until a stop arrives or at most 30
 minutes (2 minutes after a start, which is most likely that share again).</p>
+<h3 id="niris-event-stream">niri's event stream</h3>
+<p>The daemon asks niri's IPC socket for its <code>EventStream</code>, which starts with
+every cast there is (<code>CastsChanged</code>) and then says when one starts, changes or
+stops. That covers recorders that copy the screen themselves (niri calls them
+<code>WlrScreencopy</code>) as well as PipeWire casts. A cast of nothing (a dynamic cast
+with no target picked) or a paused one is no share.</p>
+<p>A niri that does not answer, or a stream that ends, is not an idle screen: what
+was last known stands, <code>share_watch</code> turns false with the reason in
+<code>share_unsupported</code>, and the daemon tries again after 1 second, doubling to 10.
+It tries for as long as there is a niri socket, also when niri was silent as
+the daemon started. The <code>share</code> file says <code>niri</code> while a cast runs, and works as
+it does for Hyprland.</p>
 <h3 id="what-this-cannot-do">What this cannot do</h3>
 <p>Both sources report a share once it has begun, so its first frames can show the
 title. Of the shares only Hyprland sees, one that began before the first daemon
 of the session is not known until its next start, and a probe cannot be seen
 while a fullscreen window covers the bar. Under sway, GNOME and KDE a recorder
-that does not go through PipeWire is not seen at all. Hyprland's own <code>no_screen_share</code> layer rule on the <code>waybar</code> and
-<code>tannoy</code> namespaces keeps both out of every capture, and is what to use when
+that does not go through PipeWire is not seen at all. Hyprland's own <code>no_screen_share</code> layer rule on the
+<code>gantry</code>, <code>waybar</code> and <code>tannoy</code> namespaces keeps all of them out of every capture, and is what to use when
 it must never happen.</p>
 <h2 id="cover-art">Cover art</h2>
 <p>The active track's <code>mpris:artUrl</code> is cached into <code>$XDG_CACHE_HOME/tannoy/art/</code>
@@ -631,13 +655,17 @@ readable yet gets three more tries 300 ms apart.</li>
 <li><code>https://</code> and <code>http://</code> (Spotify's <code>i.scdn.co</code>): downloaded with ureq and
 rustls, <code>art.timeout</code> seconds, at most 5 redirects, named after the URL. A
 redirect from the internet to this machine or its network is refused; a
-cover that is on the network in the first place (a media server) is not.</li>
+cover that is on the network in the first place (a media server) is not.
+Some players and stations serve every cover at one address. When another
+track has the address the last one had, it is downloaded again; if the
+picture differs, the address is marked (<code>&lt;hash&gt;.live</code>), and from then on its
+pictures are fetched per track and named after their contents.</li>
 </ul>
 <p>A cover is wanted again when the URL, the track id or the title changes. The
 old one stays up until the fetch ends when the URL or the track is the same,
 and goes at once otherwise. Nothing under the daemon's lock touches the
 player's file, which may be on a mount that hangs; at most 4 fetches run at
-once.</p>
+once, and the newest cover asked for meanwhile is fetched as soon as one ends.</p>
 <p>Only PNG, JPEG, WebP, GIF and BMP are kept (by their first bytes), of at most
 10 MB, 8192 pixels a side and 25 megapixels by their own header: gdk-pixbuf,
 which waybar draws with, aborts on a huge one. The newest 200 files stay, at
@@ -681,7 +709,10 @@ compositor from <code>HYPRLAND_INSTANCE_SIGNATURE</code>, <code>NIRI_SOCKET</cod
 <li>The monitor is the focused output. Moving onto a bar focuses its output
 under sway's default <code>focus_follows_mouse yes</code>, and a click focuses it
 under niri, before waybar runs <code>on-click</code>.</li>
-<li>The edge is waybar's <code>position</code> (<code>top</code> when unset). Sway also reports the
+<li>Under Gantry the edge, the thickness and the part of the bar come from
+<code>gantry.toml</code> (<code>bar_anchor::gantry</code>), for a drawer opened by a key: a click
+brings Gantry's exact spot along.</li>
+<li>Otherwise the edge is waybar's <code>position</code> (<code>top</code> when unset). Sway also reports the
 space bars take from the visible workspace, so its edge and size come from
 there when the config has none.</li>
 <li>The click point is a stand-in: the middle of the bar's thickness, at the
@@ -711,8 +742,9 @@ and shows <code>node.description</code> (else <code>node.nick</code>, else <code
 volume and a Bluetooth glyph when <code>device.api</code> is <code>bluez5</code>. The Change
 button closes the drawer (the switcher usually needs the keyboard), runs
 <code>output.command</code> with <code>sh -c</code>, and reads the device again when it exits. The
-button is there when the command's program is (a bare name is taken on trust;
-the default names a script of one waybar setup).</p>
+button is there when the command's program is: a path has to exist, and
+another bare name is taken on trust. The default, <code>points pick</code>, opens Points
+on its devices and needs <code>points</code> on <code>PATH</code>.</p>
 <h2 id="protocol">Protocol</h2>
 <p>Newline-delimited JSON on the socket, one request per line, one reply per
 request. Shapes follow Roundhouse's and Switchyard's.</p>
@@ -741,12 +773,13 @@ request. Shapes follow Roundhouse's and Switchyard's.</p>
 <p><code>hide_for_capture</code> is Lineside's clean capture: titles and cover hide (the
 bar, <code>tannoy art</code> and the drawer, as for do not disturb, whatever <code>dnd.hide</code>
 says) for <code>ms</code> milliseconds (400 when left out, at most 2000), then come
-back. The reply comes once the hidden bar line has gone to the bar; a second
-call while one runs extends it. The snapshot's <code>capturing</code> is true meanwhile.</p>
+back. The reply comes once the hidden bar line has gone to the bar, with
+<code>hidden</code> false when there was no player; a second call while one runs can only
+make it longer. The snapshot's <code>capturing</code> is true meanwhile.</p>
 <p><code>toggle</code> and <code>show</code> may carry <code>session</code> (<code>wayland_display</code>, <code>hyprland</code>,
 <code>sway</code>, <code>niri</code>), the desktop session of the click: a drawer is started in that
 one, not in the one the daemon started in. <code>subscribe</code> may carry the
-subscriber's <code>version</code>.</p>
+subscriber's <code>version</code>, and a bar's the <code>host</code> it runs in (<code>&quot;gantry&quot;</code>; see The bar).</p>
 <p>Replies are <code>{&quot;ok&quot;:true}</code> with optional <code>snapshot</code>, <code>version</code>, <code>art</code>,
 <code>error</code>, or <code>stale</code> and <code>board</code> (the drawer's version) in a <code>ping</code> reply (see
 Upgrades). A client waits 12 seconds for one: the daemon may spend 3 on its
@@ -845,12 +878,12 @@ are microseconds, times are Unix seconds.</p>
 </tr>
 <tr>
 <td><code>bar.cover</code></td>
-<td><code>false</code></td>
+<td>on under Gantry, else off</td>
 <td>the cover at the front of the bar text, for a waybar module with <code>&quot;icon&quot;: true</code></td>
 </tr>
 <tr>
 <td><code>bar.progress</code></td>
-<td><code>false</code></td>
+<td>on under Gantry, else off</td>
 <td>the <code>progress</code> and <code>progress-N</code> classes</td>
 </tr>
 <tr>
@@ -905,8 +938,8 @@ are microseconds, times are Unix seconds.</p>
 </tr>
 <tr>
 <td><code>output.command</code></td>
-<td><code>&quot;~/.config/waybar/scripts/audio-switch.sh output&quot;</code></td>
-<td>Run by the Change button; empty hides it</td>
+<td><code>&quot;points pick&quot;</code></td>
+<td>Run by the Change button; empty, or a program that is not there, hides it</td>
 </tr>
 <tr>
 <td><code>theme.font</code></td>
@@ -960,7 +993,7 @@ the buttons. They follow the keyboard every drawer in the suite shares
 (<code>bar_anchor::keys</code>): Esc closes, the letters and Space never fire with
 Ctrl, Alt, Super, Meta or Hyper held and act once per press (holding one does
 not repeat it), and the arrows repeat while held.</p>
-</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#goals">Goals</a></li><li class="l2"><a href="#non-goals">Non-goals</a></li><li class="l2"><a href="#architecture">Architecture</a></li><li class="l2"><a href="#paths">Paths</a></li><li class="l2"><a href="#platforms">Platforms</a></li><li class="l2"><a href="#mpris">MPRIS</a></li><li class="l2"><a href="#player-pick">Player pick</a></li><li class="l2"><a href="#the-bar">The bar</a></li><li class="l2"><a href="#upgrades">Upgrades</a></li><li class="l2"><a href="#do-not-disturb">Do not disturb</a></li><li class="l2"><a href="#screen-share">Screen share</a></li><li class="l3"><a href="#pipewire-and-logbook">PipeWire and Logbook</a></li><li class="l3"><a href="#hyprlands-event-socket">Hyprland's event socket</a></li><li class="l3"><a href="#what-this-cannot-do">What this cannot do</a></li><li class="l2"><a href="#cover-art">Cover art</a></li><li class="l2"><a href="#anchoring">Anchoring</a></li><li class="l2"><a href="#look">Look</a></li><li class="l2"><a href="#output-device">Output device</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#config-keys">Config keys</a></li><li class="l2"><a href="#keyboard">Keyboard</a></li></ol></aside></main></div>
+</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#goals">Goals</a></li><li class="l2"><a href="#non-goals">Non-goals</a></li><li class="l2"><a href="#architecture">Architecture</a></li><li class="l2"><a href="#paths">Paths</a></li><li class="l2"><a href="#platforms">Platforms</a></li><li class="l2"><a href="#mpris">MPRIS</a></li><li class="l2"><a href="#player-pick">Player pick</a></li><li class="l2"><a href="#the-bar">The bar</a></li><li class="l2"><a href="#upgrades">Upgrades</a></li><li class="l2"><a href="#do-not-disturb">Do not disturb</a></li><li class="l2"><a href="#screen-share">Screen share</a></li><li class="l3"><a href="#pipewire-and-logbook">PipeWire and Logbook</a></li><li class="l3"><a href="#hyprlands-event-socket">Hyprland's event socket</a></li><li class="l3"><a href="#niris-event-stream">niri's event stream</a></li><li class="l3"><a href="#what-this-cannot-do">What this cannot do</a></li><li class="l2"><a href="#cover-art">Cover art</a></li><li class="l2"><a href="#anchoring">Anchoring</a></li><li class="l2"><a href="#look">Look</a></li><li class="l2"><a href="#output-device">Output device</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#config-keys">Config keys</a></li><li class="l2"><a href="#keyboard">Keyboard</a></li></ol></aside></main></div>
 <footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
 </body>
 </html>

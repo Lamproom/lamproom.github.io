@@ -21,14 +21,14 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/" class="on" aria-current="page"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/coupler.svg" alt="" width="56" height="56">
   <div><h1 id="coupler">Coupler</h1><p>The battery that runs out first, Bluetooth devices and key lights, in one drawer.</p></div>
-  <p class="meta"><span>Version 0.6.0</span><span><code>paru -S lamproom-coupler-bin</code></span><span><a href="https://github.com/Lamproom/coupler">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 0.7.0</span><span><code>paru -S lamproom-coupler-bin</code></span><span><a href="https://github.com/Lamproom/coupler">Source on GitHub</a></span></p>
 </header><article><p align="center">
   <img src="../coupler/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills. Coupler's battery gauge shows a mouse at 85 percent. The headset is switched on at 22 percent and the lamp turns amber with a headset and 22 percent: it is now the battery that runs out first. A click on the lamp opens the Coupler drawer out of it: 2 devices, 1 needs a charge, the lights off, and an amber Charge soon chip. Under Connected the MX Master 3S mouse at 85 percent over Bluetooth with 18 days left and Disconnect, and the Arctis Nova Pro headset at 22 percent with 3 hours left, an amber meter and border, connected just now through its base station; under Not connected the Razer Leviathan soundbar with Connect. A click on Connect says Connecting, and the soundbar moves up among the connected devices. A click on the Lights tab shows the switch off, two answering, the camera and evening presets and both lights off; a click on the camera preset turns both lights on at 36 and 11 percent, lighting a warm Kelvin dot beside the gauge and marking the preset on. A click outside closes the drawer.">
 </p>
 <p align="center">
   <b>Everything coupled to your desk, in one lamp.</b><br>
-  Batteries, Bluetooth and key lights for waybar: a lamp that shows<br>
-  the battery that runs out first, and a drawer that opens out of it.
+  Batteries, Bluetooth, USB drives and key lights for your bar: a lamp that<br>
+  shows the battery that runs out first, and a drawer that opens out of it.
 </p>
 <p>A coupler is what joins the cars of a train to each other. Coupler joins the
 things plugged into, paired with and pointed at your desk:
@@ -85,8 +85,13 @@ or start pairing. Coupler handles Just Works, numeric comparison, live
 Click any paired Bluetooth device (or press <code>i</code>) for link role
 (<code>CENTRAL</code>/<code>PERIPHERAL</code>), transport, RSSI, advertised BlueZ capabilities,
 Trust toggle, Re-pair, hold-to-forget, and per-device connect history.
-Active audio routing and codecs stay in Points. Quiet links open
+Audio routing stays in Points. Quiet links open
 <code>blueman-manager</code> or <code>bluetoothctl</code> for edge cases.</li>
+<li><strong>USB drives you can pull out safely.</strong> A stick mounts when you plug it in
+(held while the screen is locked), and eject says which program holds a
+file open, shows the bytes still being written, and says &quot;Safe to remove&quot;
+only when it is. Encrypted drives unlock with a passphrase or a secret
+from Broker.</li>
 <li><strong>Wear, from the same history.</strong> When a battery drains a fifth faster
 and charges a fifth slower than it did months ago, the drawer says so and
 <code>[battery] wear_command</code> can file a task about it.</li>
@@ -106,11 +111,11 @@ credential-broker or passphrase unlock, honest <code>syncfs</code> flush progres
 one), drift notices when a light changed outside Coupler, sliders to tune
 key, fill and temperature live (with Save as preset), and each light's
 level. <strong>Pair</strong> looks for nearby Bluetooth devices while open, pairs,
-trusts and connects in one step, and shows passkey confirmation in red.
+trusts and connects in one step, and shows a passkey to confirm in amber.
 <strong>Log</strong> is the last 14 days of connects and disconnects.</p>
 <p><kbd>j</kbd>/<kbd>k</kbd> or the arrows move, <kbd>Enter</kbd> connects or
 disconnects the selected device, applies the selected preset or pairs a
-device, <kbd>l</kbd> toggles the lights, <kbd>Tab</kbd> or <kbd>1</kbd>-<kbd>4</kbd>
+device, <kbd>l</kbd> toggles the lights, <kbd>Tab</kbd> or <kbd>1</kbd>-<kbd>5</kbd>
 switch tabs and <kbd>Esc</kbd> closes the drawer.</p>
 <h2 id="commands">Commands</h2>
 <pre><code>coupler devices [--kind KIND] [--json]   every device (ls is the same)
@@ -181,6 +186,10 @@ they only ever gain fields.</p>
 <td><code>true</code> or <code>false</code>, or <code>null</code> when the device does not say.</td>
 </tr>
 <tr>
+<td><code>removed</code></td>
+<td><code>true</code> on a device's last line, once you forget it or it is gone for good; left out otherwise. Since 0.7.</td>
+</tr>
+<tr>
 <td><code>hours_left</code></td>
 <td>Hours until empty at the device's own drain, fit from its history (one decimal), or <code>null</code>: not connected, charging, or not enough history yet (10% dropped over a day of discharge). Since 0.4.</td>
 </tr>
@@ -190,7 +199,8 @@ they only ever gain fields.</p>
 prints one object per line: every device once, then the device again each
 time it connects, disconnects, is renamed or its battery or charging
 changes, and runs until you stop it. A device seen for the first time gets
-a line too. <code>devices</code> starts the daemon if none is running (through
+a line too. When the daemon goes away it prints <code>{&quot;daemon&quot;:&quot;away&quot;}</code>, with no
+<code>id</code>: forget what it said until every device comes again. <code>devices</code> starts the daemon if none is running (through
 <code>systemctl --user start coupler.service</code> when the unit is enabled);
 <code>watch</code> never does: it waits until the daemon is up, so a program that
 runs it as a child never ends up holding the daemon.</p>
@@ -206,9 +216,10 @@ day.</p>
 <pre><code class="language-sh">paru -Sy --pkgbuilds &amp;&amp; paru -S lamproom-coupler-bin
 systemctl --user enable --now coupler.service
 </code></pre>
-<p>Coupler is at 0.1. It runs on Linux with Wayland; the drawer needs a
-compositor with layer shell (Hyprland, sway, niri). It reads BlueZ and
-UPower on the system bus, so both should be running. Elsewhere, grab a tarball from the
+<p>Coupler runs on Linux with Wayland; the drawer needs a
+compositor with layer shell (niri, Hyprland, sway). It reads BlueZ and
+UPower on the system bus, so both should be running, and UDisks2 for the
+drives. Elsewhere, grab a tarball from the
 <a href="https://github.com/Lamproom/coupler/releases">releases</a> (each one also
 carries the man page, shell completions, the systemd unit and example
 configs) or build from source:</p>
@@ -232,6 +243,10 @@ coupler devices
 <code>/dev/hidraw*</code> node. On Arch, systemd's uaccess rule gives the seat user
 that for every USB HID device, so there is nothing to set up; check with
 <code>getfacl /dev/hidraw*</code>.</p>
+<p>The two repair buttons for a TP-Link UB500 dongle need a polkit rule, which
+the package puts in <code>/usr/share/doc/lamproom-coupler-bin/polkit/</code> rather
+than turning on: it lets <code>wheel</code> start those two services without a password.
+Copy it to <code>/etc/polkit-1/rules.d/</code> if you want them.</p>
 <h3 id="coming-from-blueman-and-waybar-scripts">Coming from blueman and waybar scripts</h3>
 <p>Swap your battery and key light modules for Coupler's (below) and remove
 <code>blueman-applet</code> from your autostart. Keep blueman installed if you like
@@ -246,18 +261,22 @@ BlueZ, UPower and the lights as it found them, and its history stays in
 <pre><code class="language-jsonc">&quot;modules-right&quot;: [&quot;custom/coupler&quot;, &quot;...&quot;],
 
 &quot;custom/coupler&quot;: {
-  &quot;exec&quot;: &quot;~/.local/bin/coupler bar&quot;,
+  &quot;exec&quot;: &quot;coupler bar&quot;,
   &quot;return-type&quot;: &quot;json&quot;,
   &quot;restart-interval&quot;: 5,
   &quot;max-length&quot;: 28,
-  &quot;on-click&quot;: &quot;~/.local/bin/coupler toggle&quot;,
-  &quot;on-click-right&quot;: &quot;~/.local/bin/coupler light toggle&quot;,
+  &quot;on-click&quot;: &quot;coupler toggle&quot;,
+  &quot;on-click-right&quot;: &quot;coupler light toggle&quot;,
   &quot;tooltip&quot;: true
 }
 </code></pre>
 <p>The devices lamp prints the device's glyph and battery, and a new line only
 when something changes. Its class is <code>quiet</code>, <code>frost</code>, <code>amber</code> or <code>red</code>,
-plus <code>charging</code> and <code>bluetooth-off</code>.</p>
+plus <code>charging</code>, <code>bluetooth-off</code>, and <code>bluetooth-missing</code> when BlueZ or its
+adapter is not there. (If you built from source, write the full path,
+<code>~/.local/bin/coupler</code>: a bar's <code>PATH</code> often lacks it.)</p>
+<p><code>coupler bar --drives</code> is a second lamp for removable drives, hidden while
+none is plugged in; the example file has it.</p>
 <p>The lights need no icon of their own: they are in the drawer and on a
 right-click of the lamp. If you want one anyway, add a second module that
 runs <code>coupler bar --lights</code>
@@ -304,13 +323,14 @@ only Coupler's in <code>~/.config/coupler/style.css</code>.</p>
 <p>Where things live: the history in <code>~/.local/state/coupler/history.db</code>, the
 logs beside it, and the socket in <code>$XDG_RUNTIME_DIR/coupler/</code>.</p>
 <p><a href="../coupler/design/">docs/design.md</a> is the full spec: the sources, how devices
-merge, the socket protocol, the store and what 0.2 and 0.3 add.</p>
+merge, the socket protocol, the store and the drives.</p>
 <h2 id="license">License</h2>
 <p>MIT.</p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>coupler --help</code> prints it in 0.6.0.</p>
+<p class="note">Every command, as <code>coupler --help</code> prints it in 0.7.0.</p>
 
-<pre class="help"><span class="e">coupler: batteries, Bluetooth and key lights for waybar, with a lamp and a drawer
+<pre class="help"><span class="e">coupler: batteries, Bluetooth, USB drives and key lights for your bar, with a
+</span><span class="e">lamp and a drawer
 </span><span class="e">
 </span><span class="e">Usage:
 </span><span class="e">  coupler devices [--kind KIND] [--json]
@@ -337,8 +357,9 @@ merge, the socket protocol, the store and what 0.2 and 0.3 add.</p>
 </span><span class="e">  coupler log [--since SPAN] [--limit N] [--json]
                                     connects and disconnects, newest first;
                                     SPAN is 45s, 30m, 2h, 1d or 2w
-</span><span class="e">  coupler status [--json]           the lamp, low batteries and the lights
-</span><span class="e">  coupler doctor [--json]           check config, daemon, Bluetooth and lights
+</span><span class="e">  coupler status [--json]           the lamp, low batteries, lights and drives
+</span><span class="e">  coupler doctor [--json]           check config, daemon, Bluetooth, lights and
+                                    drives
 </span><span class="e">  coupler toggle [--center] [--tab TAB]
                                     open or close the drawer from the clicked lamp
 </span><span class="e">  coupler show [--center] [--tab TAB] | hide
@@ -452,6 +473,7 @@ show_percent = true
 width = 400        # the panel&#x27;s width in pixels
 max_height = 0.8   # its most height, as a share of the screen; past it, it scrolls
 gap = 8            # pixels between the bar and the panel
+# terminal = &quot;foot&quot;  # for the Pair tab&#x27;s bluetoothctl; $TERMINAL, or the first installed, when unset
 
 [theme]
 # font = &quot;JetBrains Mono&quot;   # the drawer&#x27;s font family; the suite&#x27;s when unset
@@ -514,14 +536,15 @@ open_command = [&quot;xdg-open&quot;]
 </pre>
 <h3 id="example-waybar-stylecss"><code>waybar-style.css</code></h3><pre>/* Coupler&#x27;s lamps for ~/.config/waybar/style.css. The devices lamp is dim
    while every battery is fine, frost while one charges, amber at or under
-   [battery] amber and red at or under [battery] red. Bluetooth off dims it
-   and shows the crossed-out Bluetooth glyph. The bulb is amber while the
+   [battery] amber and red at or under [battery] red. Bluetooth off, or
+   missing, dims it and shows the crossed-out Bluetooth glyph. The bulb is amber while the
    lights are on. */
 #custom-coupler { color: #9ea6b2; }
 #custom-coupler.frost { color: #88c0d0; }
 #custom-coupler.amber { color: #ebcb8b; }
 #custom-coupler.red { color: #ea858e; }
 #custom-coupler.bluetooth-off,
+#custom-coupler.bluetooth-missing,
 #custom-coupler.offline { color: #4c566a; }
 /* waybar names custom/coupler#lights custom-coupler too, with a `lights`
    class; only the bulb ever takes `on` and `unreachable`. */

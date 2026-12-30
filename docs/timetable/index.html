@@ -57,7 +57,8 @@ gets no reminders. While it runs the clock relaxes into &quot;Focus time ·
 until 16:30&quot;, and a focus block runs right through it to your next real
 meeting.</li>
 <li><strong>Join from wherever your eyes are.</strong> Middle-click the clock, or Join in
-the drawer, and Hyprland switches to your meeting workspace and the Zoom,
+the drawer, and your desktop (Hyprland, Niri or sway) switches to your
+meeting workspace and the Zoom,
 Meet, Teams or Slack huddle link opens. Timetable finds the link in
 Google's conference data, the location or the description.</li>
 <li><strong>Three zones side by side.</strong> Chicago, EET and GMT by default, any IANA
@@ -74,9 +75,9 @@ separate shared calendar, add a <code>[[calendar.away_feeds]]</code> entry so
 only matching events are pulled in and teammates' time off stays out
 of your agenda. <code>timetable quiet --for 2h</code>
 or <code>--until 2027-01-04</code> pauses things manually and resumes on its own.</li>
-<li><strong>Reminders at 5 and 1 minutes</strong>, once per meeting, through
-<code>notify-send</code>, with a Join button. swaync's do not disturb silences them
-like any other notification.</li>
+<li><strong>Reminders at 5 and 1 minutes</strong>, once per meeting, as ordinary desktop
+notifications with a Join button. Telegraph's or swaync's do not disturb
+silences them like any other.</li>
 <li><strong>Your calendar, no OAuth app.</strong> Timetable reads Google Calendar's secret
 iCal address (or any iCal feed, or a file). It keeps the address in memory
 only, never in a log, cache or error message, and it can come from
@@ -128,8 +129,9 @@ shows is the day the month outlines.</p>
 <pre><code class="language-sh">paru -Sy --pkgbuilds &amp;&amp; paru -S lamproom-timetable-bin
 timetable doctor
 </code></pre>
-<p>Timetable is at 0.7. It runs on Linux with Wayland, and Hyprland gets the
-exact-icon anchoring and the workspace switch. Elsewhere,
+<p>Timetable is at 0.8. It runs on Linux with Wayland. Under Gantry the drawer
+opens from the clock on any compositor; under waybar that takes Hyprland.
+Join switches workspaces on Hyprland, Niri and sway. Elsewhere,
 grab a tarball from the <a href="https://github.com/Lamproom/timetable/releases">releases</a>
 (it needs glibc 2.39 or newer, GTK 4.12 or newer and gtk4-layer-shell) or
 build from source with git and Rust 1.92 or newer:</p>
@@ -142,8 +144,14 @@ cargo build --release
 install -Dm755 target/release/timetable target/release/timetable-board -t ~/.local/bin/
 timetable doctor
 </code></pre>
-<p>Reminders need <code>notify-send</code> (libnotify) and Join opens links with
-<code>xdg-open</code>.</p>
+<p>Reminders go straight to your notification service over D-Bus
+(<code>notify-send</code> is only a fallback) and Join opens links with <code>xdg-open</code>.</p>
+<p>To start the daemon with your session instead of from the bar, so
+restarting the bar leaves it running:</p>
+<pre><code class="language-sh">systemctl --user enable --now timetable.service
+</code></pre>
+<p>The package installs the unit; for a build of your own, copy it from
+<a href="https://github.com/Lamproom/timetable/blob/main/packaging/systemd/timetable.service">packaging/systemd</a>.</p>
 <p>After an upgrade, <code>timetable restart</code> swaps the running daemon and drawer
 for the installed ones (<code>timetable doctor</code> says when they differ). Coming
 from 0.2 or older, stop the old ones first:
@@ -176,13 +184,13 @@ build and run on Windows and macOS too (<code>cargo build --release</code>, then
 </tr>
 <tr>
 <td>Reminders, end of focus</td>
-<td><code>notify-send</code>, with a Join button</td>
+<td>D-Bus notifications, with a Join button</td>
 <td>Notification Center (<code>osascript</code>), no Join button</td>
 <td>a Windows toast, no Join button</td>
 </tr>
 <tr>
 <td>Join</td>
-<td>Hyprland workspace, then <code>join.opener</code></td>
+<td><code>join.workspace</code> (Hyprland, Niri, sway), then <code>join.opener</code></td>
 <td><code>open</code></td>
 <td>the default browser (<code>rundll32 url.dll,FileProtocolHandler</code>)</td>
 </tr>
@@ -194,7 +202,7 @@ build and run on Windows and macOS too (<code>cargo build --release</code>, then
 </tr>
 <tr>
 <td>Bar line</td>
-<td>waybar</td>
+<td>Gantry or waybar</td>
 <td>not yet: <code>timetable bar</code> prints it</td>
 <td>not yet: <code>timetable bar</code> prints it</td>
 </tr>
@@ -235,8 +243,11 @@ url_command = &quot;cat ~/.config/timetable/ical-url&quot;
 </code></pre>
 <p>The daemon runs <code>url_command</code> once when it starts, again when the address
 stops working (HTTP 401, 403, 404 or 410) or the command itself failed,
-waiting longer each time, and on <code>timetable refresh</code>, and never in between. It reads the feed every 5 minutes on its own thread with a
-60 second timeout and keeps the last good agenda when a read fails (a
+waiting longer each time, and on <code>timetable refresh</code>, and never in between.
+It reads the feed every 5 minutes on its own thread with a 60 second
+timeout. Google sends the whole feed every time, so on nights, weekends and
+quiet days it reads every 30 minutes, unless a meeting is within two hours
+or the drawer is open. It keeps the last good agenda when a read fails (a
 sign-in page or half a download is a failed read); the drawer and the
 tooltip say how old it is. A busy work calendar's feed is
 over 10 MB with years of history; Timetable reads it in about 30 ms and only
@@ -245,6 +256,8 @@ expands the window from yesterday to two weeks out.</p>
 address (the calendar id between <code>/ical/</code> and <code>/private-</code> is your email), or
 from <code>calendar.owner</code> for another feed.</p>
 <h2 id="put-it-in-your-bar">Put it in your bar</h2>
+<p><a href="../gantry/">Gantry</a> knows Timetable already: its
+lamp shows today as a small strip beside the clock. For waybar:</p>
 <pre><code class="language-jsonc">&quot;modules-right&quot;: [&quot;...&quot;, &quot;custom/timetable&quot;, &quot;tray&quot;],
 
 &quot;custom/timetable&quot;: {
@@ -279,7 +292,7 @@ has never been read).
 #custom-timetable.own { color: rgba(163, 190, 140, 0.75); }
 #custom-timetable.focus { color: #a3be8c; }
 #custom-timetable.quiet { color: #616e88; }
-#custom-timetable.quiet.away { color: rgba(163, 190, 140, 0.75); }
+#custom-timetable.quiet.away { color: #b48ead; }
 #custom-timetable.offline { color: #616e88; }
 @keyframes timetable-pulse { to { color: #6e3b40; } }
 </code></pre>
@@ -301,7 +314,7 @@ hl.bind(mod .. &quot; + SHIFT + F&quot;, hl.dsp.exec_cmd(&quot;~/.local/bin/time
 <tbody>
 <tr>
 <td><code>timetable bar</code></td>
-<td>The waybar module</td>
+<td>The lamp in the bar (JSON lines for Gantry or waybar)</td>
 </tr>
 <tr>
 <td><code>timetable toggle</code>, <code>show</code>, <code>hide</code></td>
@@ -341,7 +354,7 @@ hl.bind(mod .. &quot; + SHIFT + F&quot;, hl.dsp.exec_cmd(&quot;~/.local/bin/time
 </tr>
 <tr>
 <td><code>timetable doctor</code></td>
-<td>Checks the config, the calendar, the daemon, Hyprland, <code>notify-send</code>, the opener, waybar and the drawer; exits 1 when something is broken</td>
+<td>Checks the config, the calendar, the daemon, the compositor, notifications, the opener, the bar and the drawer; exits 1 when something is broken</td>
 </tr>
 <tr>
 <td><code>timetable restart</code></td>
@@ -365,7 +378,7 @@ url_command = &quot;&quot;       # prints the address, e.g. &quot;broker get TIM
 url = &quot;&quot;               # or the address itself
 file = &quot;&quot;              # or a local .ics file (wins over both)
 owner = &quot;&quot;             # your address, for skipping declines; derived from a Google address
-refresh = 5            # minutes between reads
+refresh = 5            # minutes between reads (30 on nights, weekends and quiet days)
 timeout = 60           # seconds one read may take
 past_days = 1          # the agenda runs from this many days back
 future_days = 14       # to this many days ahead
@@ -402,11 +415,11 @@ icon_focus = &quot;\U000F051B&quot;    # md-timer-outline
 icon_own = &quot;\U000F032A&quot;      # md-leaf
 icon_quiet = &quot;\U000F009B&quot;    # md-bell-off
 icon_offline = &quot;\U000F0164&quot;  # dim, before the clock when the calendar is unreachable
-namespace = &quot;waybar&quot;   # the bar's layer-shell namespace, for anchoring
+namespace = &quot;waybar&quot;   # waybar's layer-shell namespace, for anchoring
 
 [join]
-workspace = &quot;2&quot;        # Hyprland workspace to switch to; &quot;&quot; stays put
-dispatch = &quot;hl.dsp.focus({ workspace = {workspace} })&quot;   # the Lua dispatcher
+workspace = &quot;2&quot;        # workspace to switch to; &quot;&quot; stays put
+dispatch = &quot;hl.dsp.focus({ workspace = {workspace} })&quot;   # Hyprland only: the Lua dispatcher
 opener = &quot;xdg-open&quot;    # gets the link as its last argument, and the
                        # (&quot;open&quot; on macOS, &quot;rundll32 url.dll,FileProtocolHandler&quot; on Windows)
                        # events Timetable opens in Google Calendar
@@ -448,24 +461,31 @@ redefining one of the <code>@define-color ba_*</code> tokens (<code>ba_accent</c
 Timetable's own widgets are in <a href="https://github.com/Lamproom/timetable/blob/main/crates/timetable-board/src/style.css">style.css</a>.
 Edits to either stylesheet show as soon as you save, without a restart.</p>
 <h2 id="siblings">Siblings</h2>
-<p>Timetable is the fifth of a family, each one module in the bar you already
-have: <a href="../switchyard/">Switchyard</a> (builds and
+<p>Timetable is one of the <a href="https://github.com/Lamproom">Lamproom</a> lamps, each
+one module in the bar you already have. Among them: <a href="../switchyard/">Switchyard</a> (builds and
 launches), <a href="../roundhouse/">Roundhouse</a> (the
-machine), <a href="../tannoy/">Tannoy</a> (now playing)
-and Signal Box (credentials, part of
+machine), <a href="../tannoy/">Tannoy</a> (now playing),
+<a href="../telegraph/">Telegraph</a> (notifications),
+<a href="../logbook/">Logbook</a>,
+<a href="../points/">Points</a>,
+<a href="../coupler/">Coupler</a>,
+<a href="../concourse/">Concourse</a> and Signal Box
+(credentials, part of
 <a href="../credential-broker/">broker</a>). They share
 <code>bar-anchor</code>, so every drawer opens from its own icon with the same motion,
 look and keys, and the same <code>Anchor</code> JSON. None of them needs the others.</p>
+<p><a href="../layover/">Layover</a> and Gantry read Timetable,
+and so can your own scripts: <code>timetable status --json</code>, <code>timetable agenda --json</code> and the lines <code>timetable bar</code> prints
+(<a href="../timetable/design/#protocol">the protocol</a>).</p>
 <h2 id="cost">Cost</h2>
 <p>The daemon wakes once a minute to redraw the clock, once a second only
-during a focus block, and every 5 minutes to read the calendar on a
-separate thread. Reading and expanding a 12 MB feed takes about 30 ms of
+during a focus block, and every 5 to 30 minutes to read the calendar on a
+separate thread. The drawer's process ends after ten minutes out of sight. Reading and expanding a 12 MB feed takes about 30 ms of
 CPU after the download. The parsed feed stays in memory so the month view
 can expand any month on request, off the bar's lock. Nothing in the bar's
 path starts a process or
-touches the network; <code>notify-send</code>, the opener and <code>url_command</code> run only
-when a reminder is due, you join or open an event, or the address is
-needed.</p>
+touches the network; the opener and <code>url_command</code> run only when you join or
+open an event, or the address is needed.</p>
 <h2 id="development">Development</h2>
 <pre><code class="language-sh">cargo test --workspace
 # A dev daemon that leaves an installed one alone:

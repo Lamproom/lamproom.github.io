@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/" class="on" aria-current="page"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/credential-broker.svg" alt="" width="56" height="56">
   <div><h1 id="credential-broker">Signal Box</h1><p>Agents run commands with your secrets and never see them.</p></div>
-  <p class="meta"><span>Version 2.14.3</span><span><code>paru -S lamproom-credential-broker-bin</code></span><span><a href="https://github.com/Lamproom/credential-broker">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 2.14.4</span><span><code>paru -S lamproom-credential-broker-bin</code></span><span><a href="https://github.com/Lamproom/credential-broker">Source on GitHub</a></span></p>
 </header><article><p align="center">
   <img src="../credential-broker/assets/artwork/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, whose Signal Box draining ring is frost with a 6 beside it. In a terminal Claude runs broker exec --request for CLOUDFLARE_API_TOKEN to deploy storefront. The ring pulses amber inside and broker's request window springs up: the secret, the hour asked for, the chain that asked, the directory, the command, the agent's reason, and Touch your YubiKey to approve, with its countdown running. A touch grants it for 1h and the window closes; the deploy runs with the token shown as [REDACTED:CLOUDFLARE_API_TOKEN], and the lamp reads 7. A click on the lamp opens the Signal Box panel on Live: 7 secrets in 3 grants, each with a ring of the time left, who asked from where and why, and Revoke and +1h buttons. A click on Register shows the last 24 hours, the deploy's grant and run on top; back on Live, Revoke on the deploy's grant drops it, a toast says Revoked CLOUDFLARE_API_TOKEN, and the lamp reads 6 again. A click outside closes the panel.">
 </p>
@@ -37,7 +37,7 @@ broker exec --request --reason &quot;Deploying the grant-zone fix to the dev env
 </code></pre>
 <p>Prefer a terminal? <code>broker grant GITHUB_TOKEN DB_PASS --for 1h</code> does the same thing without the window.</p>
 <p>There's no server, no daemon, and no account. Secrets are plain <a href="https://age-encryption.org">age</a> files on disk, grants live in memory with a timeout (the kernel keyring on Linux, plus a small in-memory agent for sandboxes; that agent alone on macOS and Windows), and every read through broker lands in an audit log with the process tree that asked for it.</p>
-<p>You don't need a terminal to see what's going on either. <a href="#signal-box">Signal Box</a> is an optional lamp for waybar: one glance says whether anything is granted and how long it has left, it turns amber while an agent is waiting on you, and a click opens a panel with every live grant, the requests you missed, what agents ran with each secret, and a key that revokes all of it.</p>
+<p>You don't need a terminal to see what's going on either. <a href="#signal-box">Signal Box</a> is an optional lamp for your bar (<a href="../gantry/">Gantry</a> or waybar): one glance says whether anything is granted and how long it has left, it turns amber while an agent is waiting on you, and a click opens a panel with every live grant, the requests you missed, what agents ran with each secret, and a key that revokes all of it.</p>
 <p>v1 was a client/server broker for teams, with users, scopes, and PGP challenges. v2 is a from-scratch rewrite for one person and the agents working on their machine. The full spec is in <a href="https://github.com/Lamproom/credential-broker/blob/main/DESIGN.md">DESIGN.md</a>.</p>
 <h2 id="why-not-zshenv">Why not ~/.zshenv</h2>
 <p>My tokens used to live in <code>~/.zshenv</code>, one <code>export</code> per line. That file gets sourced into every shell, which means every agent session starts with every token I own sitting in its environment. One <code>env</code>, one <code>printenv</code> in a debug step, one stack trace that dumps the environment, and a token is in a transcript that gets uploaded somewhere. Nobody has to be malicious for that to happen.</p>
@@ -395,8 +395,8 @@ TIME                 ACTION  RESULT    TIER     NAMES                 DETAIL    
 <p align="center">
   <img src="../credential-broker/assets/artwork/signal-box.png" width="760" alt="Two Signal Box panels. Live: seven secrets in three grants, each with a ring showing its time left (JIRA_API_TOKEN 12 minutes, CLOUDFLARE_API_TOKEN 41 minutes, a homelab bundle of five secrets 6 hours), who asked, where, their reason, a sparkline of runs, and Revoke and +1h buttons. Asks: claude waiting on SENTRY_AUTH_TOKEN with a countdown and its unverified reason, and a missed CLOUDFLARE_API_TOKEN request with Grant now and Dismiss.">
 </p>
-<p>broker tells you everything, but only if you ask it in a terminal. After my first 18 days of real use the log said agents had asked 338 times and 97 of those asks timed out because nobody was looking, mostly at lunch and dinner. After a miss, the approval that finally came took a median of 2h 35m. Over the same stretch I revoked a grant three times, not because nothing needed revoking but because I never knew what was out. So I built <strong>Signal Box</strong>: a lamp in waybar and a panel that springs out of it.</p>
-<p>The lamp is one glyph. Gray means nothing is granted. A pie that drains means something is live, and the pie is the soonest grant's time left; the number beside it is how many secrets are live. A key means an agent is asking right now, or that an ask went unanswered and is waiting for you. The tooltip says the same thing in words. The module's CSS class is the lamp's state, so you can color it in waybar's own stylesheet:</p>
+<p>broker tells you everything, but only if you ask it in a terminal. After my first 18 days of real use the log said agents had asked 338 times and 97 of those asks timed out because nobody was looking, mostly at lunch and dinner. After a miss, the approval that finally came took a median of 2h 35m. Over the same stretch I revoked a grant three times, not because nothing needed revoking but because I never knew what was out. So I built <strong>Signal Box</strong>: a lamp in the bar and a panel that springs out of it.</p>
+<p>In <a href="../gantry/">Gantry</a>, the suite's own bar, the lamp shows up by itself once broker is installed. Its <code>instruments</code> style draws a ring that drains, with an amber center while an agent is asking. In waybar you add a module (below), and the lamp is one glyph. Gray means nothing is granted. A pie that drains means something is live, and the pie is the soonest grant's time left; the number beside it is how many secrets are live. A key means an agent is asking right now, or that an ask went unanswered and is waiting for you. The tooltip says the same thing in words. The lamp's class is its state, which Gantry colors for you and waybar's own stylesheet can:</p>
 <div class="scroll"><table>
 <thead>
 <tr>
@@ -439,7 +439,7 @@ TIME                 ACTION  RESULT    TIER     NAMES                 DETAIL    
 </tr>
 </tbody>
 </table></div>
-<p>Click it and the panel opens out of the icon, on whichever edge and monitor your bar is on. On Hyprland it asks the compositor where the click was. Elsewhere it opens centered. A click anywhere outside it closes it: on Hyprland 0.55 or newer that click, on any monitor, still lands where you aimed it, and your next key goes there. On other compositors it's spent on closing the panel. It has four tabs:</p>
+<p>Click it and the panel opens out of the icon, on whichever edge and monitor your bar is on. Gantry tells it where the click was, on any compositor. From waybar it asks Hyprland; on another compositor that has no answer, it opens centered. A click on the lamp that asks for another tab switches to it. A click anywhere outside it closes it: on Hyprland 0.55 or newer that click, on any monitor, still lands where you aimed it, and your next key goes there. On other compositors it's spent on closing the panel. It has four tabs:</p>
 <div class="scroll"><table>
 <thead>
 <tr>
@@ -467,7 +467,7 @@ TIME                 ACTION  RESULT    TIER     NAMES                 DETAIL    
 </tbody>
 </table></div>
 <p>Taking access away is free: revoke needs no touch, and the panel does it on the spot. Anything that grants (Grant now, +1h, a bundle) goes through <code>broker request</code>, so the panel closes and the request window or your phone asks for the touch exactly as it would for an agent. The panel never holds a secret's value or the private tier key. It reads what broker already exposes without one: names, tiers and grant expiry, the audit log, and a small file each open request writes to <code>$XDG_RUNTIME_DIR/broker/asks/</code>.</p>
-<p>It needs <code>broker-board</code> beside <code>broker</code>, with GTK 4, WebKitGTK 6 and <code>gtk4-layer-shell</code>. Add the module to waybar:</p>
+<p>It needs <code>broker-board</code> beside <code>broker</code>, with GTK 4, WebKitGTK 6 and <code>gtk4-layer-shell</code>. Gantry needs nothing more. For waybar, add the module:</p>
 <pre><code class="language-jsonc">&quot;custom/broker&quot;: {
   &quot;exec&quot;: &quot;/usr/bin/broker bar&quot;,
   &quot;return-type&quot;: &quot;json&quot;,
@@ -477,20 +477,20 @@ TIME                 ACTION  RESULT    TIER     NAMES                 DETAIL    
 }
 </code></pre>
 <p>Use full paths (<code>~/.local/bin/broker</code> for a build from source): a waybar started by systemd usually doesn't have <code>~/.local/bin</code> on its <code>PATH</code>. The default glyphs are Nerd Font icons; set <code>bar.glyphs = &quot;unicode&quot;</code> if your bar font doesn't have them. <code>broker board --json</code> prints everything the panel shows, for scripts.</p>
-<p>The panel wears the look every <a href="https://github.com/Lamproom/bar-anchor">bar-anchor</a> drawer shares (its colors, shapes and opening), and takes their font from <code>window.drawer</code> in <code>~/.config/bar-anchor/style.css</code>, so it matches Switchyard, Roundhouse and the rest rather than the bar. <code>~/.config/broker/board.css</code> goes on top of that. Everything else lives in <code>~/.config/broker/board.toml</code>, and an empty or missing file is a working setup:</p>
+<p>The panel wears the look every <a href="https://github.com/Lamproom/bar-anchor">bar-anchor</a> drawer shares (its colors, shapes and opening), and takes their font and how see-through the panel is from <code>window.drawer</code> in <code>~/.config/bar-anchor/style.css</code>, so it matches Switchyard, Roundhouse and the rest rather than the bar. <code>~/.config/broker/board.css</code> goes on top of that. Everything else lives in <code>~/.config/broker/board.toml</code>, and an empty or missing file is a working setup:</p>
 <pre><code class="language-toml">[bar]
 glyphs = &quot;nerd&quot;              # nerd | unicode
 count = true                 # the number of live secrets after the glyph
 
 [board]
 namespace = &quot;waybar&quot;         # the bar's layer-shell namespace, which tells the edge
-linger = &quot;10m&quot;               # how long the hidden panel stays loaded
+linger = &quot;10m&quot;               # how long the hidden panel stays loaded (default: idle_exit_secs in bar-anchor's config.toml, else 10m)
 
 [asks]
 keep_missed = &quot;24h&quot;
 
 [lock]
-on_screen_lock = &quot;keep&quot;      # keep | revoke: drop every grant when a locker starts
+on_screen_lock = &quot;keep&quot;      # keep | revoke: drop every grant when a locker starts (one approved after that stays)
 lockers = [&quot;layover-lock&quot;, &quot;hyprlock&quot;, &quot;swaylock&quot;, &quot;gtklock&quot;, &quot;waylock&quot;, &quot;i3lock&quot;, &quot;slock&quot;]  # the lockers watched for
 night_after = &quot;01:00&quot;        # the lamp goes amber if anything is live after this
 night_until = &quot;06:00&quot;
@@ -562,7 +562,7 @@ $ bwrap --dev-bind / / --tmpfs /run/user/1000/broker broker exec GITHUB_TOKEN --
 <h3 id="human-commands">Human commands</h3>
 <pre><code class="language-sh">broker backup -o FILE                     # Write a passphrase-encrypted copy of the vault
               [--generate-passphrase] [--include-log]
-broker bar [--once]                       # Signal Box's lamp for waybar, one JSON line per change
+broker bar [--once]                       # Signal Box's lamp for Gantry or waybar, one JSON line per change
 broker board [--tab TAB] [--center]       # Open or close the Signal Box panel at the bar icon
              [--json]
 broker forget-copy DEST [NAME...]         # Stop listing a copy that exec --copy-to recorded
@@ -600,7 +600,7 @@ broker request NAME... [--for DUR]        # Ask for grants in the request window
 <h2 id="license">License</h2>
 <p><a href="https://github.com/Lamproom/credential-broker/blob/main/LICENSE">MIT</a></p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>broker --help</code> prints it in 2.14.3.</p>
+<p class="note">Every command, as <code>broker --help</code> prints it in 2.14.4.</p>
 <h3 id="help-broker---help"><code>broker --help</code></h3>
 <pre class="help"><span class="e">broker keeps secrets in age-encrypted files. Humans authorize with a
 </span><span class="e">hardware touch; agents run commands with secrets without seeing them.

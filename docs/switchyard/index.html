@@ -23,7 +23,7 @@
   <div><h1 id="switchyard">Switchyard</h1><p>A dispatch board for the scripts you keep writing.</p></div>
   <p class="meta"><span>Version 0.16.4</span><span><code>paru -S lamproom-switchyard-bin</code></span><span><a href="https://github.com/Lamproom/switchyard">Source on GitHub</a></span></p>
 </header><article><p align="center">
-  <img src="../switchyard/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, with Neovide open on ledger-api's invoice.ts. Switchyard's 3-aspect signal is amber with step bars: storefront is building on the main line. A click springs the board out of it on its Overview tab: the main line with storefront on it and ledger-api and android queued behind, their train of cars over an hour's timeline, then the pinned tasks with their letters. storefront finishes and ledger-api takes the line, then fails in tsc: the signal turns red, the editor underlines minimumCharge on line 212, android takes the line, and ledger-api waits under Needs you. A click on it opens its log on the TypeScript error, which acknowledges the failure: the signal is amber again, for android. The error is copied with its context and a click outside closes the board.">
+  <img src="../switchyard/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, with Neovide open on ledger-api's invoice.ts. Switchyard's 3-aspect signal is amber: storefront is building on the main line. A click springs the board out of it on its Overview tab: the main line with storefront on it and ledger-api and android queued behind, their train of cars over an hour's timeline, then the pinned tasks with their letters. storefront finishes and ledger-api takes the line, then fails in tsc: the signal turns red, the editor underlines minimumCharge on line 212, android takes the line, and ledger-api waits under Needs you. A click on it opens its log on the TypeScript error, which acknowledges the failure: the signal is amber again, for android. The error is copied with its context and a click outside closes the board.">
 </p>
 <p align="center">
   <b>A dispatch board for the scripts you keep writing.</b><br>
@@ -60,7 +60,7 @@
   </tr>
   <tr>
     <td><b>The board</b></td>
-    <td>A layer-shell panel that grows out of your waybar icon</td>
+    <td>A layer-shell panel that grows out of your bar icon</td>
     <td>A menu bar icon that opens the board</td>
     <td>A tray icon that opens the board</td>
   </tr>
@@ -71,7 +71,7 @@
     <td>Job Objects, hard memory cap, idle priority</td>
   </tr>
 </table></div>
-<p align="center"><sub>Every installer finishes with <code>yard setup</code>, which starts Switchyard at login and writes a starter config.</sub></p>
+<p align="center"><sub>The one-liners finish with <code>yard setup</code>, which starts Switchyard at login and writes a starter config. After paru, brew or scoop, run it once yourself.</sub></p>
 <hr />
 <h2 id="why">Why</h2>
 <p>Every developer desktop grows a pile of little launchers: a bar button that
@@ -167,7 +167,7 @@ and probes, and hoarfrost, which never answers:</p>
 </tr>
 <tr>
 <td><strong>Exec</strong></td>
-<td><code>yard exec -- make test</code> (or any command) takes a turn on the main line like a heavy task: queued behind other builds, held until memory is free, capped at what that command was seen to need (or <code>--mem</code>), and kept in History with its log. Its output and exit code come back as if it ran in place, also across a restart of the daemon, so a wrapper script or a coding agent can use it instead of running heavy work beside everything else. <code>--once</code> skips a command that already passed on the same files (the git working tree, uncommitted changes included), so a check run while working is not run again by the pre-push hook. A command that usually ends in under five minutes and whose memory is known passes jobs that wait ahead of it (<code>[mainline] quick</code>). A build with no output and no CPU for 20 minutes is flagged stalled and stops holding cores, and after 2 hours it is stopped and fails saying so (<code>[mainline] stall</code>, <code>stall_stop</code>).</td>
+<td><code>yard exec -- make test</code> (or any command) takes a turn on the main line like a heavy task: queued behind other builds, held until memory is free, capped at what that command was seen to need (or <code>--mem</code>), and kept in History with its log. Its output and exit code come back as if it ran in place, also across a restart of the daemon, so a wrapper script or a coding agent can use it instead of running heavy work beside everything else. <code>--once</code> skips a command that already passed on the same files (the git working tree, uncommitted changes included), so a check run while working is not run again by the pre-push hook. A command that usually ends in under five minutes and whose memory is known passes jobs that wait ahead of it, and starts beside a build too new to judge (<code>[mainline] quick</code>). A build with no output and no CPU for 20 minutes is flagged stalled and stops holding cores, and after 2 hours it is stopped and fails saying so (<code>[mainline] stall</code>, <code>stall_stop</code>).</td>
 </tr>
 <tr>
 <td><strong>Places</strong></td>
@@ -181,12 +181,64 @@ and probes, and hoarfrost, which never answers:</p>
 <td><strong>Hooks</strong></td>
 <td><code>hooks.on_finish</code> runs your command after every finished run with <code>YARD_TASK</code>, <code>YARD_OUTCOME</code>, <code>YARD_TRIGGER</code>, <code>YARD_ERROR</code> and the run's log in its environment: file a todo when a nightly job fails, close it when the job passes. <code>hooks.on_missed</code> runs the same way when a scheduled slot did not happen. A hook that fails shows on the board.</td>
 </tr>
+<tr>
+<td><strong>Probes</strong></td>
+<td><code>[probe.&lt;id&gt;]</code> tables in <code>tasks.d</code> check that something is up: <code>http</code> (status, a keyword, days left on the certificate), <code>tcp</code>, <code>ping</code>, or a <code>cmd</code> whose exit code decides. Two failures in a row make one down, <code>after = &quot;proxy&quot;</code> holds an app's alert while the proxy in front of it is down, and only changes are recorded and handed to <code>hooks.on_probe</code>, so a check every minute costs nothing while all is well. <code>yard probes</code> shows each one.</td>
+</tr>
+<tr>
+<td><strong>Peers</strong></td>
+<td>Run Switchyard on each machine and add a <code>[[peer]]</code> (its name, the ssh that reaches it, the host) for each other one: the daemon keeps a link to <code>yard link</code> there, shows its lamp and failures, copies its History, says when it went away and links again when it is back. <code>yard peers</code> lists them; the summary covers them all. The boards show the whole swarm: each peer's tiles under a chip of its own (dimmed, &quot;unreachable since 14:02&quot;, while it is away), every machine's probes under Monitors, and a peer's log read over the link. A read-only link's key needs nobody; running or stopping a peer's tasks takes its <code>attended</code> key.</td>
+</tr>
+<tr>
+<td><strong>Summary</strong></td>
+<td><code>[summary] listen = &quot;0.0.0.0:7377&quot;</code> with <code>allow = [&quot;192.168.1.0/24&quot;]</code> serves <code>GET /summary</code>: each machine's lamp, failing and overdue tasks, probes down and next runs as JSON, for a house dashboard, with every job's last runs and every probe's last day hour by hour, and <code>GET /log/&lt;machine&gt;/&lt;task&gt;</code> the end of a task's latest log. Read-only, refused to anyone not allowed. <code>yard summary</code> prints the same JSON.</td>
+</tr>
+<tr>
+<td><strong>Inspection</strong></td>
+<td>Optional: add <code>[inspection]</code> with <code>roots = [&quot;~/code/*&quot;]</code> and a tab lists every repo there with one lamp and the thing that most needs you: commits on no remote, old uncommitted work, merged worktrees and branches, bots committing to your repos. A card shows churn and bug hotspots, monthly rhythm, who writes the code and build output size, and holding <kbd>w</kbd> or <kbd>b</kbd> clears merged worktrees or branches. Tags from each remote (<code>github</code>, your org) filter the list. <code>yard inspect</code> prints the same in a terminal.</td>
+</tr>
+<tr>
+<td><strong>Anchoring</strong></td>
+<td>The panel grows out of the icon you clicked, on any edge. <a href="../gantry/">Gantry</a> says which edge it sits on, on any compositor; under another bar the click comes from Hyprland's IPC, and niri and sway get the panel at the bar's usual edge. <code>yard doctor</code> says which of these it found.</td>
+</tr>
+<tr>
+<td><strong>Variants</strong></td>
+<td>Hold a tile (or <kbd>Shift</kbd> + its letter) for its variants: clean build, typed parameters with history (rerun yesterday's branch), open the log, open in your editor, a terminal in the repo, copy the exact command.</td>
+</tr>
+<tr>
+<td><strong>Guarded tasks</strong></td>
+<td><code>confirm = &quot;hold&quot;</code> makes a task fire only after a 1.2 second hold, of its tile, its letter or a row of its variants. <code>confirm = &quot;type&quot;</code> asks you to type its name. The daemon refuses anyone who did neither: <code>yard run</code> asks in a terminal and, without one, wants <code>--confirm &lt;id&gt;</code>. For deploys that drop users.</td>
+</tr>
+<tr>
+<td><strong>Keyboard</strong></td>
+<td>Open it with a keybind and every tile has a letter. Two keystrokes run anything. <code>/</code> filters every task, ranked by how often and how recently you used each task.</td>
+</tr>
+<tr>
+<td><strong>Survives restarts</strong></td>
+<td>Every phase runs in a systemd transient unit. Restarting your bar or the daemon never kills a running app or dev server, and the daemon picks running tasks back up.</td>
+</tr>
+<tr>
+<td><strong>Runtime watch rules</strong></td>
+<td>Regexes on a running task's output raise throttled notifications, for errors that only show up 20 minutes in.</td>
+</tr>
+<tr>
+<td><strong>The Shelf</strong></td>
+<td>A dense list for tasks you rarely run, your installed CLI tools with their descriptions, and your compositor key binds. Stale tasks get a quiet suggestion to move there.</td>
+</tr>
+<tr>
+<td><strong>Waybar module</strong></td>
+<td><code>yard bar</code> streams the aggregate state as waybar JSON. No polling: one idle process instead of a script per button per second.</td>
+</tr>
+<tr>
+<td><strong>Script headers</strong></td>
+<td>Any script with <code># @yard.label ...</code> comments becomes a task without a manifest.</td>
+</tr>
 </tbody>
 </table></div>
 <h2 id="on-your-phone">On your phone</h2>
 <p>Switchyard includes a read-only Android viewer app (<code>android/</code>) that follows one
-or more hosts running <code>yard serve</code>, failing over automatically when a hub goes
-down. Add <code>[phone]</code> to <code>config.toml</code> (optional <code>cert</code> and <code>key</code> for HTTPS),
+or more hosts running <code>yard serve</code>, failing over automatically when a hub or its
+daemon goes down. Add <code>[phone]</code> to <code>config.toml</code> (optional <code>cert</code> and <code>key</code> for HTTPS),
 enable <code>packaging/switchyard-serve.service</code>, and run <code>yard pair</code> to print the
 pairing link and QR code.</p>
 <div class="scroll"><table>
@@ -197,19 +249,6 @@ pairing link and QR code.</p>
     <td width="25%" valign="top"><img src="../switchyard/assets/docs/assets/screens/android/fleet.png" alt="Fleet view on Android: machine health cards, battery badge, paired hubs button and probes."><br><sub><b>Fleet</b>: machine health, battery, probes and paired hubs.</sub></td>
   </tr>
 </table></div>
-| **Probes** | `[probe.<id>]` tables in `tasks.d` check that something is up: `http` (status, a keyword, days left on the certificate), `tcp`, `ping`, or a `cmd` whose exit code decides. Two failures in a row make one down, `after = "proxy"` holds an app's alert while the proxy in front of it is down, and only changes are recorded and handed to `hooks.on_probe`, so a check every minute costs nothing while all is well. `yard probes` shows each one. |
-| **Peers** | Run Switchyard on each machine and add a `[[peer]]` (its name, the ssh that reaches it, the host) for each other one: the daemon keeps a link to `yard link` there, shows its lamp and failures, copies its History, says when it went away and links again when it is back. `yard peers` lists them; the summary covers them all. The boards show the whole swarm: each peer's tiles under a chip of its own (dimmed, "unreachable since 14:02", while it is away), every machine's probes under Monitors, and a peer's log read over the link. A read-only link's key needs nobody; running or stopping a peer's tasks takes its `attended` key. |
-| **Summary** | `[summary] listen = "0.0.0.0:7377"` with `allow = ["192.168.1.0/24"]` serves `GET /summary`: each machine's lamp, failing and overdue tasks, probes down and next runs as JSON, for a house dashboard, with every job's last runs and every probe's last day hour by hour, and `GET /log/<machine>/<task>` the end of a task's latest log. Read-only, refused to anyone not allowed. `yard summary` prints the same JSON. |
-| **Inspection** | Optional: add `[inspection]` with `roots = ["~/code/*"]` and a tab lists every repo there with one lamp and the thing that most needs you: commits on no remote, old uncommitted work, merged worktrees and branches, bots committing to your repos. A card shows churn and bug hotspots, monthly rhythm, who writes the code and build output size, and holding <kbd>w</kbd> or <kbd>b</kbd> clears merged worktrees or branches. Tags from each remote (`github`, your org) filter the list. `yard inspect` prints the same in a terminal. |
-| **Anchoring** | Reads the bar's position and your click from Hyprland's IPC, so the panel grows out of the icon on any edge. Falls back to a centered panel elsewhere. |
-| **Variants** | Hold a tile (or <kbd>Shift</kbd> + its letter) for its variants: clean build, typed parameters with history (rerun yesterday's branch), open the log, open in your editor, a terminal in the repo, copy the exact command. |
-| **Guarded tasks** | `confirm = "hold"` makes a task fire only after a 1.2 second hold, of its tile, its letter or a row of its variants. `confirm = "type"` asks you to type its name. The daemon refuses anyone who did neither: `yard run` asks in a terminal and, without one, wants `--confirm <id>`. For deploys that drop users. |
-| **Keyboard** | Open it with a keybind and every tile has a letter. Two keystrokes run anything. `/` filters every task, ranked by how often and how recently you used each task. |
-| **Survives restarts** | Every phase runs in a systemd transient unit. Restarting your bar or the daemon never kills a running app or dev server, and the daemon picks running tasks back up. |
-| **Runtime watch rules** | Regexes on a running task's output raise throttled notifications, for errors that only show up 20 minutes in. |
-| **The Shelf** | A dense list for tasks you rarely run, your installed CLI tools with their descriptions, and your compositor key binds. Stale tasks get a quiet suggestion to move there. |
-| **Waybar module** | `yard bar` streams the aggregate state as waybar JSON. No polling: one idle process instead of a script per button per second. |
-| **Script headers** | Any script with `# @yard.label ...` comments becomes a task without a manifest. |
 <h2 id="install">Install</h2>
 <p><strong>On Arch</strong>, add <a href="https://github.com/Lamproom/pkgbuilds#install">Lamproom/pkgbuilds</a> to your paru config once, then:</p>
 <pre><code class="language-sh">paru -Sy --pkgbuilds &amp;&amp; paru -S lamproom-switchyard-bin
@@ -268,7 +307,7 @@ service; see &quot;Headless, as a system service&quot; in
 <p>On <strong>macOS and Windows</strong> there is nothing to wire up: the signal is in your
 menu bar or tray after <code>yard setup</code>. Skip to step 3.</p>
 <p>On <strong>Linux</strong>:</p>
-<p><strong>1. Put the signal in your bar.</strong> In your waybar config:</p>
+<p><strong>1. Put the signal in your bar.</strong> <a href="../gantry/">Gantry</a> shows it by itself. In a waybar config:</p>
 <pre><code class="language-jsonc">&quot;custom/switchyard&quot;: {
   &quot;exec&quot;: &quot;~/.local/bin/yard bar&quot;,
   &quot;return-type&quot;: &quot;json&quot;,
@@ -279,20 +318,24 @@ menu bar or tray after <code>yard setup</code>. Skip to step 3.</p>
 <p>Use the full path: a waybar started by systemd usually does not have
 <code>~/.local/bin</code> on its <code>PATH</code>.</p>
 <p>The module's CSS class is the aggregate state (<code>idle</code>, <code>building</code>, <code>queued</code>,
-<code>running</code>, <code>ok</code>, <code>overdue</code>, <code>failed</code>), so you can color it in <code>style.css</code>:</p>
+<code>running</code>, <code>ok</code>, <code>overdue</code>, <code>failed</code>), so you can color it in <code>style.css</code>.
+<code>failed</code> includes a probe that is down, and <code>overdue</code> a file with a problem:</p>
 <pre><code class="language-css">#custom-switchyard.building { color: #ebcb8b; }
 #custom-switchyard.failed   { color: #bf616a; }
-#custom-switchyard.overdue  { color: #b48ead; }
+#custom-switchyard.overdue  { color: #ebcb8b; }
 #custom-switchyard.ok       { color: #a3be8c; }
 </code></pre>
-<p><strong>2. Bind a key</strong> (Hyprland, Lua config):</p>
+<p><strong>2. Bind a key.</strong> In niri's <code>config.kdl</code>:</p>
+<pre><code class="language-kdl">Mod+Y hotkey-overlay-title=&quot;Switchyard board&quot; { spawn &quot;yard&quot; &quot;toggle&quot; &quot;--center&quot;; }
+</code></pre>
+<p>In Hyprland's Lua config:</p>
 <pre><code class="language-lua">hl.bind(&quot;SUPER + Y&quot;, hl.dsp.exec_cmd(&quot;~/.local/bin/yard toggle --center&quot;))
 </code></pre>
 <p>or the classic syntax: <code>bind = SUPER, Y, exec, ~/.local/bin/yard toggle --center</code>.</p>
-<p>The Shelf lists your Hyprland binds by their descriptions, and its filter
+<p>The Shelf lists your niri or Hyprland binds by their titles or descriptions, and its filter
 searches them. Words after a <code>·</code> are search tags, shown dimmer, so a bind
 you've forgotten turns up under what you'd type for it:</p>
-<pre><code class="language-lua">hl.bind(&quot;SUPER + ALT + V&quot;, hl.dsp.exec_cmd(&quot;walker --provider clipboard&quot;),
+<pre><code class="language-lua">hl.bind(&quot;SUPER + ALT + V&quot;, hl.dsp.exec_cmd(&quot;concourse clip&quot;),
   { description = &quot;Clipboard history · paste copy yank&quot; })
 </code></pre>
 <p>(<code>bindd = SUPER ALT, V, Clipboard history · paste copy yank, exec, ...</code> in
@@ -427,7 +470,9 @@ yard mark &lt;id&gt;             record a deploy done outside Switchyard
 yard add                   scaffold a .yard.toml in the current repo
 yard adopt cron            turn your crontab into scheduled tasks
 yard bar                   waybar module: stream the aggregate state
-yard doctor                check the setup
+yard status [--json]       one line: the state the bar shows, and why
+yard doctor [--json]       check the setup; exits 1 when something is broken
+yard restart               restart the daemon; what runs goes on
 yard daemon                run the daemon (the user unit does this)
 </code></pre>
 <h3 id="for-coding-agents">For coding agents</h3>
@@ -567,13 +612,13 @@ anything. The board is a separate client that stays resident while hidden, so
 opening it is only an animation. Design notes and the protocol are in
 <a href="../switchyard/design/">docs/design.md</a>.</p>
 <h2 id="status">Status</h2>
-<p>Switchyard is young and built for one person's desktop first: Arch,
-Hyprland, waybar. CI builds and runs the end-to-end tests on Linux, macOS and
-Windows on every push; other wlroots compositors get the board without the
-anchoring. Issues and pull requests are welcome. CI checks the same three
-things you can run first: <code>cargo fmt --all --check</code>,
-<code>cargo clippy --workspace --all-targets -- -D warnings</code> and
-<code>cargo test --workspace</code>.</p>
+<p>Switchyard is young and built for one person's desktop first: Arch, niri and
+Gantry. Hyprland and waybar work as well, and other layer-shell compositors
+get the board without the anchoring. Issues and pull requests are welcome.
+There is no hosted CI: <code>.githooks/pre-push</code> (turn it on with
+<code>git config core.hooksPath .githooks</code>) runs <code>cargo fmt</code>, clippy for Linux,
+macOS and Windows, and the end-to-end tests on Linux and, under wine, for
+Windows. macOS is compiled and linted, not tested.</p>
 <h2 id="license">License</h2>
 <p><a href="https://github.com/Lamproom/switchyard/blob/main/LICENSE">MIT</a></p>
 <h2 id="command-reference">Command reference</h2>

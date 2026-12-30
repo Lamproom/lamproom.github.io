@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home on" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc wide"><h1>Every command</h1>
 <p>Each app's <code>--help</code>, as its current release prints it. Type to keep only the commands that match.</p>
 <form class="find" role="search" onsubmit="return false"><label for="q">Filter commands</label><input id="q" type="search" placeholder="doctor, toggle, --json…" autocomplete="off"></form>
-<section class="cmds" id="gantry"><h2><img src="../marks/gantry.svg" alt="" width="28" height="28"><a href="../gantry/#command-reference">Gantry</a> <code>gantry</code></h2><pre class="help"><span class="e">gantry 0.10.0 - GTK4 layer-shell bar for Lamproom
+<section class="cmds" id="gantry"><h2><img src="../marks/gantry.svg" alt="" width="28" height="28"><a href="../gantry/#command-reference">Gantry</a> <code>gantry</code></h2><pre class="help"><span class="e">gantry 0.12.3 - GTK4 layer-shell bar for Lamproom
 </span><span class="e">
 </span><span class="e">Commands:
 </span><span class="e">  run [args...]       Start gantry-bar
@@ -38,7 +38,7 @@
 </span><span class="e">  demo-pulse [id]     Preview escalation and drain animations live
 </span><span class="e">  toggle              Show or hide the bar
 </span><span class="e">  shoot &lt;out.png&gt; ... Render headless screenshot via gantry-bar
-</span></pre></section><section class="cmds" id="depot"><h2><img src="../marks/depot.svg" alt="" width="28" height="28"><a href="../depot/#command-reference">Depot</a> <code>lamproom</code></h2><pre class="help"><span class="e">lamproom 0.8.0 - meta-CLI and theme lamp for the Lamproom suite
+</span></pre></section><section class="cmds" id="depot"><h2><img src="../marks/depot.svg" alt="" width="28" height="28"><a href="../depot/#command-reference">Depot</a> <code>lamproom</code></h2><pre class="help"><span class="e">lamproom 0.8.1 - meta-CLI and theme lamp for the Lamproom suite
 </span><span class="e">
 </span><span class="e">Usage:
 </span><span class="e">  lamproom bar        Waybar/Gantry JSON stream for the theme lamp
@@ -606,31 +606,34 @@
 </span><span class="e">  daypress daemon                 Run the built-in Wayland layer-shell wallpaper daemon
 </span><span class="e">  daypress toggle [--center]      Open or close the daypress-board drawer
 </span><span class="e">  daypress show [--center]        Open the daypress-board drawer
+</span><span class="e">  daypress hide                   Close the daypress-board drawer
 </span><span class="e">  daypress apply [opts]           Render and apply today&#x27;s wallpaper (builtin daemon or apply_cmd)
                                   (--plate keeps it for the day; --dry-run only renders)
      [--date YYYY-MM-DD] [--plate &lt;id&gt;] [--theme &lt;name&gt;] [--no-card] [--dry-run]
 </span><span class="e">  daypress next                   Swap today to the next in-season plate and apply
 </span><span class="e">  daypress pin [&lt;id&gt;|off]         Pin today (or &lt;id&gt;), or release an active pin
 </span><span class="e">  daypress ban [&lt;id&gt;] [--reason &lt;text&gt;]
-                                  Flag a defective plate and swap away immediately
-</span><span class="e">  daypress unban &lt;id&gt;             Clear a flag on a plate
+                                  Flag a defective plate and swap away immediately (or `flag`)
+</span><span class="e">  daypress unban &lt;id&gt;             Clear a flag on a plate (or `unflag`)
 </span><span class="e">  daypress pick &lt;id&gt; [--day MM-DD]
                                   Assign a plate to today (or MM-DD) every year
 </span><span class="e">  daypress unpick [MM-DD]         Clear today&#x27;s (or that day&#x27;s) pick and swap
-</span><span class="e">  daypress bias &lt;cat&gt; &lt;0|1|2&gt;     Set representation weight (conifer|fern|fungi|cactus|berry|leaf)
-</span><span class="e">  daypress theme &lt;name&gt;           Set theme (nord, nord0, gruvbox, catppuccin, tokyo-night, rose-pine, kanagawa, warm-paper, latte, raw, #rrggbb, default)
+</span><span class="e">  daypress bias &lt;cat&gt; &lt;0|1|2&gt;     Turn a category off (0) or on (1); 2 doubles its odds on days
+                                  without a plate of their own (conifer|fern|fungi|cactus|berry|leaf)
+</span><span class="e">  daypress theme &lt;name&gt;           Set theme (lamproom, nord, nord0, gruvbox, catppuccin, tokyo-night, rose-pine, kanagawa, warm-paper, latte, raw, #rrggbb, default)
 </span><span class="e">  daypress card &lt;on|off&gt;          Toggle the left-side Species Info Card on desktop renders
 </span><span class="e">  daypress render &lt;id&gt; --out &lt;png&gt; [--theme &lt;name&gt;] [--width W] [--height H] [--no-card] [--no-matte]
 </span><span class="e">  daypress trace &lt;raster&gt; --out &lt;svg&gt; [--preset sharp|lacy|organic] [--max-k 12] [--k N]
                                   [--alphamax F] [--opttolerance F] [--min-area N] [--min-de F]
                                   [--turdsize N] [--no-demat] [--no-overlap] [--json|--toml]
                                   (--toml prints the almanac.toml colors)
-</span><span class="e">  daypress status                 Print active wallpaper and pool summary
+</span><span class="e">  daypress status [--json]        Print active wallpaper and pool summary
 </span><span class="e">  daypress list [--cat &lt;cat&gt;]     List cataloged plates
 </span><span class="e">  daypress calendar [--month N]   Show themed calendar slots (1..12)
 </span><span class="e">  daypress stock-check [--min-days N]
-                                  Exit non-zero with error line when unseen stock runs low
-</span><span class="e">  daypress doctor                 Verify config, plates, potrace, and awww setup
+                                  Exit non-zero with error line when plates run low
+</span><span class="e">  daypress restart                Restart the built-in wallpaper daemon
+</span><span class="e">  daypress doctor                 Verify config, plates, wallpaper backend and drawer
 </span><span class="e">  daypress --version
 </span></pre></section><section class="cmds" id="tender"><h2><img src="../marks/tender.svg" alt="" width="28" height="28"><a href="../tender/#command-reference">Tender</a> <code>tender</code></h2><pre class="help"><span class="e">tender: generation fuel gauge (Nano Banana quota, Prepay, monthly credits) and Prepay API dispenser
 </span><span class="e">
@@ -768,7 +771,8 @@
 </span><span class="e">
 </span><span class="e">Config: ~/.config/telegraph/config.toml
 </span><span class="e">History: ~/.local/state/telegraph/history.db
-</span></pre></section><section class="cmds" id="coupler"><h2><img src="../marks/coupler.svg" alt="" width="28" height="28"><a href="../coupler/#command-reference">Coupler</a> <code>coupler</code></h2><pre class="help"><span class="e">coupler: batteries, Bluetooth and key lights for waybar, with a lamp and a drawer
+</span></pre></section><section class="cmds" id="coupler"><h2><img src="../marks/coupler.svg" alt="" width="28" height="28"><a href="../coupler/#command-reference">Coupler</a> <code>coupler</code></h2><pre class="help"><span class="e">coupler: batteries, Bluetooth, USB drives and key lights for your bar, with a
+</span><span class="e">lamp and a drawer
 </span><span class="e">
 </span><span class="e">Usage:
 </span><span class="e">  coupler devices [--kind KIND] [--json]
@@ -795,8 +799,9 @@
 </span><span class="e">  coupler log [--since SPAN] [--limit N] [--json]
                                     connects and disconnects, newest first;
                                     SPAN is 45s, 30m, 2h, 1d or 2w
-</span><span class="e">  coupler status [--json]           the lamp, low batteries and the lights
-</span><span class="e">  coupler doctor [--json]           check config, daemon, Bluetooth and lights
+</span><span class="e">  coupler status [--json]           the lamp, low batteries, lights and drives
+</span><span class="e">  coupler doctor [--json]           check config, daemon, Bluetooth, lights and
+                                    drives
 </span><span class="e">  coupler toggle [--center] [--tab TAB]
                                     open or close the drawer from the clicked lamp
 </span><span class="e">  coupler show [--center] [--tab TAB] | hide

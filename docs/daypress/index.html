@@ -21,12 +21,12 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/" class="on" aria-current="page"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/daypress.svg" alt="" width="56" height="56">
   <div><h1 id="daypress">Daypress</h1><p>Daily vector botanical wallpapers and a Waybar drawer.</p></div>
-  <p class="meta"><span>Version 0.8.0</span><span><code>paru -S lamproom-daypress-bin</code></span><span><a href="https://github.com/Lamproom/daypress">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 0.9.0</span><span><code>paru -S lamproom-daypress-bin</code></span><span><a href="https://github.com/Lamproom/daypress">Source on GitHub</a></span></p>
 </header><article><p align="center">
-  <img src="../daypress/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills. The arrow in the bar slides out the quiet lamps, and a click on the dim leaf among them opens the Daypress drawer on Today: a preview of the day's plate, Mycena leaiana, with its Species Info Card, the specimen's identification and field note, Next, Pin, Card On and Flag, and six theme presets. Calendar shows twelve themed months, showing November's dated plates; a click on Dec shows December's dated plates with Dec 1's English yew, and Apply Today fades the desktop from its plain gradient to the yew plate. Back on Today, Paper regrades the plate to warm paper on the drawer and the desktop alike, and Pin brings the leaf out into the bar, amber with the word pin. The drawer closes and the view rises to the plate's card on the desktop.">
+  <img src="../daypress/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills. The arrow in the bar slides out the quiet lamps, and a click on the dim leaf among them opens the Daypress drawer on Today: a preview of the day's plate, Mycena leaiana, with its Species Info Card, the specimen's identification and field note, and Next, Pin, Card On and Flag. Calendar shows twelve themed months, showing November's dated plates; a click on Dec shows December's dated plates with Dec 1's English yew, and Apply Today fades the desktop from its plain gradient to the yew plate. Back on Today, Pin brings the leaf out into the bar, amber with the word pin. The drawer closes and the view rises to the plate's card on the desktop.">
 </p>
 <p align="center">
-  <b>Daily vector botanical wallpapers and a Waybar drawer for Wayland.</b>
+  <b>Daily vector botanical wallpapers for Wayland, with a bar lamp and a drawer.</b>
 </p>
 <p>Daypress turns flat botanical specimen plates into resolution-independent SVG artwork and renders them at any display resolution and shape with OKLCH palette harmonization, subtle vignette matting, and an optional left-side Species Info Card. It includes a native vector tracer, a scriptable CLI, a Waybar status lamp (<code>custom/daypress</code>), a GTK4 Layer-Shell drawer (<code>daypress-board</code>), and a 365-plate curated botanical almanac covering every day of the year.</p>
 <hr />
@@ -60,19 +60,20 @@
 </tr>
 </tbody>
 </table></div>
-<h3 id="oklch-palette-grading-nord-nord0-gruvbox-catppuccin-warm-paper-raw">OKLCH Palette Grading (<code>nord</code>, <code>nord0</code>, <code>gruvbox</code>, <code>catppuccin</code>, <code>warm-paper</code>, <code>raw</code>)</h3>
+<h3 id="oklch-palette-grading">OKLCH palette grading</h3>
 <p>Every plate stores its traced fills as semantic CSS tokens (<code>--bg</code>, <code>--c0..--c11</code>). Daypress shifts lightness, caps chroma in OKLCH space, and nudges shadows toward the active theme ground so bold specimen inks integrate calmly behind open windows while keeping biological fidelity.</p>
+<p>By default the plate follows the suite: <code>lamproom theme gruvbox</code> regrades the wallpaper together with every drawer. <code>daypress theme &lt;name&gt;</code> picks one for the wallpaper alone (<code>nord</code>, <code>nord0</code>, <code>gruvbox</code>, <code>catppuccin</code>, <code>tokyo-night</code>, <code>rose-pine</code>, <code>kanagawa</code>, <code>warm-paper</code>, <code>latte</code>, <code>raw</code> or a <code>&quot;#rrggbb&quot;</code> ground), and <code>daypress theme lamproom</code> goes back to following.</p>
 <p><img src="../daypress/assets/docs/assets/examples/theme-strip.png" alt="Theme comparison strip" /></p>
 <h3 id="botanical-almanac-365-curated-plates-december-sample">Botanical Almanac (365 Curated Plates, December Sample)</h3>
 <p><img src="../daypress/assets/docs/assets/examples/december-gallery.png" alt="December specimen gallery" /></p>
-<h3 id="waybar-drawer-daypress-board">Waybar Drawer (<code>daypress-board</code>)</h3>
-<p>Clicking the leaf lamp (<code>󰌪</code>) in Waybar opens the GTK4 Layer-Shell drawer anchored beneath the clicked monitor via <code>bar-anchor</code>:</p>
+<h3 id="drawer-daypress-board">Drawer (<code>daypress-board</code>)</h3>
+<p>Clicking the leaf lamp (<code>󰌪</code>) in Gantry or Waybar opens the GTK4 Layer-Shell drawer anchored beneath the clicked monitor via <code>bar-anchor</code>:</p>
 <div class="scroll"><table>
 <thead>
 <tr>
 <th>Today</th>
 <th>Calendar (12 Themed Months)</th>
-<th>Catalog &amp; Bias Weights</th>
+<th>Catalog &amp; Categories</th>
 </tr>
 </thead>
 <tbody>
@@ -83,14 +84,14 @@
 </tr>
 </tbody>
 </table></div>
-<p>Its keys are the ones every drawer in the suite shares: <code>Tab</code>, <code>Shift+Tab</code> or <code>1</code>-<code>3</code> switch tabs and <code>Esc</code> closes it. Its own letters are <code>n</code> (next plate), <code>p</code> (pin), <code>f</code> (flag, pressed twice) and <code>c</code> (species card on or off); they never fire with Ctrl, Alt or Super held, and holding one acts once.</p>
+<p>Its keys are the ones every drawer in the suite shares: <code>Tab</code>, <code>Shift+Tab</code> or <code>1</code>-<code>3</code> switch tabs and <code>Esc</code> closes it. Its own letters are <code>n</code> (next plate), <code>p</code> (pin), <code>f</code> (flag, pressed twice, as the Flag button is) and <code>c</code> (species card on or off); they never fire with Ctrl, Alt or Super held, and holding one acts once.</p>
 <hr />
 <h2 id="architecture">Architecture</h2>
 <p>The workspace has three crates:</p>
 <ul>
 <li><strong><code>crates/daypress-core</code></strong>: configuration (<code>config.toml</code>), XDG paths, 12-month botanical calendar (<code>Conifer</code>, <code>Fern</code>, <code>Fungi</code>, <code>Cactus</code>, <code>Berry</code>, <code>Leaf</code>), atomic JSON rotation state, OKLCH palette grader, <code>resvg</code> PNG/RGBA compositor, native de-matting SVG vector tracer (<code>trace.rs</code>), Waybar JSON formatter, and Waybar JSONC reader (where the bar and the lamp are).</li>
-<li><strong><code>crates/daypress</code></strong>: fast CLI and built-in Wayland wallpaper daemon (<code>daemon</code>, <code>apply</code>, <code>next</code>, <code>pin</code>, <code>ban</code>, <code>unban</code>, <code>pick</code>, <code>unpick</code>, <code>bias</code>, <code>theme</code>, <code>card</code>, <code>render</code>, <code>trace</code>, <code>status</code>, <code>list</code>, <code>calendar</code>, <code>stock-check</code>, <code>doctor</code>, <code>bar</code>, <code>toggle</code>, <code>show</code>).</li>
-<li><strong><code>crates/daypress-board</code></strong>: optional GTK4 + <code>gtk4-layer-shell</code> Wayland drawer in the look every drawer in the suite shares (bar-anchor's palette and base stylesheet), with headless Broadway screenshot support (with <code>gtk4-broadwayd :5</code> running: <code>GDK_BACKEND=broadway BROADWAY_DISPLAY=:5 daypress-board --shot out.png</code>).</li>
+<li><strong><code>crates/daypress</code></strong>: fast CLI and built-in Wayland wallpaper daemon (<code>daemon</code>, <code>apply</code>, <code>next</code>, <code>pin</code>, <code>ban</code>, <code>unban</code>, <code>pick</code>, <code>unpick</code>, <code>bias</code>, <code>theme</code>, <code>card</code>, <code>render</code>, <code>trace</code>, <code>status</code>, <code>list</code>, <code>calendar</code>, <code>stock-check</code>, <code>doctor</code>, <code>bar</code>, <code>toggle</code>, <code>show</code>, <code>hide</code>, <code>restart</code>).</li>
+<li><strong><code>crates/daypress-board</code></strong>: optional GTK4 + <code>gtk4-layer-shell</code> Wayland drawer in the look every drawer in the suite shares (bar-anchor's palette, stylesheet and card kit), with headless Broadway screenshot support (with <code>gtk4-broadwayd :5</code> running: <code>GDK_BACKEND=broadway BROADWAY_DISPLAY=:5 daypress-board --shot out.png</code>).</li>
 </ul>
 <hr />
 <h2 id="installation">Installation</h2>
@@ -121,19 +122,23 @@ daypress apply --plate &lt;id&gt;      # Show this plate for the rest of today
 daypress apply --dry-run         # Only render, to the cache's dry-run.png
 daypress next                    # Swap immediately to the next in-season plate
 daypress pin [id|off]            # Pin current (or named) plate, or release active pin
-daypress ban [id] --reason &quot;...&quot; # Flag a plate out of rotation and swap away
-daypress unban &lt;id&gt;              # Clear a flag on a plate
+daypress ban [id] --reason &quot;...&quot; # Flag a plate out of rotation and swap away (or `flag`)
+daypress unban &lt;id&gt;              # Clear a flag on a plate (or `unflag`)
 daypress pick &lt;id&gt; --day MM-DD   # Assign a specimen to a day, every year (applies if it is today)
 daypress unpick [MM-DD]          # Clear that day's pick and any swap
-daypress bias &lt;cat&gt; &lt;0|1|2&gt;      # Set category representation weight (conifer..leaf)
-daypress theme &lt;name&gt;            # Switch theme (nord|nord0|gruvbox|catppuccin|warm-paper|raw)
+daypress bias &lt;cat&gt; &lt;0|1|2&gt;      # Turn a category off (0) or on (1); 2 only counts on days without a plate
+daypress theme &lt;name&gt;            # Grade in one theme, or `lamproom` to follow the suite
 daypress card &lt;on|off&gt;           # Toggle the left-side Species Info Card
 daypress render &lt;id&gt; --out out.png [--theme nord] [--width 2560] [--height 1440]
 daypress trace input.jpg --out plates/my-plate.svg [--max-k 12] [--json|--toml]
 daypress list [--cat fern]       # List cataloged plates
 daypress calendar [--month 12]   # Inspect themed monthly calendar slots
-daypress stock-check             # Exit non-zero when unseen plate stock runs low
+daypress stock-check             # Exit non-zero when plates run low
+daypress status [--json]         # What is on the desktop, the lamp and the stock
+daypress restart                 # Restart the wallpaper daemon
+daypress doctor                  # Check the setup; exits non-zero when something is broken
 daypress toggle                  # Open or close daypress-board under the bar lamp
+daypress hide                    # Close it
 </code></pre>
 <hr />
 <h2 id="tracing-new-plates">Tracing New Plates</h2>
@@ -147,12 +152,15 @@ daypress toggle                  # Open or close daypress-board under the bar la
 <p>Artwork with transparency is traced on a plain ground it stands out from. The same image always gives the same trace.</p>
 <p>Use <code>--toml</code> to print the traced <code>bg_hex</code> and <code>colors</code> ready to paste into <code>~/.local/share/daypress/plates/almanac.toml</code>, or <code>--json</code> for the full report.</p>
 <hr />
-<h2 id="waybar-hyprland-and-switchyard-wiring">Waybar, Hyprland, and Switchyard Wiring</h2>
+<h2 id="bar-daemon-and-switchyard-wiring">Bar, daemon and Switchyard wiring</h2>
 <h3 id="wallpaper-daemon-daypressservice">Wallpaper daemon (<code>daypress.service</code>)</h3>
 <p>On Linux Wayland, Daypress runs its own lightweight <code>zwlr-layer-shell-v1</code> wallpaper daemon with smooth linear crossfades (started automatically by <code>daypress apply</code> if needed, or managed by systemd):</p>
 <pre><code class="language-bash">systemctl --user enable --now daypress.service
 </code></pre>
-<h3 id="waybar-configjsonc">Waybar (<code>config.jsonc</code>)</h3>
+<p>A second daemon stops at once with exit code 75, so the unit never fights one you started by hand.</p>
+<h3 id="the-lamp">The lamp</h3>
+<p><a href="../gantry/">Gantry</a> knows <code>custom/daypress</code> already. The leaf is dim while all is well, amber while pinned or when plates run low, orange from noon if the wallpaper is still an earlier day's, and red when something failed or the daemon is gone.</p>
+<p>For Waybar, in <code>config.jsonc</code>:</p>
 <pre><code class="language-jsonc">&quot;custom/daypress&quot;: {
   &quot;exec&quot;: &quot;daypress bar&quot;,
   &quot;return-type&quot;: &quot;json&quot;,
@@ -177,7 +185,7 @@ command = &quot;daypress stock-check&quot;
 <hr />
 <h2 id="configuration">Configuration</h2>
 <p>Optional settings live in <code>~/.config/daypress/config.toml</code>:</p>
-<pre><code class="language-toml">theme = &quot;nord&quot;          # nord, nord0, gruvbox, catppuccin, tokyo-night, rose-pine,
+<pre><code class="language-toml">theme = &quot;lamproom&quot;      # follow `lamproom theme`, or: nord, nord0, gruvbox, catppuccin, tokyo-night, rose-pine,
                         # kanagawa, warm-paper, latte, raw, custom or a &quot;#rrggbb&quot;
 # custom_bg = &quot;#1d222b&quot; # the ground for theme = &quot;custom&quot;
 nord_embrace = 0.90
@@ -186,7 +194,7 @@ show_matte = true
 width = 2560
 height = 1440
 min_stock_days = 7
-cycle = &quot;almanac&quot; # or &quot;annual&quot;
+cycle = &quot;almanac&quot; # every date its plate; &quot;annual&quot; also counts plates already seen as stock
 backend = &quot;auto&quot;        # auto (builtin daemon on Linux Wayland, else command), builtin, or command
 apply_cmd = &quot;awww img {path} --transition-type fade --transition-duration 2&quot; # used when backend = &quot;command&quot;
 # plates_dir = &quot;~/plates&quot;  # default: ~/.local/share/daypress/plates, then the
@@ -196,8 +204,8 @@ apply_cmd = &quot;awww img {path} --transition-type fade --transition-duration 2
 namespace = &quot;waybar&quot;    # the bar's layer-shell namespace, to find its edge
 drawer_width = 404      # the drawer's width in pixels
 </code></pre>
-<p><code>DAYPRESS_PLATES_DIR</code> in the environment wins over <code>plates_dir</code>.</p>
-<p><code>apply_cmd</code> runs through <code>sh</code> and is stopped after 60 seconds. Every command that changes the desktop waits for the one before it, and a plate is only recorded as shown once <code>apply_cmd</code> succeeds.</p>
+<p><code>DAYPRESS_PLATES_DIR</code> in the environment wins over <code>plates_dir</code>. <code>daypress doctor</code> and the drawer point out keys they don't know.</p>
+<p><code>apply_cmd</code> runs through <code>sh</code> and is stopped after 60 seconds. Every command that changes the desktop waits for the one before it, and a plate is only recorded as shown once <code>apply_cmd</code> succeeds. If it fails, <code>current.png</code> stays the image that is on the desktop.</p>
 <p>The drawer has the same colors as every other drawer in the suite (bar-anchor's palette), whatever Waybar's theme is. To set its font:</p>
 <pre><code class="language-toml">[theme_sync]
 font = &quot;Iosevka&quot;
@@ -206,7 +214,7 @@ font = &quot;Iosevka&quot;
 <h2 id="license">License</h2>
 <p>MIT</p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>daypress --help</code> prints it in 0.8.0.</p>
+<p class="note">Every command, as <code>daypress --help</code> prints it in 0.9.0.</p>
 
 <pre class="help"><span class="e">daypress: daily botanical vector wallpapers for Wayland
 </span><span class="e">
@@ -215,33 +223,36 @@ font = &quot;Iosevka&quot;
 </span><span class="e">  daypress daemon                 Run the built-in Wayland layer-shell wallpaper daemon
 </span><span class="e">  daypress toggle [--center]      Open or close the daypress-board drawer
 </span><span class="e">  daypress show [--center]        Open the daypress-board drawer
+</span><span class="e">  daypress hide                   Close the daypress-board drawer
 </span><span class="e">  daypress apply [opts]           Render and apply today&#x27;s wallpaper (builtin daemon or apply_cmd)
                                   (--plate keeps it for the day; --dry-run only renders)
      [--date YYYY-MM-DD] [--plate &lt;id&gt;] [--theme &lt;name&gt;] [--no-card] [--dry-run]
 </span><span class="e">  daypress next                   Swap today to the next in-season plate and apply
 </span><span class="e">  daypress pin [&lt;id&gt;|off]         Pin today (or &lt;id&gt;), or release an active pin
 </span><span class="e">  daypress ban [&lt;id&gt;] [--reason &lt;text&gt;]
-                                  Flag a defective plate and swap away immediately
-</span><span class="e">  daypress unban &lt;id&gt;             Clear a flag on a plate
+                                  Flag a defective plate and swap away immediately (or `flag`)
+</span><span class="e">  daypress unban &lt;id&gt;             Clear a flag on a plate (or `unflag`)
 </span><span class="e">  daypress pick &lt;id&gt; [--day MM-DD]
                                   Assign a plate to today (or MM-DD) every year
 </span><span class="e">  daypress unpick [MM-DD]         Clear today&#x27;s (or that day&#x27;s) pick and swap
-</span><span class="e">  daypress bias &lt;cat&gt; &lt;0|1|2&gt;     Set representation weight (conifer|fern|fungi|cactus|berry|leaf)
-</span><span class="e">  daypress theme &lt;name&gt;           Set theme (nord, nord0, gruvbox, catppuccin, tokyo-night, rose-pine, kanagawa, warm-paper, latte, raw, #rrggbb, default)
+</span><span class="e">  daypress bias &lt;cat&gt; &lt;0|1|2&gt;     Turn a category off (0) or on (1); 2 doubles its odds on days
+                                  without a plate of their own (conifer|fern|fungi|cactus|berry|leaf)
+</span><span class="e">  daypress theme &lt;name&gt;           Set theme (lamproom, nord, nord0, gruvbox, catppuccin, tokyo-night, rose-pine, kanagawa, warm-paper, latte, raw, #rrggbb, default)
 </span><span class="e">  daypress card &lt;on|off&gt;          Toggle the left-side Species Info Card on desktop renders
 </span><span class="e">  daypress render &lt;id&gt; --out &lt;png&gt; [--theme &lt;name&gt;] [--width W] [--height H] [--no-card] [--no-matte]
 </span><span class="e">  daypress trace &lt;raster&gt; --out &lt;svg&gt; [--preset sharp|lacy|organic] [--max-k 12] [--k N]
                                   [--alphamax F] [--opttolerance F] [--min-area N] [--min-de F]
                                   [--turdsize N] [--no-demat] [--no-overlap] [--json|--toml]
                                   (--toml prints the almanac.toml colors)
-</span><span class="e">  daypress status                 Print active wallpaper and pool summary
+</span><span class="e">  daypress status [--json]        Print active wallpaper and pool summary
 </span><span class="e">  daypress list [--cat &lt;cat&gt;]     List cataloged plates
 </span><span class="e">  daypress calendar [--month N]   Show themed calendar slots (1..12)
 </span><span class="e">  daypress stock-check [--min-days N]
-                                  Exit non-zero with error line when unseen stock runs low
-</span><span class="e">  daypress doctor                 Verify config, plates, potrace, and awww setup
+                                  Exit non-zero with error line when plates run low
+</span><span class="e">  daypress restart                Restart the built-in wallpaper daemon
+</span><span class="e">  daypress doctor                 Verify config, plates, wallpaper backend and drawer
 </span><span class="e">  daypress --version
-</span></pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#gallery">Gallery</a></li><li class="l3"><a href="#desktop-renders">Desktop Renders</a></li><li class="l3"><a href="#oklch-palette-grading-nord-nord0-gruvbox-catppuccin-warm-paper-raw">OKLCH Palette Grading (nord, nord0, gruvbox, catppuccin, warm-paper, raw)</a></li><li class="l3"><a href="#botanical-almanac-365-curated-plates-december-sample">Botanical Almanac (365 Curated Plates, December Sample)</a></li><li class="l3"><a href="#waybar-drawer-daypress-board">Waybar Drawer (daypress-board)</a></li><li class="l2"><a href="#architecture">Architecture</a></li><li class="l2"><a href="#installation">Installation</a></li><li class="l2"><a href="#cli-usage">CLI Usage</a></li><li class="l2"><a href="#tracing-new-plates">Tracing New Plates</a></li><li class="l2"><a href="#waybar-hyprland-and-switchyard-wiring">Waybar, Hyprland, and Switchyard Wiring</a></li><li class="l3"><a href="#wallpaper-daemon-daypressservice">Wallpaper daemon (daypress.service)</a></li><li class="l3"><a href="#waybar-configjsonc">Waybar (config.jsonc)</a></li><li class="l3"><a href="#switchyard-configswitchyardtasksddaypresstoml">Switchyard (~/.config/switchyard/tasks.d/daypress.toml)</a></li><li class="l2"><a href="#configuration">Configuration</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li></ol></aside></main></div>
+</span></pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#gallery">Gallery</a></li><li class="l3"><a href="#desktop-renders">Desktop Renders</a></li><li class="l3"><a href="#oklch-palette-grading">OKLCH palette grading</a></li><li class="l3"><a href="#botanical-almanac-365-curated-plates-december-sample">Botanical Almanac (365 Curated Plates, December Sample)</a></li><li class="l3"><a href="#drawer-daypress-board">Drawer (daypress-board)</a></li><li class="l2"><a href="#architecture">Architecture</a></li><li class="l2"><a href="#installation">Installation</a></li><li class="l2"><a href="#cli-usage">CLI Usage</a></li><li class="l2"><a href="#tracing-new-plates">Tracing New Plates</a></li><li class="l2"><a href="#bar-daemon-and-switchyard-wiring">Bar, daemon and Switchyard wiring</a></li><li class="l3"><a href="#wallpaper-daemon-daypressservice">Wallpaper daemon (daypress.service)</a></li><li class="l3"><a href="#the-lamp">The lamp</a></li><li class="l3"><a href="#switchyard-configswitchyardtasksddaypresstoml">Switchyard (~/.config/switchyard/tasks.d/daypress.toml)</a></li><li class="l2"><a href="#configuration">Configuration</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li></ol></aside></main></div>
 <footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
 </body>
 </html>

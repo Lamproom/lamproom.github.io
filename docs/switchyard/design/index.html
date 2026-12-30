@@ -47,7 +47,7 @@ worktrees, rule breaks) and puts the fix one key away.</li>
 </ol>
 <h2 id="non-goals">Non-goals</h2>
 <ul>
-<li><strong>Not an app launcher.</strong> Use walker, fuzzel, rofi or anything else for that.</li>
+<li><strong>Not an app launcher.</strong> Use Concourse, fuzzel, rofi or anything else for that.</li>
 <li><strong>Not a bar.</strong> Switchyard is one module in your existing bar.</li>
 <li><strong>Not CI.</strong> It runs things on your own machines (this one, its peers and
 their places) for you to look at.</li>
@@ -154,7 +154,7 @@ graphs, and memory shows for its own tasks only.</li>
   D &lt;-- &quot;local socket, JSON lines&quot; --&gt; B[&quot;yard-board (GTK4 layer-shell)&lt;br/&gt;or yard-tray (egui + tray icon)&quot;]
   D &lt;-- socket --&gt; C[&quot;yard CLI&quot;]
   D -- socket --&gt; W[&quot;yard bar&lt;br/&gt;waybar module&quot;]
-  B -. &quot;anchor from&quot; .-&gt; H[&quot;Hyprland IPC&quot;]
+  B -. &quot;anchor from&quot; .-&gt; H[&quot;Gantry · compositor IPC&quot;]
 </code></pre>
 <p>There are three binaries:</p>
 <ul>
@@ -343,18 +343,25 @@ build on the line may still grow by: up to half again the most it has used, in
 this run or a recent good one, and never past its cap (the whole cap while
 it has no good build on record and has run under two minutes).</li>
 </ul>
+<p>An exec nobody has seen, whose cap is the default, counts as 4 GB here and on
+a place, not as its whole cap: of 700 such jobs in four days of 2026-12, nine
+in ten stayed under 2.6 GB, and they waited 45 hours between them for 16 GB
+each. Its cap stays the default. A clean build that ends within 5 seconds may
+be over before it was measured; it goes on record as one core and 256 MB, so
+it has a record next time.</p>
 <p>Heavy builds are FIFO with one exception, the quick lane: a job whose
 usual run (the median of its last clean ones, or for an unseen <code>yard exec</code>
 variant, the slowest sibling's median in the same command family and repo) is
 at most <code>mainline.quick</code> seconds (default 300) and whose memory is known
 (learned from its runs, its siblings, or asked for with <code>--mem</code> or <code>mem</code>) may
 start past jobs that wait ahead of it, whenever a lane has room for it by the
-rules above. A waiting job holds its
+rules above, where a build too new to judge counts at the cores it uses now
+instead of closing the lane. A waiting job holds its
 lanes against everything else behind it. Before this, a 20-second test suite
 could wait five hours behind a batch job that waited for memory; quick jobs
 end long before the one they pass would have started, so it loses minutes at
 most. <code>quick = 0</code> keeps the queue strictly in order.</p>
-<p>A newcomer is too new to judge, so jobs join one at a time. A single-threaded
+<p>A newcomer is too new to judge, so longer jobs join one at a time. A single-threaded
 test suite no longer holds a four-second test and a release script behind
 it, and a build that fills the cores still runs alone. <code>share_cores = 0</code>
 keeps one build at a time.</p>
@@ -468,9 +475,12 @@ still queued, is skipped. A scheduled run never restarts a running task.</li>
 no failure, no hook, no part of any duration or of the week's figures, and
 one per gap, however many slots it took (the 29 an <code>every 15m</code> task slept
 through, or all those one long run was in the way of). Its task is overdue:
-a violet triangle for a lamp, &quot;missed 03:00&quot; or &quot;missed 29 runs since 03:00&quot;
+an amber triangle for a lamp, &quot;missed 03:00&quot; or &quot;missed 29 runs since 03:00&quot;
 on its tile and in <code>yard ls</code> (<code>overdue</code> in JSON), and the bar's class is
 <code>overdue</code> while nothing failed, builds or waits, its text the icon and <code>!</code>.
+(The bar counts more than tasks: a probe that is down makes it <code>failed</code>, and
+a file with a problem <code>overdue</code>. <code>yard status --json</code> has them as <code>down</code> and
+<code>problems</code>.)
 That lasts until a run of it finishes, ok or failed, or someone acknowledges
 it (<code>yard ack</code>, a right click). The slot planned next is kept in
 <code>state.json</code>, so the next daemon knows of one that passed while there was
@@ -757,9 +767,16 @@ whose <code>scope</code> is not <code>Device</code>), it is sent as top-level <c
 host has no system battery.</p>
 <p><code>yard probes</code> prints each probe with its lamp (&quot;up since 09:12&quot;, &quot;down since
 03:40: HTTP 502&quot;, &quot;failing since 03:41, held behind proxy&quot;) and
-exits 1 while any is down; <code>--json</code> prints the snapshot's <code>probes</code>.</p>
+exits 1 while any is down; <code>--json</code> prints the snapshot's <code>probes</code>. A <code>cmd</code>
+that leaves something running in the background is answered by what it said
+half a second after it ended, and what it left is killed.</p>
 <h3 id="anchoring">Anchoring</h3>
-<p>Waybar does not publish module geometry, so Switchyard asks the compositor.
+<p>Gantry says which edge its bar is on (<code>bar_anchor::gantry</code>), so under it the
+panel opens at the bar on any compositor. Niri and sway do not say where another
+bar is: the board takes the edge a click gives, or assumes one, and
+<code>yard doctor</code> calls that a guess.</p>
+<p>Waybar does not publish module geometry, so under Hyprland Switchyard asks the
+compositor.
 When <code>yard toggle</code> runs from the bar's <code>on-click</code>, the cursor is still on the
 icon. It queries Hyprland's IPC socket directly (no <code>hyprctl</code> processes):</p>
 <ol>
@@ -782,8 +799,8 @@ the toggle the bar then sends for that press is dropped. Without Hyprland's Lua
 config (0.55) the surface takes the pointer everywhere: it closes on a click on
 its own monitor and that click is spent.</p>
 <p>With <code>yard toggle --center</code> the panel opens centered on the monitor the cursor is on, which need
-not be the focused one. On a compositor other than Hyprland it opens centered
-wherever the compositor puts it.</p>
+not be the focused one. A compositor that does not say where the cursor
+is picks the monitor itself.</p>
 <h3 id="board">Board</h3>
 <p><strong>Linux.</strong> GTK4 with <code>gtk4-layer-shell</code> on the overlay layer, keyboard exclusive while
 open. The board is bar-anchor's drawer (<code>drawer</code>, with its <code>motion</code> and
@@ -876,7 +893,7 @@ its title does.</li>
 every background they sit on; tests in bar-anchor's <code>palette</code> hold them to
 it, and one in the board holds its stylesheet to the palette's tokens. Amber means building, so letter hints are neutral. History and
 Inspection say a state by shape as well: a cross for failed, a triangle for
-worth a look (a violet one for a missed run, also on its tile), a ring for
+worth a look (a missed run too, also on its tile), a ring for
 stopped or quiet, taller bars for worse runs.</li>
 <li><strong>Screen readers.</strong> Tiles, tabs, buttons, menu rows and lamps carry names,
 roles and states, through GTK on Linux and AccessKit on macOS and Windows.</li>
@@ -894,7 +911,10 @@ keeps a copy of the end of its log under <code>history/logs/&lt;task&gt;/&lt;run
 20 written last per task. A run id is the milliseconds since 1970 its daemon
 started at, times a million, plus a counter, so ids grow across restarts; ids
 from before that scheme are smaller, and stay valid. Records are kept for 400
-days, and the newest 24 MB of them once the file passes 32.</p>
+days. Once the file passes 32 MB the oldest execs go until 24 are left, so that a
+desktop's thousands of execs do not push out a nightly job's year; other
+records go only when no exec is left to drop. Run logs of execs are kept to
+2 GB in all.</p>
 <p>The daemon answers <code>{&quot;cmd&quot;:&quot;history&quot;}</code> with the records, the episode feed and
 the week's numbers, computed in its local timezone:</p>
 <ul>
@@ -1177,7 +1197,12 @@ its <code>[serve]</code> (the volumes and gpu it has, paths that stay in the sta
 and queues it in its own <code>served</code> lane, a run of its own (&quot;<code>sh job.sh</code>
 (from desktop)&quot;) in its History and on its board. A place that cannot be
 dialed, or refuses (no grant, no <code>[serve]</code>, too old a Switchyard: &quot;update
-it&quot;), sends the run back to the queue here for the next lane.</li>
+it&quot;), sends the run back to the queue here for the next lane. So does one
+that took the job and could not start it (<code>code</code> under 0 in <code>serve_poll</code>'s
+end: its Docker died since it was last asked). When the link goes before
+<code>serve_exec</code> is answered the sender asks <code>serve_find</code> which run took the
+stage, and follows that one: a stage is one run, however often it is handed
+over, so nothing runs twice.</li>
 <li><strong>Image.</strong> On the place, as part of its run: tagged <code>yard/&lt;repo&gt;:&lt;hash&gt;</code>
 from the Dockerfile and the files its <code>COPY</code> and <code>ADD</code> lines take; built
 from the staged tree only when that tag is missing, its log in the run's
@@ -1205,7 +1230,8 @@ kernel took, so only a command that died by a signal is called killed;
 one that exited on its own ends with its own reason first, &quot;exit 1 in
 step 3 of 3, after a process in it hit the 1.0 GB memory cap on rime&quot; (a
 helper, such as an import in the image's entrypoint, was killed and it
-went on).</li>
+went on). A run stopped on the place itself (its board, <code>yard stop</code>) comes
+back as <code>stopped</code>, with code 130, and ends stopped here too.</li>
 <li><strong>Output.</strong> When the container ends, the place removes it and holds the
 stage, <code>held</code> marked in it. The sender collects <code>outputs</code> with
 <code>serve_collect</code> into the exec's directory, failed and stopped runs
@@ -1407,7 +1433,7 @@ before this machine's daemon hears of it:</p>
 </tr>
 <tr>
 <td>Attended (<code>yard link --attended</code>)</td>
-<td>the above, and <code>run</code>, <code>run_at</code>, <code>stop</code>, <code>stop_run</code>, <code>ack</code>; for a place, <code>serve_exec</code>, <code>serve_poll</code> and the stage verbs <code>serve_stage</code>, <code>serve_put</code>, <code>serve_staged</code>, <code>serve_collect</code>, <code>serve_release</code> (see A run on a place)</td>
+<td>the above, and <code>run</code>, <code>run_at</code>, <code>stop</code>, <code>stop_run</code>, <code>ack</code>; for a place, <code>serve_exec</code>, <code>serve_find</code>, <code>serve_poll</code> and the stage verbs <code>serve_stage</code>, <code>serve_put</code>, <code>serve_staged</code>, <code>serve_collect</code>, <code>serve_release</code> (see A run on a place)</td>
 </tr>
 <tr>
 <td>Never</td>
@@ -1442,7 +1468,8 @@ hooks = true                                    # also run hooks.on_finish/on_mi
 <li><strong>Dialing.</strong> A worker thread runs <code>ssh host yard link</code>, subscribes to
 snapshots and asks for the runs since its copy left off. The link stays
 open; each snapshot that says a run finished there (<code>history_rev</code> moved)
-asks for the runs again.</li>
+asks for the runs again, from ten minutes before the last one copied: a
+watched timer's run is recorded late, under the time its unit ended.</li>
 <li><strong>What is kept.</strong> The peer's last snapshot, reduced to its summary (see
 Summary), its tasks and its probes, in
 <code>~/.local/state/switchyard/peers/&lt;name&gt;/copy.json</code>; and its History,
@@ -1600,6 +1627,10 @@ keep alive), <code>/v1/screen</code> and <code>/v1/glance</code> return <code>ET
 <code>If-None-Match</code> with <code>304 Not Modified</code>, and <code>/v1/screen</code>, <code>/v1/glance</code>,
 <code>/v1/history</code>, <code>/v1/inspection</code>, and <code>/v1/log/*</code> compress responses &gt;= 512 bytes
 when the client sends <code>Accept-Encoding: gzip</code>.</p>
+<p>It follows the daemon only while a phone asks (and for three minutes after),
+so an idle viewer costs nothing. When the daemon goes, screen and glance say
+<code>&quot;away&quot;: true</code>, with the lamp <code>offline</code> and a notice in front of how things
+stood; the app then tries its next hub, and says so when it has none.</p>
 <div class="scroll"><table>
 <thead>
 <tr>
@@ -2100,7 +2131,7 @@ tags = [&quot;deploy&quot;]
 [shelf]
 stale_days = 30       # unpinned tasks unused this long get a Shelf suggestion
 tools = &quot;pacman&quot;      # list installed programs with descriptions; or &quot;none&quot;
-binds = true          # list Hyprland key binds by description (&quot;Label · search tags&quot;)
+binds = true          # list niri or Hyprland key binds by title (&quot;Label · search tags&quot;)
 
 [[shelf.tool]]
 name = &quot;didyoumean&quot;
@@ -2376,6 +2407,7 @@ and stream events.</p>
 {&quot;cmd&quot;:&quot;peer_rh_watch&quot;,&quot;peer&quot;:&quot;rime&quot;}
 {&quot;cmd&quot;:&quot;toggle&quot;,&quot;anchor&quot;:{&quot;monitor&quot;:&quot;DP-2&quot;,&quot;edge&quot;:&quot;bottom&quot;,&quot;x&quot;:2310,&quot;y&quot;:1428,&quot;reserved&quot;:[0,0,0,24]}}
 {&quot;cmd&quot;:&quot;subscribe&quot;,&quot;kind&quot;:&quot;board&quot;}
+{&quot;cmd&quot;:&quot;subscribe&quot;,&quot;kind&quot;:&quot;peers&quot;}
 </code></pre>
 <p>Every reply and every snapshot carries <code>version</code>, the protocol the daemon
 speaks (<code>yard_core::protocol::VERSION</code>; a daemon from before it counts as 0).
@@ -2391,7 +2423,12 @@ that was a snapshot its banner says so.</p>
 <code>{&quot;event&quot;:&quot;show&quot;,&quot;anchor&quot;:...}</code>, <code>{&quot;event&quot;:&quot;hide&quot;}</code> and
 <code>{&quot;event&quot;:&quot;toggle&quot;,&quot;anchor&quot;:...}</code>. A watched peer's live Roundhouse stream
 sends <code>{&quot;event&quot;:&quot;rh_snapshot&quot;,&quot;snap&quot;:{...}}</code>. The bar subscription receives only
-<code>{&quot;event&quot;:&quot;bar&quot;,...}</code> lines, already in waybar's JSON format.</p>
+<code>{&quot;event&quot;:&quot;bar&quot;,...}</code> lines, already in waybar's JSON format. A <code>peers</code>
+subscription receives only <code>{&quot;event&quot;:&quot;peers&quot;,&quot;peers&quot;:[...]}</code>, each peer's
+<code>name</code>, <code>host</code>, <code>state</code>, <code>reason</code> and Roundhouse <code>health</code> (the last two left
+out when empty): at once, when any of those changes (a health that only moved
+its <code>now</code> has not), and again at least every 30 seconds. It is local, not for
+<code>yard link</code>. A daemon older than 0.17 answers it with an error.</p>
 <p><code>exec</code> answers with the <code>task</code> and the <code>run</code> it started; every request is a
 run of its own. <code>follow</code>, and <code>exec</code> with <code>&quot;follow&quot;:true</code> after its reply,
 keep the connection open and stream that one run:</p>

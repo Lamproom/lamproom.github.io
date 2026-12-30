@@ -160,10 +160,16 @@ opened, and <code>waybill serve</code> when there is a phone. A change goes stra
 <p><code>rc.gc=off</code> matters: without it a report can renumber task ids as a side
 effect, and looking at the list would change it. Waybill addresses tasks by
 uuid and never by id.</p>
-<p><code>task.command</code> may carry arguments (<code>task rc:~/work.taskrc</code>). The notes
-folder is <code>notes/</code> under <code>task _get rc.data.location</code> unless <code>notes.dir</code>
-names another. Only the names of the note files are read up front; a note's
-text is read when its card is opened.</p>
+<p><code>task.command</code> may carry arguments (<code>task rc:~/work.taskrc</code>). On a fresh
+machine with no <code>TASKRC</code>, no <code>rc:</code> override in <code>task.command</code>, and neither
+<code>$XDG_CONFIG_HOME/task/taskrc</code> nor <code>~/.taskrc</code> present, Waybill creates a
+minimal default taskrc (at <code>~/.config/task/taskrc</code>, or <code>~/.taskrc</code> on Windows)
+pointing <code>data.location</code> at <code>$TASKDATA</code> or <code>$XDG_DATA_HOME/task</code> and defining
+<code>ref</code>, <code>resolution</code>, and <code>dupof</code>, because Taskwarrior 3.6 refuses to create
+one when run with <code>rc.confirmation=off</code>. The notes folder is <code>notes/</code> under
+<code>task _get rc.data.location</code> unless <code>notes.dir</code> names another. Only the names
+of the note files are read up front; a note's text is read when its card is
+opened.</p>
 <p>A failed read becomes a snapshot with <code>error</code> set, and the board shows the
 reason in a banner over whatever it drew last. A control character in the
 export (Taskwarrior writes them unescaped, which JSON forbids) reads as a

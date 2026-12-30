@@ -199,7 +199,10 @@ daemon back after an upgrade retires the old one.</p>
 <p>The daemon samples on a timer: every second while the drawer reports it is
 visible, every five seconds otherwise. A drawer whose connection closes is
 not visible, whatever it last said. A visibility change wakes the sampler
-at once, so the drawer never opens on old data for long.</p>
+at once, so the drawer never opens on old data for long. The drawer also says
+which tab it shows: the walks behind the lists by app are most of a sample's
+cost, so they run every second only for the tab that draws them, and the
+others get the last list.</p>
 <div class="scroll"><table>
 <thead>
 <tr>
@@ -221,7 +224,12 @@ at once, so the drawer never opens on old data for long.</p>
 </tr>
 <tr>
 <td>Temperatures</td>
-<td><code>/sys/class/hwmon</code>: <code>k10temp</code>/<code>zenpower</code> Tctl, <code>coretemp</code> package, <code>nvme</code>/<code>drivetemp</code> Composite mapped to block devices, <code>amdgpu</code> edge mapped to PCI devices; each with its limit (see the lamp)</td>
+<td><code>/sys/class/hwmon</code>: <code>k10temp</code>/<code>zenpower</code> Tctl, <code>coretemp</code> package, <code>amdgpu</code> edge mapped to PCI devices; each with its limit (see the lamp)</td>
+<td>every sample</td>
+</tr>
+<tr>
+<td>Drive temperatures</td>
+<td><code>nvme</code>/<code>drivetemp</code> Composite, mapped to block devices, for every drive that has one, mounted or not (a pool member, a spare). Opened and read on a helper thread with a deadline: a dying drive can hold a read for seconds</td>
 <td>every sample</td>
 </tr>
 <tr>
@@ -241,7 +249,7 @@ at once, so the drawer never opens on old data for long.</p>
 </tr>
 <tr>
 <td>NVIDIA</td>
-<td>NVML, loaded at runtime once</td>
+<td>NVML, loaded at runtime; while the kernel's driver is there but NVML or a card in it does not answer, tried again every 60 s</td>
 <td>every sample</td>
 </tr>
 <tr>
@@ -286,7 +294,7 @@ at once, so the drawer never opens on old data for long.</p>
 </tr>
 <tr>
 <td>OOM kills</td>
-<td><code>oom_kill</code> in <code>/proc/vmstat</code>, counting cumulative deaths across the window as <code>oom_total</code></td>
+<td><code>oom_kill</code> in <code>/proc/vmstat</code>, the ones of the last ten minutes for the rule, and the kernel's own count since boot as <code>oom_total</code></td>
 <td>every sample</td>
 </tr>
 <tr>
@@ -307,17 +315,17 @@ at once, so the drawer never opens on old data for long.</p>
 <tr>
 <td>Memory by app</td>
 <td><code>/proc/*/cgroup</code> and cgroup v2 files</td>
-<td>while open only</td>
+<td>while open: every sample on the Machine tab, else every 4 s</td>
 </tr>
 <tr>
 <td>CPU by app</td>
 <td>the same walk; each cgroup's <code>cpu.stat</code>, <code>cpu.weight</code>, <code>cpu.idle</code>, <code>cpu.max</code> and <code>cpu.pressure</code>; <code>/proc/&lt;pid&gt;/stat</code> for commands and for processes in a shared scope</td>
-<td>while open, and while the CPU is within 3°C of its heads-up line</td>
+<td>with memory by app; and, drawer or not, from when the CPU reaches its heads-up line until it is 3°C under it</td>
 </tr>
 <tr>
 <td>Network by app</td>
 <td>netlink <code>NETLINK_SOCK_DIAG</code> dumps (what <code>ss</code> reads, no privilege needed): TCP connections with <code>tcp_info</code>, connected UDP sockets; socket inodes to processes through <code>/proc/*/fd</code>, every 5 s or within 1 s while a busy socket has no known owner</td>
-<td>while open only</td>
+<td>while open: every sample on the Network tab, else every 2 s</td>
 </tr>
 <tr>
 <td>Ports</td>
@@ -328,6 +336,11 @@ at once, so the drawer never opens on old data for long.</p>
 <td>Audio streams</td>
 <td><code>/proc/asound/cards</code>, <code>card*/pcm*/sub*/status</code> and <code>hw_params</code> (running streams, rate, format, owner); <code>seq/clients</code> (MIDI devices)</td>
 <td>every sample</td>
+</tr>
+<tr>
+<td>Tablet</td>
+<td>a <code>ping</code> to its socket (<code>$TABLET_RUNTIME_DIR/tablet.sock</code>, else <code>$XDG_RUNTIME_DIR/tablet/tablet.sock</code>) with a 1 s deadline: whether Tablet watches this machine's links and way out (see the lamp)</td>
+<td>on a helper thread, every 30 s</td>
 </tr>
 <tr>
 <td>PipeWire</td>
@@ -481,7 +494,10 @@ job that is running (shown only while one is), and <strong>Pick a time</strong>.
 <code>rh updates start</code>, which opens a terminal (<code>[updates] terminal</code>, else
 <code>$TERMINAL</code>, else the first of kitty, foot, alacritty, ghostty, wezterm,
 konsole, gnome-terminal and xterm) with the window class
-<code>roundhouse-update</code>, running <code>rh updates run</code>. That runs <code>[updates] command</code>
+<code>roundhouse-update</code>, running <code>rh updates run</code>. The terminal gets a systemd
+scope of its own where there is a user manager: as the drawer's child it would
+be in the bar's control group, and an update that restarts the bar would end
+itself. <code>rh updates run</code> runs <code>[updates] command</code>
 (<code>topgrade</code> by default) through <code>sh -c</code> on a pseudo-terminal of its own and
 passes keys and output through, so the command looks and behaves as it would
 run bare. A queued run waits in its terminal: for the job (on Linux, watching
@@ -649,7 +665,7 @@ the drawer shows reasons as links to that tab.</p>
 <tr>
 <td>Arrays</td>
 <td>a btrfs filesystem with device errors logged</td>
-<td>a degraded, broken or inactive md array, a btrfs filesystem missing a device, a ZFS pool that is not <code>ONLINE</code></td>
+<td>a degraded, broken or inactive md array (a container for external metadata, such as Intel RST's, is always inactive and does not count), a btrfs filesystem missing a device, a ZFS pool that is not <code>ONLINE</code></td>
 </tr>
 <tr>
 <td>OOM kills</td>
@@ -678,7 +694,7 @@ the drawer shows reasons as links to that tab.</p>
 </tr>
 <tr>
 <td>Drive temperature</td>
-<td><code>drive_temp_warn</code> (limit - 10°C)</td>
+<td><code>drive_temp_warn</code> (limit - 10°C), any drive with a sensor, mounted or not</td>
 <td><code>drive_temp_act</code> (limit)</td>
 </tr>
 <tr>
@@ -708,7 +724,7 @@ the drawer shows reasons as links to that tab.</p>
 </tr>
 <tr>
 <td>Link speed</td>
-<td>a link up below the best speed it negotiated since it was plugged in (a bad cable); one gone for over a minute, or through a sleep, was moved and starts over</td>
+<td>a link up below the best speed it negotiated since it was plugged in (a bad cable); one gone for over a minute, or through a sleep, was moved and starts over; left to Tablet while it answers</td>
 <td></td>
 </tr>
 <tr>
@@ -723,7 +739,7 @@ the drawer shows reasons as links to that tab.</p>
 </tr>
 <tr>
 <td>Way out</td>
-<td>the first hop that fails: no default route while a link is up; the router not answering (only one that has answered before: some block ping); the internet not answering (one that never answered only counts if DNS fails too: some networks filter ping); DNS failing</td>
+<td>the first hop that fails: no default route while a link is up; the router not answering (only one that has answered before: some block ping); the internet not answering (one that never answered only counts if DNS fails too: some networks filter ping); DNS failing. Of these, a missing default route is left to Tablet while it answers</td>
 <td></td>
 </tr>
 <tr>
@@ -739,6 +755,10 @@ the drawer shows reasons as links to that tab.</p>
 </tbody>
 </table></div>
 <p>Other read-only filesystems, stale shares and automount points never count.</p>
+<p><a href="../../tablet/">Tablet</a> watches the same links, so while
+its daemon answers a ping it says when one is slow or the default route is
+gone, and Roundhouse does not say it a second time. Two misses in a row and
+Roundhouse says it again. The drawer shows the readings either way.</p>
 <p>A part that reports thermal throttling raises act at once: Intel's
 <code>package_throttle_count</code> rising between samples, or NVML's thermal slowdown
 reasons on an NVIDIA card.</p>
@@ -774,8 +794,9 @@ bus ID or sysfs device name so identical GPUs stay distinct), stable across
 samples, plus a <code>rank: u64</code> ordering severity within a level (disk fullness,
 temperature degrees over <code>act</code>, array errors/missing devices, cumulative
 <code>oom_total</code>). Envelope attack/sustain/release timers, timed acks, settle
-windows, and auto-session release all use monotonic uptime so wall-clock
-adjustments never stick or expire rules early. <code>rh status</code> without a daemon
+windows, and auto-session release all use the time since boot, sleep included
+(<code>/proc/uptime</code>), so wall-clock adjustments never stick or expire rules early
+and a night asleep counts as one. <code>rh status</code> without a daemon
 has no history and shows the bare rules.</p>
 <h3 id="acknowledging">Acknowledging</h3>
 <p><code>rh ack</code> lists what is lit. <code>rh ack WHAT</code> (a key, or words only one reason
@@ -798,8 +819,11 @@ stale D-Bus bus, or unreadable disks), matching existing acknowledgements are
 kept past the ten-minute settle window instead of silently clearing.</p>
 <h3 id="what-it-cannot-see">What it cannot see</h3>
 <p><code>lamp.unwatched</code> names what the machine gives no reading of, out of memory,
-memory pressure, CPU temperature, disks, and failed systemd units (<code>units</code>, when
-the D-Bus buses miss three polls in a row), and the bar tooltip, the drawer's
+memory pressure, CPU temperature, drive temperature (a sensor that is there
+but does not answer), a GPU whose driver is loaded but no longer reports,
+disks, failed systemd units (<code>units</code>, when the D-Bus buses miss three polls in
+a row), audio dropouts (a recording session whose PipeWire connection is
+gone), and other machines (see there), and the bar tooltip, the drawer's
 last line and <code>rh status</code> say it: a kernel without PSI has no memory pressure
 rule. When all core subsystems (CPU, memory, memory pressure, and disks) are
 missing (a platform with no collectors yet) <code>lamp.blind</code> is set and the bar
@@ -851,8 +875,8 @@ part that reports nothing gets the old fixed thresholds: CPU 85/95, GPU
 <p>When one app does most of the CPU's work (half a core or more, and at
 least half of what every app uses), the CPU temperature reason names it:
 &quot;CPU is at 93°C (limit 95°C) · mostly plos-origins build, which yields&quot;.
-CPU by app runs while the CPU is within 3°C of its heads-up line for this,
-drawer or not. The key stays <code>cpu.temp</code>, so history sees no new event when
+CPU by app starts for this when the CPU reaches its heads-up line, drawer or
+not, and stops once it is 3°C under it. The key stays <code>cpu.temp</code>, so history sees no new event when
 the name changes.</p>
 <p>Every client shows a temperature against its act line (&quot;58 / 95°C&quot;), the
 drawer colors it by what the lamp says about it (so a boost that touches the
@@ -925,9 +949,11 @@ still shows. A fetched hour or day serves for a minute.</li>
 <li><strong>Folds.</strong> Cores and apps, memory by app, audio and fans sit one click
 down, each with a one-line summary. A fold stays as you left it while
 the drawer runs.</li>
-<li><strong>The way out as a path.</strong> Here, router, internet, DNS: a circle per hop,
-solid and green when it answered, dashed when nothing checks it (the
-internet check is off) or it never answers ping, red where it stopped.
+<li><strong>The way out as a path.</strong> Here, router, internet, DNS: a box per hop
+(<code>bar_anchor::kit::flow_node</code>) with its name and how fast it answered,
+green when it did, dashed when nothing checks it (the internet check is
+off) or it never answers ping, red where it stopped. A mark (<code>●</code>, <code>○</code>, <code>✕</code>)
+says the same without color.
 The route, Tailscale, tunnels and the public IP are listed under it.</li>
 <li><strong>Space and ports.</strong> Storage opens with all local space as one bar split
 by disk. Ports group by who can reach them (every interface, one address,
@@ -942,8 +968,9 @@ footer, badges, meters and scrollbars (<code>bar_anchor::look</code>). Roundhous
 <code>style.css</code> styles only its own widgets (cards, rows, folds, the verdict)
 with the palette's <code>@ba_</code> tokens. Gauges and charts are drawn, and look the
 tokens up by name, so a stylesheet that redefines one recolors them too. States map by meaning: calm is <code>go</code>,
-heads-up <code>caution</code>, act <code>stop</code>. Type is sized in pt, which follows the
-desktop's text scaling. <code>theme.font</code> sets the font family; <code>theme.from</code> and
+heads-up <code>caution</code>, act <code>stop</code>. Type is sized in em, so the drawer's scale
+presets apply to it, and none of it is under the 0.81em floor of the shared
+look. <code>theme.font</code> sets the font family; <code>theme.from</code> and
 <code>theme.accent</code> are still read, so an old config is not an error, and do
 nothing.</p>
 <p>Layers, lowest first: the shared tokens and base stylesheet, Roundhouse's
@@ -974,8 +1001,9 @@ bounded and sanitized (<code>MAX_REASONS = 20</code>, <code>MAX_TEXT = 200</code
 <code>MAX_HOST = 100</code>, stripping ANSI/control sequences and dropping keys beginning
 with <code>remote:</code>). Each of a host's reasons lights this lamp at its level, under
 its name (&quot;rime: /mnt/tank is 96% full&quot;) and its key (<code>remote:rime:fs:/mnt/tank</code>).
-A peer that rejects the token sets <code>auth_failed</code> (<code>Act</code>), a peer reporting
+A peer that rejects the token sets <code>auth_failed</code> (<code>HeadsUp</code>), a peer reporting
 <code>lamp.blind</code> sets <code>blind</code> (<code>HeadsUp</code>), a peer whose <code>now</code> is more than 30 s off
+either way
 or frozen across checks sets <code>stale</code> (<code>HeadsUp</code>), and a <code>!sleeps</code> host that
 has never answered within 120 s sets <code>overdue</code> (<code>HeadsUp</code>). A host that
 answered before and missed two asks in a row is a heads-up, so an upgrade
@@ -984,7 +1012,17 @@ nothing. <code>rh doctor</code> probes <code>remote.listen</code> and every conf
 <code>[[remote.hosts]]</code>. The Network tab lists the hosts.</p>
 <p>When <code>remote.switchyard</code> is enabled (the default), the daemon also watches
 <code>yard.sock</code> (<code>remote.switchyard_socket</code> overrides it) for linked Switchyard
-peers carrying a Roundhouse <code>health</code> view. Manual <code>[[remote.hosts]]</code> entries
+peers carrying a Roundhouse <code>health</code> view. It asks for the <code>peers</code>
+subscription, which says only how each linked machine is, and for
+Switchyard's whole snapshot from one too old to have it. A linked peer
+follows the rules of a configured host: down after having answered is a
+heads-up, and so is never having answered within 120 s of being linked
+(<code>overdue</code>), unless its name is in <code>remote.switchyard_sleeps</code>, for a machine
+that is often off. A peer Switchyard itself has lost, or every peer while
+Switchyard's own socket is gone or has said nothing for 100 s, is <code>unseen</code>:
+nobody knows how it is, so it lights nothing, keeps its acknowledgements and
+is named under &quot;other machines&quot; in <code>lamp.unwatched</code>. <code>rh doctor</code> lists the
+peers and which of them are down. Manual <code>[[remote.hosts]]</code> entries
 win on name collision. Selecting an inspectable peer in the drawer (<code>[</code> / <code>]</code>,
 the fleet pill strip, clicking a <code>remote:&lt;host&gt;:&lt;key&gt;</code> reason, or
 <code>rh toggle --host &lt;name&gt;</code>) sends <code>{&quot;cmd&quot;:&quot;focus&quot;,&quot;host&quot;:&quot;&lt;name&gt;&quot;}</code>, which
@@ -1007,7 +1045,9 @@ which level, what is <code>acked</code>, the session) the daemon appends one JSO
 with their keys, and the session. A reason whose number changes (&quot;87°C&quot; to
 &quot;88°C&quot;) is not a change, and a calm start after a restart is not an event
 unless the last recorded entry before the restart was not plain calm, in which
-case recovery to calm is recorded. Past 1 MiB the file moves to
+case recovery to calm is recorded. The first entry after a start waits until
+the lamp has had time to settle (5 s past the longer of 15 s, <code>attack</code> and
+<code>sustain</code>), so a restart does not log a recovery and the same trouble again. Past 1 MiB the file moves to
 <code>history.1.jsonl</code> and a new one starts. <code>rh history [--since 24h] [--json]</code>
 prints both lit and acknowledged reasons; the Timeline tab will read it.</p>
 <p>The daemon also keeps a day of each vital sign for the chart, one bucket a
@@ -1016,8 +1056,8 @@ first GPU's use, memory, the worst pressure stall and the busier network
 direction. Every sample feeds it, drawer open or not. <code>{&quot;cmd&quot;:&quot;trend&quot;, &quot;span&quot;:3600}</code> reads the last <code>span</code> seconds (a minute to a day) in <code>step</code>
 second points (a sixtieth of the span unless asked, never under a minute),
 each point's low and high the extremes of its readings and its mean their
-mean. It is written to <code>trend.json</code> every ten minutes and on the way out,
-so an upgrade keeps the day; minutes older than a day are dropped on load.</p>
+mean. It is written to <code>trend.json</code> every ten minutes and on the way out
+(SIGTERM and SIGINT included), each minute as <code>[time, low, high, sum, count]</code>, so an upgrade or a reboot keeps the day; minutes older than a day are dropped on load.</p>
 <h2 id="recording-sessions">Recording sessions</h2>
 <p><code>rh session on</code> starts a recording session and <code>rh session off</code> ends it (the
 drawer's session line ends it too). While one is on, audio dropouts and
@@ -1052,7 +1092,7 @@ request.</p>
 {&quot;cmd&quot;:&quot;show&quot;,&quot;anchor&quot;:null}
 {&quot;cmd&quot;:&quot;focus&quot;,&quot;host&quot;:&quot;rime&quot;}
 {&quot;cmd&quot;:&quot;hide&quot;}
-{&quot;cmd&quot;:&quot;board_visible&quot;,&quot;visible&quot;:true}
+{&quot;cmd&quot;:&quot;board_visible&quot;,&quot;visible&quot;:true,&quot;tab&quot;:&quot;machine&quot;}
 {&quot;cmd&quot;:&quot;subscribe&quot;,&quot;kind&quot;:&quot;board&quot;}
 {&quot;cmd&quot;:&quot;subscribe&quot;,&quot;kind&quot;:&quot;bar&quot;}
 {&quot;cmd&quot;:&quot;subscribe&quot;,&quot;kind&quot;:&quot;lamp&quot;}
@@ -1089,8 +1129,12 @@ it reports again that it is visible.</p>
 <p>A <code>board</code> subscription receives <code>{&quot;event&quot;:&quot;snapshot&quot;,&quot;proto&quot;:1,&quot;snapshot&quot;:{...}}</code> on
 every sample, plus <code>{&quot;event&quot;:&quot;show&quot;,...}</code>, <code>{&quot;event&quot;:&quot;toggle&quot;,...}</code> and
 <code>{&quot;event&quot;:&quot;hide&quot;}</code>, and <code>{&quot;event&quot;:&quot;quit&quot;}</code> when the daemon is going away
-for good. A <code>bar</code> subscription receives waybar JSON lines, already formatted, only when
-they change. A <code>lamp</code> subscription receives
+for good. A <code>board</code> subscription made before the first sample waits up to 3 s
+for it rather than get an empty snapshot. A <code>bar</code> subscription receives waybar
+JSON lines, already formatted, only when they change; beside waybar's own keys
+a line has <code>rings</code>, <code>[cpu, memory, gpu]</code> from 0 to 1 for a bar that draws
+them (Gantry), with -1 where there is no reading and no list at all when the
+lamp is offline. A <code>lamp</code> subscription receives
 <code>{&quot;event&quot;:&quot;lamp&quot;,&quot;proto&quot;:1,&quot;view&quot;:{...}}</code> on connect (when sampled) and
 whenever the host name, lamp state or session changes (ignoring clock ticks),
 for local bridges such as Switchyard. A <code>remote_board</code> subscription receives
@@ -1126,8 +1170,13 @@ SIGTERM or SIGINT) gives the mouse binds back to the compositor first
 (<code>bar_anchor::drawer</code>), or they would outlive the drawer.</li>
 </ul>
 <p><code>rh restart</code> does the same by hand: it sends <code>quit</code>, waits for that daemon's
-end of the socket to close, and starts a new one in its own session. A
-daemon from 0.3 does not know <code>quit</code> and has to be stopped once with
+end of the socket to close, and starts a new one.</p>
+<p>Whichever command finds no daemon starts one. Where <code>roundhouse.service</code> is
+enabled or running, that is <code>systemctl --user start</code> (<code>bar_anchor::systemd</code>):
+a daemon started by a bar's module would live in the bar's control group and
+end with it. Elsewhere, and in a dev run with its own
+<code>ROUNDHOUSE_RUNTIME_DIR</code>, it is a process in its own session.</p>
+<p>A daemon from 0.3 does not know <code>quit</code> and has to be stopped once with
 <code>pkill -f 'rh daemon'</code>; its bar modules do not re-execute either, so restart
 waybar once too.</p>
 <h2 id="keyboard">Keyboard</h2>
@@ -1152,8 +1201,12 @@ waybar once too.</p>
 <td>Previous tab</td>
 </tr>
 <tr>
+<td><kbd>[</kbd>, <kbd>]</kbd></td>
+<td>Previous, next machine</td>
+</tr>
+<tr>
 <td><kbd>Esc</kbd></td>
-<td>Close</td>
+<td>Back to this machine, then close</td>
 </tr>
 </tbody>
 </table></div>
