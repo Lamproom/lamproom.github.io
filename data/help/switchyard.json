@@ -1,6 +1,6 @@
 {
  "bin": "yard",
- "version": "0.17.0",
+ "version": "0.17.2",
  "screens": [
   {
    "cmd": "yard --help",
