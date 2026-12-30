@@ -155,18 +155,26 @@ opened, and <code>waybill serve</code> when there is a phone. A change goes stra
 <code>task</code> from whichever of them made it, under the write lock (below).</p>
 <h3 id="reading-the-list">Reading the list</h3>
 <p>One command reads everything:</p>
-<pre><code>task rc.verbose=nothing rc.gc=off rc.confirmation=off rc.json.array=on export
+<pre><code>task rc.verbose=nothing rc.gc=off rc.confirmation=off rc.json.array=on \
+     rc.exit.on.missing.db=on export
 </code></pre>
 <p><code>rc.gc=off</code> matters: without it a report can renumber task ids as a side
 effect, and looking at the list would change it. Waybill addresses tasks by
 uuid and never by id.</p>
+<p><code>rc.exit.on.missing.db=on</code> matters as much: Taskwarrior otherwise makes an
+empty database wherever it finds none, so a disk that is not mounted or a
+folder that moved would read as an empty list with a calm lamp, and the next
+task would go in it. A read says there is no list instead (<code>load::NoList</code>),
+and so does anything said about a card that is still on a screen. The first
+task added makes one, and nothing else does. A config that did not load runs
+no <code>task</code> command at all.</p>
 <p><code>task.command</code> may carry arguments (<code>task rc:~/work.taskrc</code>). On a fresh
 machine with no <code>TASKRC</code>, no <code>rc:</code> override in <code>task.command</code>, and neither
 <code>$XDG_CONFIG_HOME/task/taskrc</code> nor <code>~/.taskrc</code> present, Waybill creates a
 minimal default taskrc (at <code>~/.config/task/taskrc</code>, or <code>~/.taskrc</code> on Windows)
 pointing <code>data.location</code> at <code>$TASKDATA</code> or <code>$XDG_DATA_HOME/task</code> and defining
 <code>ref</code>, <code>resolution</code>, and <code>dupof</code>, because Taskwarrior 3.6 refuses to create
-one when run with <code>rc.confirmation=off</code>. The notes folder is <code>notes/</code> under
+one when run with <code>rc.confirmation=off</code>. It makes the empty list with it. The notes folder is <code>notes/</code> under
 <code>task _get rc.data.location</code> unless <code>notes.dir</code> names another. Only the names
 of the note files are read up front; a note's text is read when its card is
 opened.</p>
@@ -182,7 +190,8 @@ write that lands while a read is running is heard too, and read next.</p>
 <p>Some things change with no write. A snapshot knows when it goes out of date
 by the clock alone (<code>Snapshot::outdated</code>): at midnight, when the next parked
 task comes due (<code>next_due</code>), and a minute after a read that failed, so one
-bad read never sticks. Each reader checks that at least once a minute, which
+bad read never sticks. A read that fails after that date forgets it, or it
+would be read again without a pause. Each reader checks that at least once a minute, which
 also bounds how late it is after the machine slept. A <code>data.location</code> that
 could not be found is asked for again at each read, and a config that changes
 is taken up without a restart. Elapsed times (&quot;held 12 min&quot;) are counted in
@@ -190,16 +199,35 @@ place, without a reread. A read of <code>task</code> that takes over 30 seconds 
 stopped and counts as failed; a write is never cut short.</p>
 <p>Reading the database touches its files: the shared-memory index (<code>-shm</code>)
 every time, and an empty journal. Those never count as a change
-(<code>load::reader_file</code>, for the board, the bar and <code>serve</code> alike), or two
-readers would wake each other forever on an idle list. The drawer reads every
+(<code>load::reader_file</code>, for the board, the bar and <code>serve</code> alike), and neither
+does closing any of the database's files, or two readers would wake each
+other forever on an idle list. The files are watched before the first read,
+so a write during it is not missed. So is the taskrc, which says where the
+list is (<code>load::Folders</code>): when it or the config changes, or a read has
+failed, the folders are looked up and watched anew. Some moves nothing
+announces: the folder is a link that now points elsewhere, a disk was mounted
+over it, or a file the taskrc includes names another. Each reader looks for
+those once a minute (the folder's device and inode, and each settings file's
+time and size) and asks Taskwarrior again only when one has changed. The
+drawer reads every
 minute only while it is open (bar-anchor's <code>Drawer::every</code>); closed, it notes
 that the list changed and reads when it next opens.</p>
 <p>Views that are not on screen are marked stale and redrawn when they are
-next shown. A reread that found nothing new redraws nothing until the minute
-turns, and a redraw keeps each list's scroll and the row the keyboard is on
-(<code>ui::Place</code>). What pulses does so only while it is on screen, on one timer
-about eight times a second (<code>ui::pulse</code>), so a started task does not hold the
-window at the display's frame rate.</p>
+next shown, the Board's hidden face included. A reread that found nothing new
+redraws nothing until the minute turns, a card in a lane keeps its widget
+while it says the same, and the open card is drawn again only when it, its
+note or a card it names has changed, so text selected in it stays selected.
+A redraw keeps each list's scroll, sideways too, and puts the keyboard back on
+the row or button it was on before another key can arrive (<code>ui::Place</code>). A
+button is that one only while it would still do the same, and one that rules
+only while it is about the same question or picks (<code>ui::asked</code>). When it is
+gone the keyboard is on nothing, and an Enter then only puts it back on the
+page: the key meant for that button must not do what Enter does elsewhere. A
+click on a button leaves the keyboard where it was, a click on a tab included,
+and another view starts with it on the page. From there an arrow goes to the
+first thing in the view. What pulses does so only while it is on screen, on
+one timer about eight times a second (<code>ui::pulse</code>), so a started task does not
+hold the window at the display's frame rate.</p>
 <h2 id="the-model">The model</h2>
 <h3 id="lanes">Lanes</h3>
 <p>An open task (pending, or Taskwarrior 2's <code>waiting</code>) goes to the first lane
@@ -308,7 +336,7 @@ the way a card gets the first lane that fits (<code>model::glance</code>):</p>
 </tr>
 <tr>
 <td>Running</td>
-<td>One of its started cards is held by a live session, or started with no claim since the boot. A card the user started at the board does not count: an agent can still be sent.</td>
+<td>One of its started cards is held by a live session, a hands card included, or started with no claim since the boot. A card the user started at the board does not count: an agent can still be sent.</td>
 </tr>
 <tr>
 <td>Send</td>
@@ -344,7 +372,8 @@ named. Every row's lane bar is drawn to one scale, the largest project's
 open count.</p>
 <p>The <strong>go line</strong> (<code>agent::go_line</code>) is what Send copies: &quot;Work the
 <code>&lt;project&gt;</code> project: run <code>waybill next --project &lt;project&gt;</code>, finish what it
-hands you, and keep going until nothing is ready&quot;, with the rule to file a
+hands you, and keep going until nothing is ready&quot; (for cards with no project,
+&quot;Work my task list: run <code>waybill next</code>&quot;), with the rule to file a
 fork as <code>waybill ask --pick</code> and move on rather than ask in the chat. Every
 brief <code>waybill next</code> and <code>waybill start</code> print repeats that rule as
 <code>asking</code>.</p>
@@ -352,13 +381,14 @@ brief <code>waybill next</code> and <code>waybill start</code> print repeats tha
 <p><code>frees</code> is the transitive closure of open dependents: everything that waits
 on this task directly or through other open tasks. <code>waits_on</code> is the direct
 open dependencies. A closed dependency holds nothing, finished or dropped.</p>
-<p>The header lamp is red while an alarm is open or when the list could not be
-read, and amber when a task of the user's frees anything or a decision is
+<p>The header lamp is red while an alarm that is not parked is open or when the
+list could not be read, and amber when a task of the user's frees anything or a decision is
 open.</p>
 <h3 id="lines">Lines</h3>
 <p>Open tasks joined by <code>depends</code> form groups (union-find over the edges). A
-finished dependency stays on its line for 14 days, so a line shows the track
-already travelled. A group with one stop is not a line.</p>
+finished dependency stays on its line for 14 days, with what it waited on in
+turn, so a line shows the track already travelled. One that nothing open
+waits on any more is on no line, and a group with one stop is not a line.</p>
 <p>Each stop gets:</p>
 <ul>
 <li>a <strong>column</strong>: the longest run of stops that must close before it;</li>
@@ -391,9 +421,10 @@ how many rulings took the asking agent's pick and how many took another
 option (counted from the rulings' marks, below);</li>
 <li>how long closed tasks lived from added to closed, in six buckets, finished
 and dropped apart;</li>
-<li>the share of visits that name a commit, the median hours a decision stayed
-open (settled as done or won't do), how the six weeks' decisions closed,
-and how many of the user's tasks hold others up.</li>
+<li>the share of visits that name a commit, the median hours a decision waited
+(from the asking to the ruling, however old the task it was asked about and
+however long the work it led to stays open), how the six weeks' decisions
+closed, and how many of the user's tasks hold others up.</li>
 </ul>
 <p>&quot;Finished&quot; means done everywhere: a drop never counts as finished work. The
 Flow chart draws drops as bars hanging below its base line, stacked by
@@ -583,7 +614,7 @@ name another list, and calm would be a guess.</p>
 <tr>
 <td><code>tags.alarm</code></td>
 <td><code>&quot;alarm&quot;</code></td>
-<td>The tag for something broken to look at first: the lamp turns red while one is open.</td>
+<td>The tag for something broken to look at first: the lamp turns red while one is open and not parked.</td>
 </tr>
 <tr>
 <td><code>tags.heads_up</code></td>
@@ -733,8 +764,11 @@ task the user started at a screen has its claim in
 <p>The session's process is the nearest agent above the <code>waybill</code> command
 (<code>claude</code>, <code>codex</code> and the like), else the nearest ancestor that is not a
 shell or a wrapper (<code>bash</code>, <code>env</code>, <code>timeout</code>, <code>bwrap</code>, <code>lowprio</code> and the
-like; on Windows also <code>cmd</code>, <code>powershell</code>, <code>pwsh</code> and <code>conhost</code>). The
-branch is read from <code>.git/HEAD</code>, following a worktree's <code>.git</code> file.</p>
+like; on Windows also <code>cmd</code>, <code>powershell</code>, <code>pwsh</code> and <code>conhost</code>). A
+service manager (<code>systemd</code>, <code>init</code>, <code>launchd</code>) ends the search: it outlives
+every session it starts, so a chain that reaches one unnamed has no process,
+and its claim is judged by its last touch. The branch is read from
+<code>.git/HEAD</code>, following a worktree's <code>.git</code> file.</p>
 <p>On Windows the claims live in <code>%LOCALAPPDATA%\waybill\run\claims</code>, which a
 reboot does not empty; a claim there is judged by its process, which a
 reboot ends anyway, and the boot time comes from the uptime.</p>
@@ -749,7 +783,7 @@ reboot ends anyway, and the boot time comes from the uptime.</p>
 <tbody>
 <tr>
 <td><strong>Held</strong></td>
-<td>Its claim's process is alive (same pid, same start time), or the user started it at a screen, which holds until they stop it. A claim whose process cannot be looked up (none was found, or it is in another pid namespace) is alive for 12 hours after its last touch.</td>
+<td>Its claim's process is alive (same pid, same start time, and not a zombie), or the user started it at a screen, which holds until they stop it. A claim whose process cannot be looked up (none was found, or it is in another pid namespace) is alive for 12 hours after its last touch.</td>
 </tr>
 <tr>
 <td><strong>Unclaimed</strong></td>
@@ -777,7 +811,9 @@ they return.</p>
 <li>Every stale start that is not the user's is stopped and annotated
 (&quot;stopped: the session that started it is gone (...); check its repo for
 leftover work before resuming&quot;), and its claim removed. They come back as
-<code>cleared</code>. The user's own starts are never stopped for them.</li>
+<code>cleared</code>. The user's own starts are never stopped for them, and neither
+is one this same session took before it was restarted: its claim moves to
+the new process.</li>
 <li>Started tasks with no visit and no start in the last 12 hours come back
 as <code>long_running</code>, untouched: a long session can still own one.</li>
 <li>The pick is the first card of the Ready lane (highest urgency) that
@@ -794,7 +830,8 @@ rule.</li>
 </ol>
 <p>A task that was just cleared is not picked in the same call: somebody should
 look at its repo first.</p>
-<p><code>--peek</code> does all of that without changing anything.</p>
+<p><code>--peek</code> says what it would do (&quot;Would stop an abandoned start&quot;) and changes
+nothing.</p>
 <p><strong><code>start</code></strong> claims a named task. One a live session holds is refused unless
 <code>--take</code> is given, which logs &quot;taken over by another session&quot;.
 <strong><code>visit</code></strong> annotates and touches the claim. <strong><code>done</code></strong> logs an optional
@@ -814,12 +851,15 @@ never with <code>done</code>.</p>
 and the decision tag, and a note whose <code>## Options</code> section lists the
 choices. Given an existing task instead of a title, it tags that task and
 appends the options to its note, under the question when one follows <code>--</code>. A
-started task is put back first, so that it reaches the user. A second ask on
-a task starts over: the last <code>## Options</code> section is the question.</p>
+started task is put back first, so that it reaches the user, and a visit
+(&quot;asked: QUESTION&quot;) says when it was asked. A second ask on a task starts
+over: the last <code>## Options</code> section is the question.</p>
 <p>Almost every time, the user takes the option the asking agent would have
 taken, so an ask carries that <strong>pick</strong>: <code>--pick O</code> (with <code>--why TEXT</code>) puts
 O first in the list, marked <code>(pick)</code>, with a <code>Why:</code> line under the list.
-A choice that really needs the user's judgment says so instead with <code>--open --why TEXT</code>, written as an <code>Open:</code> line. An ask with neither is refused.</p>
+A choice that really needs the user's judgment says so instead with <code>--open --why TEXT</code>, written as an <code>Open:</code> line. An ask with neither is refused.
+Whatever is said under the options ends the list: bullets added below it
+later are not options.</p>
 <pre><code class="language-markdown">## Options
 
 - Keep 4 s (pick)
@@ -827,9 +867,10 @@ A choice that really needs the user's judgment says so instead with <code>--open
 
 Why: every class was balanced against 4 s.
 </code></pre>
-<p>A ruling on a decision with a pick says how it went, so the Pulse can
-count how often the picks are taken: &quot;Nate: Keep 4 s (the pick)&quot;, or
-&quot;Nate: Lower it to 2 s (not the pick: Keep 4 s)&quot;. The Desk shows &quot;35 of 39
+<p>A ruling on a decision says how it went, so the Pulse can count the
+decisions and how often the picks are taken: &quot;Nate: Keep 4 s (the pick)&quot;,
+&quot;Nate: Lower it to 2 s (not the pick: Keep 4 s)&quot;, or &quot;Nate: Lower it to 2 s
+(open question)&quot; when there was no pick. The Desk shows &quot;35 of 39
 rulings took the agent's pick&quot;. A project is <strong>trusted</strong> once at least 20
 rulings over six weeks took the pick 90% of the time or more; its go line
 then tells the session to go ahead on its own pick unless a fork is costly
@@ -846,6 +887,11 @@ and returns; the agent keeps working on O.</p>
 
 Why: the ledger already rounds that way.
 </code></pre>
+<p>Its options are the first run of bullets in the section, and the first one
+marked <code>(pick)</code> is the pick. Whatever else is added under it later (progress,
+a list, a code block) is not part of it. A line that starts with &quot;Kept&quot;,
+&quot;Overturned&quot; or &quot;Settled&quot; and a date closes it; Waybill writes that line
+right under the options and the why.</p>
 <p>A heads-up blocks nothing and does not light the lamp. Each read fills in
 <code>heads_ups</code> on tagged cards: the ones with no closing line, filed in the
 last <code>SETTLE_DAYS</code>. The Desk lists them under &quot;Picks to look over&quot;, the
@@ -881,14 +927,18 @@ change is judged on its own field (<code>lint::change</code>), so a card that al
 breaks a rule elsewhere can still be edited; <code>--force</code> skips the check. It
 logs a visit, &quot;edited: priority H, +bug&quot;, and touches the claim. A title goes
 to Taskwarrior after <code>--</code>, so words like <code>+bug</code> or <code>project:x</code> in it stay
-words.</p>
+words. Taskwarrior works out a project or marker that holds one of its field
+names (<code>end-card</code> would be filed as &quot;-card&quot;), so those are set through
+<code>task import</code>, word for word.</p>
 <h3 id="note">Note</h3>
 <p><code>waybill note ID</code> prints the note's path without creating it (<code>--json</code> adds
 the text). <code>--set TEXT</code> or <code>--set-file F</code> replaces the note and <code>--append TEXT</code> adds a section to its end. A note that does not open with a heading
 gets the card title as one, as <code>add</code> does. <code>--set</code> refuses to drop what
 still waits on the user: an open heads-up, or an open decision's options.
 Writing touches the claim but logs
-no visit: the note is the state, visits are the history.</p>
+no visit: the note is the state, visits are the history. A note that is
+there but can't be read as text is never written over: every command that
+would add to it stops before it changes anything.</p>
 <h3 id="find">Find</h3>
 <p><code>waybill find [--project P] [--all] WORDS...</code> searches before adding. Every
 word must appear, case aside, in the title, the ref, the project, a visit or
@@ -904,8 +954,10 @@ tag or one of <code>lint.tags</code>), <code>no-project</code>, <code>project-un
 allowed). It flags <code>ask-no-pick</code> on an open decision whose note
 neither marks a pick nor says <code>Open:</code> why. It also reads the closing line of every task closed as done in
 the last 14 days and flags <code>done-as-drop</code> when it reads like a drop
-(&quot;superseded&quot;, &quot;won't do&quot;, &quot;already fixed&quot;, &quot;duplicate of&quot; and the like),
-naming the <code>waybill drop</code> that fixes it. <code>waybill add</code> and <code>waybill ask</code> hold a new task to the same
+(&quot;superseded&quot;, &quot;won't do&quot;, &quot;already fixed&quot;, &quot;duplicate of&quot; and the like, as
+whole words), naming the <code>waybill drop</code> that fixes it. A line written more
+than a minute after the close, like a heads-up settled days later, is not the
+closing line. <code>waybill add</code> and <code>waybill ask</code> hold a new task to the same
 rules (<code>lint::new_task</code>) and refuse it unless <code>--force</code> is given. The board's
 own add form does not: the person typing there decides.</p>
 <h2 id="acting-from-the-board">Acting from the board</h2>
@@ -957,7 +1009,7 @@ it; the keys work while the pane is open and nothing is being typed.</p>
 </tr>
 <tr>
 <td>Enter</td>
-<td>On a decision with a pick: take the pick. On a button: press it</td>
+<td>On a decision with a pick: take the pick. On a button: press it, at once, so that a redraw cannot swallow it. It waits half a second after the card opens, changes or sends something, or Next turns the Hero, so a second press never rules</td>
 </tr>
 <tr>
 <td><code>k</code></td>
@@ -1011,16 +1063,32 @@ reads a few plain words as actions: <code>start</code>, <code>stop</code>, <code
 <code>hand to agent</code>, <code>park</code>, <code>unpark</code>, <code>wait until &lt;date&gt;</code>, and the drops:
 <code>won't do [line]</code>, <code>invalid [line]</code>, <code>duplicate of &lt;id&gt; [line]</code> (each may
 start with <code>drop</code>). A view's name goes
-to it and <code>new &lt;title&gt;</code> opens the form.</p>
+to it and <code>new &lt;title&gt;</code> opens the form. An action names the card it would be
+done to, always the one showing. Words that find nothing and mean nothing stay
+on the line, and the footer says why nothing happened.</p>
 <p>The buttons, the words and the drops all live in <code>say.rs</code> in the core:
 <code>offers</code> lists the buttons a card shows (label, key, the words they send),
 <code>parse</code> reads the words and <code>perform</code> runs the action. Every screen that
 acts on the list calls these, so a new button or word is added once.</p>
 <p>Actions run on a worker thread and come back as one line in the footer; the
 list is reread at once. While the user is typing in the pane, or Drop's
-reasons are open, a reread does not rebuild it. What was typed (a prompt, the
-note, a new task) stays until the action it was sent with has gone through,
-and any other action leaves it alone. A note saved over one that changed
+reasons are open, a reread does not rebuild it. What is typed on a card (the
+line a button asks for, or the note) is kept with it until the action it was
+sent with has gone through, or until Esc or Cancel: open another card, log a
+visit, and it is there again when the card is. The same card opened again
+leaves what is being typed on it as it is. A new task is kept the same way
+when a card is opened over it or another task is begun, until <code>n</code> is pressed
+again. One on its way comes back that way only if it was refused: <code>n</code> before
+the answer starts the next. An answer that comes back
+clears away only what it answers, and never while the user is typing in it or
+has changed it since: the next task can be typed while the last one is being
+added. It moves the keyboard only when that rests on the pane, to a line that
+did not go through. When the open card changes under the user, a key that did
+something else until then (<code>s</code> was Start and is Stop, <code>a</code> is another option or answers
+another question) does nothing for half a second and says so. The drawer's digits wait the same
+way. A ruling from a pane held back by what is typed in it, while the agent
+asked something else, is not sent: the pane says so and shows the new
+question, with the typing still in it. A note saved over one that changed
 meanwhile keeps what was added to its end and refuses anything else. The
 demo list and a saved snapshot are read-only.</p>
 <h2 id="the-bar-and-the-drawer">The bar and the drawer</h2>
@@ -1032,8 +1100,8 @@ the files' modification times every 2 seconds. It prints only when the line
 changes and exits when the bar is gone. <a href="../../gantry/">Gantry</a>
 runs it for you; waybar needs the module from the README.</p>
 <p>The lamp follows one rule, shared with the window's header (<code>lamp.rs</code>):
-<code>error</code> when the list or the config cannot be read; <code>alarm</code> while any open task carries the
-alarm tag, with the alarms' titles in the tooltip; <code>needs-you</code> when a task of
+<code>error</code> when the list or the config cannot be read; <code>alarm</code> while any open task
+that is not parked carries the alarm tag, with the alarms' titles in the tooltip; <code>needs-you</code> when a task of
 the user's frees anything or a decision is open; <code>calm</code> otherwise. A parked
 task asks for nothing until its date, whatever it holds up. Calm is drawn dim
 on every screen: a lamp that is lit always means something.</p>
@@ -1066,7 +1134,7 @@ running&quot;), with the projects to send in its tooltip, and an <code>Open boar
 headline, then decisions with their rationale (<code>Why the pick:</code> or <code>Left to you:</code>) and up to three option buttons (stacked when labels are long or there are three), then the
 user's tasks by what they free, each with a recessed mark badge and a one-line <code>then:</code> summary of what it unblocks. The arrows (or <code>j</code> and <code>k</code>) walk the rows, Enter opens the one the keyboard is
 on, and on a decision <code>1</code> to <code>3</code> settle it with that option; a digit does
-nothing anywhere else. The shared footer shows those keys and action toasts. A
+nothing anywhere else, nor once the card it was on has left the list. The shared footer shows those keys and action toasts. A
 click on a row opens the board on that card (<code>waybill-board --card &lt;uuid&gt;</code>).
 Esc closes the drawer and <code>b</code> opens the board.
 Under a compositor without layer-shell it opens as a plain window.</p>
@@ -1126,20 +1194,37 @@ project's color and each outcome's.</li>
 </table></div>
 <p>Every field the outcomes added is optional on the phone's side, so an older
 phone reads a newer server; the <code>wire</code> number did not move.</p>
+<p>Words said to a card stay that card's: what was typed for one survives a turn
+of the phone, and is dropped when Android ends the app in the background and
+another card is opened. Words on their way when the app is left are still
+sent, and are not brought back later: the desk may have them. Why the desk
+refused something stays on the screen until the next thing you do; why the
+desk is not heard from stays until it is, by any answer.</p>
 <p>The phone keeps the last <code>Glance</code> with the time it came. The widget always
-shows that time. When a look at the desk fails, or 50 minutes pass without
-one, the widget and the tile stop showing the lamp's color and say so: out of
-reach, or that the desk refused the phone's token. Calm is never shown for a
-desk nobody has heard from.</p>
+shows that time. When a look at the desk fails, the desk cannot read its list,
+or 50 minutes pass without a look, the widget and the tile stop showing the
+lamp's color and say so: out of reach, unreadable, or that the desk refused
+the phone's token. Calm is never shown for a desk nobody has heard from. The
+widget sets itself an alarm for those 50 minutes, one that wakes no sleeping
+phone.</p>
+<p>A press belongs to what the finger went down on. Every button that says
+something about a card is keyed by the card and the words, so a new screen
+that lands before the finger lifts loses the press and never moves it to
+another card. A swipe on the Board counts when it is let go, once. A decision
+asked again with other options gets a new notification in place of the old
+one, and an answer the desk did not take comes back in its notification, which
+says &quot;Not sent&quot;, or &quot;No answer yet&quot; when it left and the desk may have done it.</p>
 <p>A <code>wire</code> number in each payload goes up when a change would break an
-older phone.</p>
+older phone. The phone reads that number even when it can read nothing else,
+says that the app needs an update, and asks once a minute.</p>
 <h3 id="waybill-serve"><code>waybill serve</code></h3>
 <p>A small HTTP/1.1 server in the <code>waybill</code> binary, one thread per request.
 Every request carries <code>Authorization: Bearer &lt;token&gt;</code>; the token is made on
 first use and kept in <code>phone.token</code> beside the config (mode 0600), and read
-from there for each request, so a new one counts at once. A request's head is
-at most 16 KiB, it has 20 seconds to arrive, and 48 are served at a time, 12
-of them from one address. Answers are gzipped when the client takes it.</p>
+from there for each request, so a new one counts at once, a request already
+waiting for news included. A request's head is
+at most 16 KiB, it has 20 seconds to arrive, the TLS handshake included, and
+48 are served at a time, 12 of them from one address. Answers are gzipped when the client takes it.</p>
 <div class="scroll"><table>
 <thead>
 <tr>
@@ -1179,10 +1264,13 @@ and on the hour. When the config or the theme changes the phone gets the new
 colors at once. A read that fails keeps the cards it had, with the reason.
 A reread that finds
 nothing new keeps the version, so a waiting phone is not woken for
-nothing; the phone moves the desk's time on by itself between readings. The
+nothing. Every answer says what time it is on the desk (<code>Waybill-Now</code>, in
+seconds), since a kept <code>Screen</code> holds the time it was made; the phone counts
+on from there by itself. The
 version starts from the clock, so a number from before a restart is never
 this run's.</p>
-<p>With <code>serve.cert</code> and <code>serve.key</code> it speaks HTTPS (rustls). Without them
+<p>With <code>serve.cert</code> and <code>serve.key</code> it speaks HTTPS (rustls), and takes up a
+renewed certificate when the files change. Without them
 it is plain HTTP, which anyone on the network can read; <code>waybill pair</code> says
 so. <code>--demo</code> serves the made-up list read-only, for screenshots.</p>
 <p><code>waybill pair</code> prints <code>waybill://pair?url=&lt;url&gt;&amp;token=&lt;token&gt;</code> and, when
@@ -1194,8 +1282,9 @@ the old phone.</p>
 <p><code>waybill --help</code> lists every command. Those that work a task or look at the
 list take <code>--json</code>; <code>snapshot</code>, <code>lanes</code>, <code>glance</code>, <code>go</code>, <code>bar</code> and <code>serve</code>
 also take <code>--demo</code>. Each command lists what it takes (<code>COMMANDS</code> in
-<code>main.rs</code>) and refuses any other flag before it touches the list; <code>--help</code>
-anywhere only prints the help. A value may be written <code>--project=P</code>, and text
+<code>main.rs</code>) and refuses any other flag, a word it has no use for (<code>next beta</code>)
+or a flag given twice before it touches the list; only <code>--tag</code>, <code>--untag</code>,
+<code>--option</code> and <code>--after</code> repeat. <code>--help</code> anywhere only prints the help. A value may be written <code>--project=P</code>, and text
 that starts with <code>--</code> goes after a bare <code>--</code>. A failed command prints one
 line to stderr and exits 1.</p>
 <p><code>waybill glance</code> prints the roster: the tally, then a line per project with
@@ -1210,8 +1299,10 @@ the config, <code>task _version</code> (3 or newer), <code>data.location</code>,
 and the <code>waybill bar</code> process under it), the compositor, <code>waybill-board</code> beside <code>waybill</code>, GTK 4 and
 gtk4-layer-shell, the launcher entry (and that a launcher, running with
 the systemd user manager's <code>PATH</code>, can find what its <code>Exec</code> names), and the phone (paired or not, and
-whether the HTTPS certificate loads). It only reads, and exits 1 when a
-check fails.</p>
+whether the HTTPS certificate loads). Where there is no list yet it says so,
+and it counts recurring tasks, whose next ones Taskwarrior adds only when a
+report runs without <code>rc.gc=off</code>. It only reads, makes nothing, and exits 1
+when a check fails.</p>
 <p><code>waybill-board</code> takes <code>--demo</code>, <code>--card &lt;uuid&gt;</code>, <code>--fullscreen</code>, <code>--windowed</code>
 and <code>--drawer</code>, and for
 screenshots <code>--snapshot &lt;file&gt;</code>, <code>--shot &lt;png&gt;</code>, <code>--tab &lt;view&gt;</code>,

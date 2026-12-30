@@ -348,7 +348,10 @@ a place, not as its whole cap: of 700 such jobs in four days of 2026-12, nine
 in ten stayed under 2.6 GB, and they waited 45 hours between them for 16 GB
 each. Its cap stays the default. A clean build that ends within 5 seconds may
 be over before it was measured; it goes on record as one core and 256 MB, so
-it has a record next time.</p>
+it has a record next time. On a place, whose Docker is asked every 5 seconds,
+a command between 5 and 15 seconds that was not measured goes on record as
+one core and 1 GB. A place says 0 for a job it has not measured, which is
+never taken for a reading.</p>
 <p>Heavy builds are FIFO with one exception, the quick lane: a job whose
 usual run (the median of its last clean ones, or for an unseen <code>yard exec</code>
 variant, the slowest sibling's median in the same command family and repo) is
@@ -921,7 +924,8 @@ the week's numbers, computed in its local timezone:</p>
 <li><strong>Episodes.</strong> Per task and per day, runs fold by outcome. Consecutive passes
 are one line (&quot;9 ok&quot;). A failure streak followed by a pass is one line
 (&quot;broken for 18m, fixed by 3f2a1c&quot;), naming the error code and file. A streak
-with no pass yet stays red (&quot;still red&quot;).</li>
+with no pass yet, that day or later, stays red (&quot;still red&quot;). A run stopped by
+hand is neither: it ends no streak and is not counted as a pass.</li>
 <li><strong>Callouts.</strong> A passing episode is compared with the ten passes before it: 20%
 slower or more names the step that grew (&quot;+23% next build&quot;); retries and
 queue waits over a minute get a chip.</li>
@@ -978,7 +982,8 @@ its task's definition and all its History record needs (the commit it started
 on, its trigger, its steps so far), so a run whose manifest is gone or does
 not parse just then is kept too, and for each queued run its parameters,
 variant, trigger, and for an exec its environment, which leaves the disk when
-the run starts.</p>
+the run starts here, or ends on a place (one that hands it back leaves it to
+be started again).</p>
 <p>Each exec is a task of its own while it is queued or building: heavy, tagged
 <code>exec</code>, with the memory cap it asks for (below), <code>notify = &quot;never&quot;</code>, and
 the id <code>exec.&lt;repo&gt;.&lt;what&gt;</code>, where <code>&lt;repo&gt;</code> is the git repository's folder
@@ -997,9 +1002,10 @@ the lowest number free, so concurrent copies keep a strip each. Its usual time
 and CPU use are kept by the whole command (repo, name and a hash of every
 argument), shared by its copies and by nothing else.</p>
 <p>What execs leave behind ends: entries in <code>state.json</code> after a month unused or
-past the newest 300 (commands run more than once ranked ahead of one-offs, so a
-repo's test suite keeps its learned memory and usual time), History's log folders likewise, live logs after two weeks
-or past the newest 200.</p>
+past the best 1000 (commands killed for memory or used again half a day later
+first, then those run more than once, then one-offs, so a repo's test suite
+keeps its learned memory and usual time), History's log folders after a month
+or past the newest 300, live logs after two weeks or past the newest 200.</p>
 <p>Stdin does not reach the command (it runs in a unit), so a command fed by a
 pipe or a heredoc should run directly. A script that wraps heavy commands
 (<code>lowprio</code>, say) should call <code>yard exec</code> only outside Switchyard runs
@@ -1185,10 +1191,12 @@ modification time and mode; the place opens a stage,
 stage from the same directory (<code>&lt;work&gt;/last/&lt;hash of the machine and directory&gt;</code>, rsync's quick check) and answers which files it lacks. Only
 those go, in <code>serve_put</code> chunks, so a second run sends only what changed;
 <code>serve_staged</code> checks that all arrived and makes the stage the last one.
-The log says &quot;1203 files, 4 sent to frost (61 KB) in 0.3s&quot;. Opening a
-stage also starts a sweep of the old ones, one at a time per place and
-beside the request: deleting trees can take minutes on spinning disks, and
-the sender takes a place that says nothing for five minutes as down.</li>
+A file deleted here while it is sent, or an image's source written to,
+starts the listing over, up to four times. The log says &quot;1203 files, 4
+sent to frost (61 KB) in 0.3s&quot;. Opening a stage also starts a sweep of the
+old ones, one at a time per place and beside the request: deleting trees
+can take minutes on spinning disks, and the sender takes a place that says
+nothing for five minutes as down.</li>
 <li><strong>Hand-over.</strong> <code>serve_exec</code> gives the place the job: the stage, the
 command, the folder in the tree, the image, the memory it asks for, its
 caches, <code>also</code>, volumes and outputs, and the environment <code>[remote].env</code>
@@ -1204,10 +1212,11 @@ end: its Docker died since it was last asked). When the link goes before
 stage, and follows that one: a stage is one run, however often it is handed
 over, so nothing runs twice.</li>
 <li><strong>Image.</strong> On the place, as part of its run: tagged <code>yard/&lt;repo&gt;:&lt;hash&gt;</code>
-from the Dockerfile and the files its <code>COPY</code> and <code>ADD</code> lines take; built
-from the staged tree only when that tag is missing, its log in the run's
-log. The newest three tags of a repo are kept, always keeping the tag just
-built and any tag another live run is starting with.</li>
+from the Dockerfile and the files its <code>COPY</code> and <code>ADD</code> lines take, their
+modes included; built from the staged tree only when that tag is missing,
+its log in the run's log. <code>&lt;repo&gt;</code> is the main checkout's name, so a repo's
+worktrees share its images. The newest six tags of a repo are kept, always
+keeping the tag just built and any tag another live run is starting with.</li>
 <li><strong>Container.</strong> <code>docker run -d --init</code> named <code>yard-&lt;run&gt;</code>, with labels
 <code>yard.run</code>, <code>yard.task</code> and <code>yard.owner</code> (the place's own daemon), the
 tree at <code>/src</code> (working directory the exec's own, relative to its root),
@@ -1222,9 +1231,10 @@ ones that do go through an env file that is deleted once the container
 starts, so they are not on a command line.</li>
 <li><strong>Follow.</strong> The place's runner follows <code>docker logs</code> into its run's log;
 the sender asks after it (<code>serve_poll</code>: the log from an offset, and the
-end once all of it is read) and copies it into the run's log here, and
-from there to <code>yard exec</code>'s stdout as now. <code>docker inspect</code> gives the
-exit code and <code>OOMKilled</code>, so a job killed for memory ends &quot;killed: hit
+end once all of it is read; from the run's own log while that is there,
+since History's copy of a long one is cut) and copies it into the run's
+log here, and from there to <code>yard exec</code>'s stdout as now. <code>docker inspect</code>
+gives the exit code and <code>OOMKilled</code>, so a job killed for memory ends &quot;killed: hit
 the 12 GB memory cap on frost&quot;. <code>OOMKilled</code> is set for any process the
 kernel took, so only a command that died by a signal is called killed;
 one that exited on its own ends with its own reason first, &quot;exit 1 in
@@ -1236,7 +1246,11 @@ back as <code>stopped</code>, with code 130, and ends stopped here too.</li>
 stage, <code>held</code> marked in it. The sender collects <code>outputs</code> with
 <code>serve_collect</code> into the exec's directory, failed and stopped runs
 included, so an agent reads what a failure left, then <code>serve_release</code>
-marks the stage <code>collected</code>.</li>
+marks the stage <code>collected</code>. Only what <code>outputs</code> names is written, whatever
+the place sends: a link is made only when it leads nowhere outside the
+outputs, and a link the job left is never written through. A file whose
+name is not UTF-8 or has a backslash in it is left out, with a line in the
+log.</li>
 </ol>
 <p><strong>A dropped link loses nothing.</strong> The run goes on at the place whatever
 happens to the sender: the desktop sleeping, a grant running out, the
@@ -1256,7 +1270,9 @@ seconds later is stopped as a unit. A container of the place's own that no
 run there knows, because its runner died with the machine, is removed when
 the place next probes its Docker. A stage goes at a later stage's start once
 nothing points at it and it is a day old and collected (or never got a run),
-or a week old and its container is gone.</p>
+or a week old and its container is gone. The last tree from a directory is
+kept for the next to link to until that directory has sent nothing for two
+weeks.</p>
 <h3 id="the-line-with-places">The line with places</h3>
 <p>The queue is FIFO as before. The head goes to the first of its lanes with
 room by the line's own rules: under the place's <code>max_jobs</code>, every job there
@@ -1493,7 +1509,10 @@ ssh refused), the peer is <code>down</code> with the last thing ssh or the far e
 said, and dialed again after 10 seconds, doubling to 5 minutes while it
 stays away. Its last summary stays, so a board shows what it last knew.</li>
 <li><strong>Changes.</strong> A peer whose table changed is dialed again; a removed one is
-hung up on.</li>
+hung up on. Hanging up (at a daemon stop too) closes the link's stdin, which
+ends one that is up. A command still there after 0.8 seconds gets SIGTERM,
+itself and not its group, so a wrapper around <code>ssh</code> can put its agent away.
+After 2 seconds whatever is left of the group gets SIGKILL.</li>
 <li><strong>Acting.</strong> <code>run</code>, <code>run_at</code>, <code>stop</code> and <code>ack</code> with an id <code>&lt;peer&gt;.&lt;id&gt;</code>
 (<code>yard run rime.daily-report</code>, <code>yard ack rime.daily-report</code>) go to that
 peer when no task here has that id. They travel over a fresh attended
@@ -1668,7 +1687,10 @@ stood; the app then tries its next hub, and says so when it has none.</p>
 <p>Live daemon snapshots are coalesced in <code>yard serve</code>: structural changes
 (phase, step, queue, failure, probe, place state) bump the version and wake
 long-polling clients immediately, while pure memory/CPU ticks while builds are
-active are throttled to once every 3 s (idle heartbeat every 60 s).</p>
+active are throttled to once every 3 s (idle heartbeat every 60 s). Of a
+machine's health the level, which reasons it has and the battery count as
+structural; a reading that moves within a reason (&quot;CPU is at 91°C&quot;) goes out
+with the next version.</p>
 <p><code>yard pair [--url URL] [--new]</code> creates or rotates <code>phone.token</code> and prints
 <code>switchyard://pair?url=&lt;url&gt;&amp;token=&lt;token&gt;&amp;name=&lt;machine&gt;</code> (plus an ANSI QR
 code when <code>qrencode</code> is installed). Opening that link on Android asks for
@@ -1677,7 +1699,10 @@ confirmation and adds the hub alongside any existing paired hubs.</p>
 foreground service (<code>RunWatchService</code>) that shows an ongoing progress
 notification and sends a high-priority alert when the watched job completes or
 fails (checking <code>screen.recent</code> so ephemeral <code>yard exec</code> jobs are caught as
-soon as they finish) or when the main line clears.</p>
+soon as they finish) or when the main line clears. A run that was taken off
+the queue before it started is said to be that, not finished. What is watched
+is kept with the hub it is on, so a notice opens the log there, and opening the
+app starts the service again when the phone or an update had ended it.</p>
 <h2 id="inspection">Inspection</h2>
 <p>An optional tab with one row per repo under the folders in
 <code>inspection.roots</code>. Each row has a lamp and one line: the single thing that
@@ -2439,12 +2464,16 @@ keep the connection open and stream that one run:</p>
 is an error reply.</p>
 <p><code>log</code> reads a task's log (or, with <code>&quot;run&quot;:&lt;id&gt;</code>, that run's copy in
 History) from byte <code>from</code> on, or its last 768 KB from a whole line without
-it, and answers <code>{&quot;ok&quot;:true,&quot;log&quot;:{&quot;from&quot;:n,&quot;end&quot;:n,&quot;text&quot;:&quot;...&quot;}}</code>. The
-next read asks from <code>end</code>; an answer whose <code>from</code> is not what was asked
+it, and answers <code>{&quot;ok&quot;:true,&quot;log&quot;:{&quot;from&quot;:n,&quot;end&quot;:n,&quot;text&quot;:&quot;...&quot;,&quot;head&quot;:n}}</code>.
+The next read asks from <code>end</code>; an answer whose <code>from</code> is not what was asked
 means the log started over (a new run) or was cut, and its text is all
-there is now. A task with no log yet answers an empty <code>log</code> and a
-<code>message</code>. It is how a board reads a log that is on another machine, and
-the one log request a read-only link passes on.</p>
+there is now. <code>head</code> names the run the log is of (a hash of its first line,
+0 while unknown): when it changes, the log is another run's that is already
+past <code>end</code>, to be read anew. A task with no log yet answers an empty <code>log</code>
+and a <code>message</code>. An exec is no task any more once it has ended: its last run's
+copy answers, so who follows it still reads its end. It is how a board reads a
+log that is on another machine, and the one log request a read-only link passes
+on.</p>
 <p><code>exec</code> takes <code>&quot;on&quot;:&quot;&lt;place&gt;&quot;</code> (or <code>&quot;here&quot;</code>) for <code>--on</code> and <code>--here</code>. A run on
 a place says where it went in its <code>queued</code> and <code>building</code> messages (&quot;frost
 down (...), running on tank&quot;). The snapshot lists <code>places</code> (each with <code>name</code>,
@@ -2570,7 +2599,7 @@ on any repo. The CLI has <code>yard inspect [repo] [--tag &lt;tag&gt;] [--json] 
 <tr>
 <td>Log</td>
 <td><code>r</code></td>
-<td>run again</td>
+<td>run again (not an exec: its caller runs it)</td>
 </tr>
 <tr>
 <td>Log</td>
