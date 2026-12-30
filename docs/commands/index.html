@@ -239,7 +239,7 @@
 </span><span class="e">
 </span><span class="e">Human commands:
 </span><span class="e">  backup      Write a passphrase-encrypted copy of the vault
-</span><span class="e">  bar         Print Signal Box&#x27;s lamp for waybar, one JSON line per change
+</span><span class="e">  bar         Print Signal Box&#x27;s lamp for Gantry or waybar, one JSON line per change
 </span><span class="e">  board       Open or close the Signal Box panel from the bar icon
 </span><span class="e">  doctor      Check vault, binaries, keyring, pcscd, and bar integration
 </span><span class="e">  forget-copy Stop listing a copy that exec --copy-to recorded
@@ -279,9 +279,9 @@
 </span><span class="e">  -h, --help                  help for backup
       --include-log           include the audit log
 </span><span class="e">  -o, --output string         backup file to write
-</span></pre><pre class="help"><span class="e">bar is waybar&#x27;s custom module for Signal Box: it prints the lamp as
+</span></pre><pre class="help"><span class="e">bar is Signal Box&#x27;s lamp for Gantry and for waybar&#x27;s custom module: it prints it as
 </span><span class="e">JSON whenever it changes (glyph, live count, class, tooltip) and runs
-</span><span class="e">until waybar stops it. It never sees a secret&#x27;s value. With
+</span><span class="e">until the bar stops it. It never sees a secret&#x27;s value. With
 </span><span class="e">lock.on_screen_lock = &quot;revoke&quot; in board.toml it also drops every grant
 </span><span class="e">when the screen locks.
 </span><span class="e">
