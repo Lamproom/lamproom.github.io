@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home on" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc wide"><h1>Every command</h1>
 <p>Each app's <code>--help</code>, as its current release prints it. Type to keep only the commands that match.</p>
 <form class="find" role="search" onsubmit="return false"><label for="q">Filter commands</label><input id="q" type="search" placeholder="doctor, toggle, --json…" autocomplete="off"></form>
-<section class="cmds" id="gantry"><h2><img src="../marks/gantry.svg" alt="" width="28" height="28"><a href="../gantry/#command-reference">Gantry</a> <code>gantry</code></h2><pre class="help"><span class="e">gantry 0.12.3 - GTK4 layer-shell bar for Lamproom
+<section class="cmds" id="gantry"><h2><img src="../marks/gantry.svg" alt="" width="28" height="28"><a href="../gantry/#command-reference">Gantry</a> <code>gantry</code></h2><pre class="help"><span class="e">gantry 0.13.1 - GTK4 layer-shell bar for Lamproom
 </span><span class="e">
 </span><span class="e">Commands:
 </span><span class="e">  run [args...]       Start gantry-bar
@@ -38,7 +38,7 @@
 </span><span class="e">  demo-pulse [id]     Preview escalation and drain animations live
 </span><span class="e">  toggle              Show or hide the bar
 </span><span class="e">  shoot &lt;out.png&gt; ... Render headless screenshot via gantry-bar
-</span></pre></section><section class="cmds" id="depot"><h2><img src="../marks/depot.svg" alt="" width="28" height="28"><a href="../depot/#command-reference">Depot</a> <code>lamproom</code></h2><pre class="help"><span class="e">lamproom 0.8.1 - meta-CLI and theme lamp for the Lamproom suite
+</span></pre></section><section class="cmds" id="depot"><h2><img src="../marks/depot.svg" alt="" width="28" height="28"><a href="../depot/#command-reference">Depot</a> <code>lamproom</code></h2><pre class="help"><span class="e">lamproom 0.8.3 - meta-CLI and theme lamp for the Lamproom suite
 </span><span class="e">
 </span><span class="e">Usage:
 </span><span class="e">  lamproom bar        Waybar/Gantry JSON stream for the theme lamp
@@ -503,8 +503,10 @@
                                     connected, asking you on the bar first
                                     (exit 75 when it is not)
 </span><span class="e">  tablet status [--json]            every profile, link, Wi-Fi and session
-</span><span class="e">  tablet history [--count &lt;n&gt;]      what happened, newest first
-</span><span class="e">  tablet doctor [--repair]          check openvpn3, backends, DNS, polkit and bar
+</span><span class="e">  tablet history [--count &lt;n&gt;] [--json]
+                                    what happened, newest first
+</span><span class="e">  tablet doctor [--repair] [--json]
+                                    check openvpn3, backends, DNS, polkit and bar
 </span><span class="e">  tablet toggle [--tab &lt;name&gt;] [--center]
                                     open or close the drawer from the clicked icon
                                     (tab: now, wifi, map, checks, doctor, history)
@@ -701,10 +703,10 @@
 </span><span class="e">  3 bought, but an image was refused or not saved
 </span><span class="e">  4 outcome unknown, may have been bought: do not retry blindly
 </span><span class="e">  5 refused by tender (locked, capped, 402, included quota first)   6 rate limited
-</span></pre></section><section class="cmds" id="timetable"><h2><img src="../marks/timetable.svg" alt="" width="28" height="28"><a href="../timetable/#command-reference">Timetable</a> <code>timetable</code></h2><pre class="help"><span class="e">timetable: your calendar in the waybar clock
+</span></pre></section><section class="cmds" id="timetable"><h2><img src="../marks/timetable.svg" alt="" width="28" height="28"><a href="../timetable/#command-reference">Timetable</a> <code>timetable</code></h2><pre class="help"><span class="e">timetable: your calendar in the bar&#x27;s clock
 </span><span class="e">
 </span><span class="e">Usage:
-</span><span class="e">  timetable bar                     the waybar module (prints JSON lines)
+</span><span class="e">  timetable bar                     the lamp for Gantry or waybar (JSON lines)
 </span><span class="e">  timetable toggle [--center] [--month]
                                     open or close the drawer from the clicked clock;
                                     --month opens it on the month

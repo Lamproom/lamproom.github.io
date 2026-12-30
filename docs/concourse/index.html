@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/" class="on" aria-current="page"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/concourse.svg" alt="" width="56" height="56">
   <div><h1 id="concourse">Concourse</h1><p>One box for everything on the desk. Super+D, a few letters, Enter.</p></div>
-  <p class="meta"><span>Version 0.9.0</span><span><code>paru -S lamproom-concourse-bin</code></span><span><a href="https://github.com/Lamproom/concourse">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 0.10.0</span><span><code>paru -S lamproom-concourse-bin</code></span><span><a href="https://github.com/Lamproom/concourse">Source on GitHub</a></span></p>
 </header><article><p align="center">
   <img src="../concourse/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, with Neovide and kitty side by side on ~/Sites/ledger and Switchyard's lamp red. Super+D opens Concourse in the middle of the screen: a search box, a card for Standup in 28 minutes, a red card that says 1 failed, ledger: tests, and recent rows. Typing led lists the failed Switchyard task, the ledger repo with its branch and open tasks, a Waybill task, the Neovide window and ledger.toml in one list, each tagged at the right, with a footer that says Enter runs it and Ctrl+Enter shows its log. Enter closes the box and runs the tests again: Switchyard's lamp turns amber, then green. The arrow in the bar slides out the quiet lamps, and a click on the clipboard among them opens the clipboard history out of it: a cargo test command, an image, a token marked as a secret to be forgotten soon, a line from Slack and a pinned color. A click on the command pastes it into kitty.">
 </p>
@@ -42,17 +42,18 @@ searches and 5 clipboard lookups. And none of it knew about my tasks,
 builds or meetings.</p>
 <p>Concourse's daemon holds clipboard history and the file index and stays
 small. The box is GTK, like every other drawer in the suite, and leaves
-memory 90 seconds after it closes.</p>
+memory 90 seconds after it closes (<code>board.linger</code>; the suite's
+<code>idle_exit_secs</code>, when set, decides for every drawer).</p>
 <h2 id="the-box">The box</h2>
-<p>Type and it searches everything at once: apps, Hyprland binds (by their
-descriptions, with the keys shown), Switchyard tasks with their last
+<p>Type and it searches everything at once: apps, niri or Hyprland key binds (by
+their descriptions, with the keys shown), Switchyard tasks with their last
 result, open Waybill cards, git repos under <code>~/Sites</code>, windows, the lamps'
 verbs (join the meeting, pause the music, connect the VPN), power, and the
 top few files. With nothing typed it shows what you usually pick at this
-hour, and cards for the next meeting, red Switchyard tasks and what is
-playing (F1 to F3).</p>
-<p>Concourse dims the screen behind the open box by default (<code>scrim = true</code>
-under <code>[board]</code>), and pairs an XL Comfort list or grid with a live
+hour, and cards for the next meeting, red Switchyard tasks, what is playing
+and a live recording (F1 to F4).</p>
+<p>Whether the screen dims behind the open box follows the suite's setting
+(<code>scrim</code> under <code>[board]</code> overrides it). The box pairs an XL Comfort list or grid with a live
 right-hand preview pane for clipboard items (images, color swatches, URLs,
 expiring secrets with a reveal toggle, and text), files, notes (native
 Markdown blocks with match highlights and heading chips), quick-capture diffs,
@@ -98,7 +99,7 @@ footer names the next one.</p>
 <tr>
 <td><code>$</code></td>
 <td>windows</td>
-<td>grouped by workspace; workspace 10 is the agents'</td>
+<td>grouped by workspace; <code>board.agent_workspace</code> names your agents'</td>
 </tr>
 <tr>
 <td><code>!</code></td>
@@ -147,7 +148,9 @@ footer names the next one.</p>
 </tr>
 </tbody>
 </table></div>
-<p>A Switchyard task with <code> @fri 17:30</code> after its name runs then.</p>
+<p>A Switchyard task with <code> @fri 17:30</code> after its name runs then. A task that
+asks before it runs or stops asks here too: a second Enter, or Switchyard's own
+board when it wants its name typed.</p>
 <p>Every row has more than one thing to do. Enter is the main one, and
 Ctrl+Enter, Shift+Enter and Ctrl+letter do the rest: a repo opens a
 terminal there, the editor or the folder; a task shows its log in the terminal (Ctrl+Enter),
@@ -155,15 +158,16 @@ acks (Ctrl+A) or stops (Ctrl+S); a clip pins (Ctrl+P) or forgets (Ctrl+D);
 a window comes here (Shift+Enter) or closes (Ctrl+W). Alt+Enter lists them all,
 and on a file row opens an inline Open with picker (Ctrl+D sets the default
 through <code>lamproom defaults set</code>).
-The footer always says what the keys do to the selected row. Reboot and
-shut down ask for a second Enter, and say which builds are still running.</p>
+The footer always says what the keys do to the selected row. A failure that
+comes after the box has closed arrives as a notification.</p>
 <h3 id="the-power-screen">The power screen</h3>
 <p><code>concourse power</code> is tiles instead of rows: eight things that never change,
 each with its own drawing and its own place. The top four keep the session
 (lock, screens off, hold the idle line, screensaver) and take one Enter. The
 bottom four leave it (suspend, log out, reboot, shut down) and take two
-within 4 seconds. Over them it says what Switchyard is still running, before
-you press anything. Holding Enter down or double-clicking does not count as
+within 4 seconds. Over them it says what would be cut off, before you press
+anything: a build, a recording, a package update, a drive still writing. The
+second press looks again, and asks once more about anything new. Holding Enter down or double-clicking does not count as
 the second press.</p>
 <p>The arrows go between tiles. Letters pick the best match and dim the rest,
 and no tile moves. Hold and the screensaver are there while
@@ -177,7 +181,8 @@ instead, set <code>view = &quot;list&quot;</code> under <code>[screens.power]</c
 <h3 id="the-switchyard-screen">The Switchyard screen</h3>
 <p><code>concourse yard</code> (or Shift+Tab from search) is every Switchyard task as a
 small tile, with the box wider to fit four a row. What needs you comes first,
-under Now: failed, then missed, then running, then waiting its turn. The rest
+under Now: failed, then missed, then waiting for your approval, then running,
+then waiting its turn. The rest
 sit under their first tag, the tags with number keys first, then the untagged
 under Other and the shelf last.</p>
 <p>A tile has its name, how it last went (&quot;Passed 2h ago · 4.9s&quot;, &quot;Failed 6h
@@ -187,7 +192,8 @@ to pull (↓). The corner says when it runs next, &quot;asks&quot; or &quot;heav
 task shows its step, its clock against its usual length and the memory it
 holds, with a line along the bottom that fills as it goes; a queued one has a
 dashed line and its place in line. Over the tiles, each machine's lamp says
-what it runs. It asks Switchyard again every two seconds while it is open.</p>
+what it runs. It asks Switchyard again every two seconds while it is open, and
+when Switchyard stops answering it says when it last heard and stops the clocks.</p>
 <p>The keys are the task rows': Enter runs, Ctrl+Enter shows the log, Ctrl+A
 acks a failure, Ctrl+S stops. With nothing typed, 1 to 9 run the task with
 that number key. Letters dim the tiles that do not match, as on the power
@@ -198,13 +204,15 @@ and the OOM killer sees each one alone.</p>
 <p>The daemon watches and serves the Wayland clipboard directly using
 <code>ext-data-control-v1</code> (with <code>zwlr-data-control-v1</code> fallback). It skips what
 password managers mark sensitive, keeps what looks like a token or a key
-for 10 minutes only, and keeps 200 entries (pinned ones never go). Enter
+for 10 minutes only, and keeps 200 entries or 512 MB, whichever comes first.
+Pinned ones never go, a pinned token included, until you unpin them. Tokens are
+masked in the list, and only you can read the folder they are in. Enter
 on a clip pastes it into the window you came from via
 <code>zwp-virtual-keyboard-v1</code> (Ctrl+Shift+V in a terminal; falls back to
 <code>wtype</code>, <code>ydotool</code>, or <code>dotool</code> when needed); Ctrl+Enter only copies.</p>
-<p>The waybar lamp says whether it is recording: dim while it is, amber
+<p>The lamp in Gantry or waybar says whether it is recording: dim while it is, amber
 while a screen share hides previews or you paused it, red when the watcher
-is down. A click opens the history; a right click pauses it for 30
+is down. A click opens the history under the lamp; a right click pauses it for 30
 minutes or resumes it. Its tooltip also says which keys open the launcher.</p>
 <p>While the screen is shared or recorded, clipboard, window and notification
 rows are blurred, and what is blurred is stand-in text, so a recording has
@@ -233,7 +241,7 @@ cd ~/Sites/concourse &amp;&amp; cargo build --release
 install -Dm755 target/release/concourse target/release/concourse-board -t ~/.local/bin/
 concourse doctor
 </code></pre>
-<p>The daemon starts the first time waybar runs <code>concourse bar</code>. To start it
+<p>The daemon starts the first time the bar runs <code>concourse bar</code>. To start it
 with the session instead, copy <code>packaging/systemd/concourse.service</code> to
 <code>~/.config/systemd/user/</code>, set <code>ExecStart=%h/.local/bin/concourse daemon</code>
 and <code>systemctl --user enable --now concourse</code>. With the unit enabled,
@@ -244,8 +252,11 @@ lamp, a launcher button for the start of the bar, a power button, their colors, 
 <h2 id="configuration">Configuration</h2>
 <p><code>~/.config/concourse/config.toml</code>; every key is optional and
 <code>packaging/examples/config.toml</code> explains each one. The ones people change:
-<code>files.roots</code> and <code>files.exclude</code> (what the index covers), <code>repos.roots</code>,
-<code>launch.terminal</code>, <code>clip.paste</code>, <code>board.width</code>, <code>board.scrim</code>, <code>screens.power.view</code> and <code>board.linger</code>. A config that does not
+<code>files.roots</code> and <code>files.exclude</code> (what the index covers; local disks mounted
+under a root are read, network shares are not), <code>repos.roots</code>,
+<code>launch.terminal</code>, <code>launch.editor_workspace</code> (where notes open),
+<code>board.agent_workspace</code>, <code>clip.paste</code>, <code>clip.max_mb</code>, <code>board.width</code>,
+<code>board.scrim</code>, <code>board.linger</code> and <code>screens.power.view</code>. A config that does not
 parse is reported in the box, and the defaults run.</p>
 <p>The box takes the suite's look from bar-anchor. Restyle every drawer in
 <code>~/.config/bar-anchor/style.css</code> or only this one in
@@ -253,7 +264,7 @@ parse is reported in the box, and the defaults run.</p>
 <h2 id="license">License</h2>
 <p>MIT</p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>concourse --help</code> prints it in 0.9.0.</p>
+<p class="note">Every command, as <code>concourse --help</code> prints it in 0.10.0.</p>
 
 <pre class="help"><span class="e">concourse: one box for apps, binds, tasks, files, windows and the clipboard
 </span><span class="e">
@@ -293,10 +304,13 @@ parse is reported in the box, and the defaults run.</p>
 [board]
 width = 1120.0
 # Dim the screen behind the box while it is open.
-scrim = true
+# Left out, it follows the suite&#x27;s setting, as every Lamproom drawer does.
+# scrim = true
 # Seconds the box stays in memory after it closes, so the next open is
-# instant. 0 exits at once.
+# instant. 0 keeps it for good.
 linger = 90
+# The workspace your agents put their windows on: they are marked there.
+# agent_workspace = 10
 max_rows = 40
 
 [launch]
@@ -309,6 +323,8 @@ terminal_classes = [&quot;kitty&quot;, &quot;float-term&quot;, &quot;foot&quot;,
 # How paste chords are sent: &quot;auto&quot; (native virtual keyboard, falling back to
 # wtype, ydotool, or dotool), &quot;builtin&quot;, &quot;wtype&quot;, &quot;ydotool&quot;, or &quot;dotool&quot;.
 paste_backend = &quot;auto&quot;
+# Open notes and transcripts on this workspace. Left out, where you are.
+# editor_workspace = 5
 
 [files]
 # Folders to index, and glob patterns to leave out below them (matching
@@ -319,7 +335,8 @@ exclude = [&quot;go/pkg&quot;, &quot;Android/Sdk&quot;, &quot;Rime/backups&quot;
 fresh = 60
 # And in the background this often (minutes, 0 for never).
 every = 60
-# Stay on each root&#x27;s filesystem (skips mounted network shares).
+# Skip network shares and removable drives mounted under a root. Local disks
+# mounted there are read.
 one_file_system = true
 
 [notes]
@@ -340,6 +357,8 @@ editor = &quot;nvim&quot;
 [clip]
 record = true
 max_items = 200
+# Unpinned entries also go, oldest first, over this many MB. 0 for no limit.
+max_mb = 512
 # Minutes an entry that looks like a token or a key is kept.
 secret_minutes = 10
 # Enter pastes into the window you came from; Ctrl+Enter only copies.

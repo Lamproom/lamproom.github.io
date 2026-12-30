@@ -1003,8 +1003,7 @@ with <code>remote:</code>). Each of a host's reasons lights this lamp at its lev
 its name (&quot;rime: /mnt/tank is 96% full&quot;) and its key (<code>remote:rime:fs:/mnt/tank</code>).
 A peer that rejects the token sets <code>auth_failed</code> (<code>HeadsUp</code>), a peer reporting
 <code>lamp.blind</code> sets <code>blind</code> (<code>HeadsUp</code>), a peer whose <code>now</code> is more than 30 s off
-either way
-or frozen across checks sets <code>stale</code> (<code>HeadsUp</code>), and a <code>!sleeps</code> host that
+either way or frozen across checks sets <code>stale</code> (<code>HeadsUp</code>), and a <code>!sleeps</code> host that
 has never answered within 120 s sets <code>overdue</code> (<code>HeadsUp</code>). A host that
 answered before and missed two asks in a row is a heads-up, so an upgrade
 over there is not; one with <code>sleeps = true</code> is off or asleep and lights
