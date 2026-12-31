@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/" class="on" aria-current="page"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a><a href="../freight/"><img src="../marks/freight.svg" alt="" width="22" height="22">Freight</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/depot.svg" alt="" width="56" height="56">
   <div><h1 id="depot">Depot</h1><p>One CLI for the whole suite: parallel doctor, status, live themes and setup.</p></div>
-  <p class="meta"><span>Version 0.8.5</span><span><code>paru -S lamproom-depot-bin</code></span><span><a href="https://github.com/Lamproom/depot">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 0.11.2</span><span><code>paru -S lamproom-depot-bin</code></span><span><a href="https://github.com/Lamproom/depot">Source on GitHub</a></span></p>
 </header><article><p>Meta-CLI and Workbench control lamp for the <a href="https://github.com/Lamproom">Lamproom</a> suite. Wraps <code>bar-anchor</code>'s shared app catalog and 8 WCAG-verified palettes plus a zero-GTK display/input backend (<code>depot-hw</code>) into one CLI (<code>lamproom</code>) and a 5-tab Linux GTK4 layer-shell workbench drawer (<code>lamproom-board</code>). It also ships the suite's Polkit password dialog (<code>lamproom-polkit</code>) and XDG Desktop Portal backend (<code>lamproom-portal</code>):</p>
 <ul>
 <li><code>lamproom bar</code>: emits a Waybar/Gantry JSON stream for the Depot lamp watching <code>theme.json</code> and <code>hw-status.json</code> (fallback gear glyph, quiet in dark/light, amber countdown during a display revert test, red <code>err</code> on config conflict or validation failure).</li>
@@ -32,35 +32,46 @@
 <li><code>lamproom input show|init|set|apply|conflicts</code>: manages XKB keyboard layout/options, repeat delay and rate, NumLock, per-device pointer/touchpad libinput settings, focus-follows-mouse policy, and inline compositor config conflict detection.</li>
 <li><code>lamproom doctor [--json] [--fast] [--mime] [--app &lt;id&gt;]</code>: runs shared checks once (compositor, bar host, deleted binaries after upgrades, duplicate <code>&lt;app&gt; bar</code> streams, <code>~/.local/bin</code> shadowing <code>/usr/bin</code>, theme sync, stale drawer sockets, failed user units, Polkit agent, display/input drop-in validation, and default apps) and fans out per-app <code>doctor</code> checks in parallel. <code>--mime</code> runs only the detailed MIME/defaults audit.</li>
 <li><code>lamproom status [--json]</code>: reports active theme, Gantry status, resident drawers, daemons, systemd unit states, duplicate bar streams, and total RSS.</li>
-<li><code>lamproom theme [&lt;nord|gruvbox|catppuccin|tokyo-night|rose-pine|kanagawa|paper|latte|next|flip|daypress&gt;] [--no-wallpaper] [--json]</code>: writes <code>$XDG_STATE_HOME/lamproom/{theme.json,palette.css}</code> atomically so GTK drawers and Gantry hot-reload without restarting, and updates Daypress.</li>
+<li><code>lamproom theme [&lt;nord|gruvbox|catppuccin|tokyo-night|rose-pine|kanagawa|paper|latte|next|flip|daypress&gt;] [--no-wallpaper] [--json]</code>: writes <code>$XDG_STATE_HOME/lamproom/{theme.json,palette.css}</code> atomically so GTK drawers and Gantry hot-reload without restarting, updates Daypress, and carries the theme to KDE, Qt and GTK apps (see <a href="#other-apps">Other apps</a>).</li>
 <li><code>lamproom setup [--apply] [--app &lt;id&gt;]</code>: inspects and enables pending user systemd services and lists one-time interactive or root steps (including compositor <code>include</code> snippets and optional <code>lamproom-display.service</code>).</li>
 <li><code>lamproom scale [&lt;default|comfort|large|next|0.8..1.6&gt;] [--auto-width|--no-auto-width] [--json]</code>: prints or sets the text and layout size of every compact drawer at once.</li>
-<li><code>lamproom scrim [&lt;off|subtle|strong|next&gt;] [--json]</code>: prints or sets how much an open drawer dims the screen behind it.</li>
+<li><code>lamproom scrim [on|off|toggle|subtle|strong|next] [--darkness &lt;0..80|0%..80%|0.0..0.8&gt;] [--blur &lt;0..100|0%..100%|0.0..1.0&gt;] [--json]</code>: prints or sets the backdrop scrim toggle, darkness tint, and blur strength behind open drawers.</li>
 <li><code>lamproom session &lt;start|stop|preflight|status|timeline|reload|mode|run|setup&gt;</code>: delegates to <code>lamproom-session</code> (Linux) for orchestrated Wayland startup, slice/env hygiene, crash recovery, guarded teardown, rolling live reload of upgraded binaries, and boot timeline reporting.</li>
 </ul>
+<h2 id="other-apps">Other apps</h2>
+<p><code>lamproom theme</code>, the theme drawer and <code>lamproom-session</code> write the active theme for apps that do not read the suite's own files. Only the keys below change; everything else in these files stays as it was. Running KDE and Qt apps pick a new theme up when they next start.</p>
+<ul>
+<li><strong>KDE apps</strong> (Okular, Kdenlive): <code>~/.config/kdeglobals</code> and the <code>Lamproom</code> color scheme in <code>~/.local/share/color-schemes/</code>. No Plasma package is needed for the colors.</li>
+<li><strong>Qt6 through <code>qt6ct</code></strong>: <code>~/.config/qt6ct/qt6ct.conf</code> and <code>colors/lamproom.conf</code>, when <code>qt6ct</code> is installed or has a config folder. Qt reads them only with <code>QT_QPA_PLATFORMTHEME=qt6ct</code> in the session environment (for example under <code>[env]</code> in <code>~/.config/lamproom/session.toml</code>), and outside Plasma that is also what gives KDE apps the font.</li>
+<li><strong>GTK3 and GTK4</strong>: theme, dark preference, cursor and font in <code>gtk-3.0/settings.ini</code> and <code>gtk-4.0/settings.ini</code>, plus <code>color-scheme</code>, <code>gtk-theme</code> and <code>cursor-theme</code> in <code>gsettings</code>.</li>
+</ul>
+<p><code>gtk_theme_dark</code>, <code>gtk_theme_light</code>, <code>font_name</code> and <code>monospace_font_name</code> in <code>~/.config/lamproom/portal.toml</code> override the defaults (<code>Nordic</code>, <code>Adwaita</code>, <code>PragmataPro 11</code>, <code>PragmataPro Mono 11</code>).</p>
 <h2 id="session-manager-lamproom-session">Session manager (<code>lamproom-session</code>)</h2>
 <p><code>lamproom-session</code> (Linux, zero GTK) orchestrates the full Wayland session lifecycle from <code>/usr/share/wayland-sessions/lamproom.desktop</code> or <code>tty1</code> login:</p>
 <ul>
-<li><strong>Stage 0:</strong> single-session lock, crash-loop guard, hardware GPU detection (NVIDIA env vars only when the proprietary driver is active), curated environment allowlist, theme/GTK pre-sync, and stale drawer socket sweep.</li>
+<li><strong>Stage 0:</strong> single-session lock, crash-loop guard, hardware GPU detection (NVIDIA env vars only when the proprietary driver is active), curated environment allowlist, one cursor for every app (<code>XCURSOR_THEME=Adwaita</code>, <code>XCURSOR_SIZE=24</code> unless already set), theme pre-sync for KDE, Qt and GTK apps, and stale drawer socket sweep.</li>
 <li><strong>Stage 1:</strong> compositor launch (<code>niri</code>, <code>sway</code>, or <code>hyprland</code>) inside <code>session.slice</code> with output-settle wait.</li>
 <li><strong>Stage 2:</strong> ordered shell daemon startup inside <code>session-lamproom.slice</code> (under <code>session.slice</code>), waiting on daemon sockets before starting <code>gantry.service</code> and applying Daypress wallpaper via <code>daypress.service</code> (or <code>lamproom-awww.service</code> when configured for <code>awww</code>).</li>
 <li><strong>Stage 3:</strong> declarative workspace apps from <code>~/.config/lamproom/session.toml</code> launched directly into <code>app.slice</code> transient scopes after the bar and wallpaper are painted.</li>
-<li><strong>Teardown &amp; reload:</strong> <code>preflight</code>/<code>stop</code> checks active Switchyard jobs, Logbook recordings (<code>--flush</code>), Roundhouse upgrades (blocking logout, reboot, and poweroff during an active update), and Coupler flushing removable drives (<code>flushing_drives &gt; 0</code>, blocking logout, reboot, poweroff, and suspend), revokes Signal Box grants across clean/crash/safe exits, closes GUI windows cleanly, and stops session targets. <code>reload --upgraded</code> rolling-restarts stale binaries (including stray out-of-unit daemons and <code>gantry.service</code> when lamp <code>bar</code> children are stale) without interrupting active recordings or grants.</li>
+<li><strong>Teardown &amp; reload:</strong> <code>preflight</code>/<code>stop</code> checks active Switchyard jobs, Logbook recordings (<code>--flush</code>), Roundhouse upgrades (blocking logout, reboot, and poweroff during an active update), and Coupler flushing removable drives (<code>flushing_drives &gt; 0</code>, blocking logout, reboot, poweroff, and suspend), revokes Signal Box grants across clean/crash/safe exits, closes GUI windows cleanly, and stops session targets. <code>reload --upgraded</code> restarts each unit whose own daemon was replaced on disk or maps deleted system shared libraries (such as after a glibc or GTK upgrade), stops stray stale daemons and drawers, restarts <code>gantry.service</code> when one of its lamps is stale, and removes drawer sockets nobody answers. It works in any session with a systemd user manager, not only one <code>lamproom-session</code> started, and counts a unit as restarted only once it runs again. Logbook waits while it records (or cannot say whether it does), Layover waits while the screen is locked, and Signal Box's grants are left alone.</li>
 <li><strong>Setup:</strong> <code>lamproom-session setup --apply</code> installs slice, profile-skip condition, and ordering drop-ins under <code>~/.config/systemd/user/</code> (for shell daemons, <code>gantry.service</code>, <code>points.service</code>, and <code>daypress.service</code>) and seeds <code>~/.config/lamproom/session.toml</code> if absent. <code>switchyard.service</code> stays on <code>graphical-session.target</code> until Switchyard reads the user systemd environment per task.</li>
 </ul>
 <h2 id="config">Config</h2>
 <p>Every drawer in the suite reads <code>~/.config/bar-anchor/config.toml</code> (<code>BAR_ANCHOR_CONFIG</code> points elsewhere). <code>lamproom scale</code> and <code>lamproom scrim</code> write it for you, and open drawers pick a change up at once. An empty or missing file gives these defaults:</p>
 <pre><code class="language-toml">scale = &quot;default&quot;       # &quot;default&quot; (1.0), &quot;comfort&quot; (1.15), &quot;large&quot; (1.25) or a number from 0.8 to 1.6
 auto_width = true       # widen drawers with the scale (drawers wider than 700 px keep their width)
-scrim = &quot;strong&quot;        # how much an open drawer dims the screen behind it: &quot;off&quot;, &quot;subtle&quot; or &quot;strong&quot;
+scrim = &quot;strong&quot;        # backdrop scrim state: &quot;off&quot;, &quot;subtle&quot; or &quot;strong&quot; (kept compatible with older drawers)
+# scrim_darkness = 0.35 # optional custom tint opacity, 0.0 to 0.80 (default 0.20 dark / 0.14 light)
+# scrim_blur = 0.65     # optional blur strength, 0.0 to 1.0 (0 disables blur, default 0.08)
 panel_alpha = 1.0       # drawer opacity, from 0.5 to 1.0
 # idle_exit_secs = 600  # seconds a hidden drawer waits before exiting (omit for each app's default, 0 disables)
 </code></pre>
 <p>The theme is not a config key: <code>lamproom theme</code> writes it to <code>$XDG_STATE_HOME/lamproom/theme.json</code> and <code>palette.css</code>, and the theme drawer keeps its own choices (wallpaper sync, the last dark and light palettes) in <code>$XDG_STATE_HOME/lamproom/prefs.json</code>.</p>
-<p>Display profiles and input policy live in <code>~/.config/lamproom/hardware.toml</code> (<code>LAMPROOM_HARDWARE_CONFIG</code> overrides). Compiled compositor drop-ins live outside dotfiles under <code>$XDG_STATE_HOME/lamproom/compositor/</code> (<code>niri-displays.kdl</code>, <code>niri-input.kdl</code>), pulled in via optional includes:</p>
+<p>Display profiles and input policy live in <code>~/.config/lamproom/hardware.toml</code> (<code>LAMPROOM_HARDWARE_CONFIG</code> overrides). Compiled compositor drop-ins live outside dotfiles under <code>$XDG_STATE_HOME/lamproom/compositor/</code> (<code>niri-displays.kdl</code>, <code>niri-input.kdl</code>, <code>niri-shortcuts.kdl</code>, <code>niri-scrim.kdl</code>), pulled in via optional includes (place <code>niri-scrim.kdl</code> after any default drawer <code>layer-rule</code>):</p>
 <pre><code class="language-kdl">include optional=true &quot;~/.local/state/lamproom/compositor/niri-displays.kdl&quot;
 include optional=true &quot;~/.local/state/lamproom/compositor/niri-input.kdl&quot;
 include optional=true &quot;~/.local/state/lamproom/compositor/niri-shortcuts.kdl&quot;
+include optional=true &quot;~/.local/state/lamproom/compositor/niri-scrim.kdl&quot;
 </code></pre>
 <h2 id="hotplug-watcher-optional">Hotplug watcher (optional)</h2>
 <p><code>lamproom-display.service</code> watches <code>zwlr_output_manager_v1</code> (with <code>wl_output</code> fallback on Niri) or Sway's <code>output</code> event stream, debounces bursts by <code>debounce_ms</code> (default 1500 ms), and applies matching profiles when <code>auto_switch = true</code>:</p>
@@ -83,9 +94,9 @@ cargo test --locked
 <h2 id="license">License</h2>
 <p><a href="https://github.com/Lamproom/depot/blob/main/LICENSE">MIT</a></p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>lamproom --help</code> prints it in 0.8.5.</p>
+<p class="note">Every command, as <code>lamproom --help</code> prints it in 0.11.2.</p>
 
-<pre class="help"><span class="e">lamproom 0.8.5 - meta-CLI and theme lamp for the Lamproom suite
+<pre class="help"><span class="e">lamproom 0.11.2 - meta-CLI and theme lamp for the Lamproom suite
 </span><span class="e">
 </span><span class="e">Usage:
 </span><span class="e">  lamproom bar        Waybar/Gantry JSON stream for the theme lamp
@@ -97,8 +108,8 @@ cargo test --locked
                       Manage keyboard, pointer, touchpad, and focus policy
 </span><span class="e">  lamproom portal &lt;status|grants|revoke|release|trigger|doctor&gt;
                       Manage the Lamproom XDG Desktop Portal backend and shortcuts
-</span><span class="e">  lamproom defaults &lt;list|get|set|apps|apply|prune|doctor|export&gt;
-                      Manage XDG default apps (alias: mime)
+</span><span class="e">  lamproom defaults &lt;list|get|set|apps|apply|prune|doctor|export|route|open&gt;
+                      Manage XDG default apps and browser profile routing (alias: mime)
 </span><span class="e">  lamproom doctor [--json] [--fast] [--mime] [--app &lt;id&gt;]
                       Run shared suite checks and parallel per-app doctors
 </span><span class="e">  lamproom status [--json]
@@ -108,14 +119,14 @@ cargo test --locked
                       tokyo-night, rose-pine, kanagawa, paper, latte)
 </span><span class="e">  lamproom scale [&lt;default|comfort|large|next|0.8..1.6&gt;] [--auto-width|--no-auto-width] [--json]
                       Print or set suite drawer font/layout scale and auto-width
-</span><span class="e">  lamproom scrim [&lt;off|subtle|strong|next&gt;] [--json]
-                      Print or set suite drawer backdrop scrim intensity
+</span><span class="e">  lamproom scrim [on|off|toggle|subtle|strong|next] [--darkness &lt;0..80%|0..0.8&gt;] [--blur &lt;0..100%|0..1&gt;] [--json]
+                      Print or set suite drawer scrim toggle, darkness, and blur
 </span><span class="e">  lamproom setup [--apply] [--app &lt;id&gt;]
                       Inspect or enable suite user services and print manual steps
 </span><span class="e">  lamproom session &lt;start|stop|preflight|status|timeline|reload|mode|run|setup&gt;
                       Manage the Lamproom Wayland session lifecycle
 </span><span class="e">  lamproom --version  Print version
-</span></pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#session-manager-lamproom-session">Session manager (lamproom-session)</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#hotplug-watcher-optional">Hotplug watcher (optional)</a></li><li class="l2"><a href="#polkit-agent">Polkit agent</a></li><li class="l2"><a href="#install">Install</a></li><li class="l2"><a href="#build-from-source">Build from source</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li></ol></aside></main></div>
+</span></pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#other-apps">Other apps</a></li><li class="l2"><a href="#session-manager-lamproom-session">Session manager (lamproom-session)</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#hotplug-watcher-optional">Hotplug watcher (optional)</a></li><li class="l2"><a href="#polkit-agent">Polkit agent</a></li><li class="l2"><a href="#install">Install</a></li><li class="l2"><a href="#build-from-source">Build from source</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li></ol></aside></main></div>
 <footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
 </body>
 </html>

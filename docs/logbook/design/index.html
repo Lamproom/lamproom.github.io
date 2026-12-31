@@ -70,6 +70,11 @@ plain window; nothing else is tested there.</li>
       ├── socket ──&gt; logbook bar        (waybar custom module, JSON lines)
       ├── socket ──&gt; logbook-board      (GTK4 layer-shell drawer)
       └── socket &lt;── logbook CLI, logbook transcribe (progress reports)
+
+logbook greenroom ──becomes──&gt; logbook-board --greenroom (no daemon needed)
+                                 ──owns──&gt; ffmpeg (camera), pw-record (level)
+                                 ──runs──&gt; points, coupler, xdg-open
+                                 ──socket──&gt; Timetable (Join)
 </code></pre>
 <p>Crates:</p>
 <div class="scroll"><table>
@@ -94,7 +99,7 @@ plain window; nothing else is tested there.</li>
 </tr>
 <tr>
 <td><code>logbook-board</code></td>
-<td>The drawer.</td>
+<td>The drawer, and the green room's window.</td>
 </tr>
 </tbody>
 </table></div>
@@ -523,6 +528,38 @@ palette's. The lamp's
 states take the palette's state classes: <code>stop</code> on air and dictating,
 <code>caution</code> saving and transcribing, <code>frost</code> while another app has the mic,
 <code>idle</code> off, unknown or offline.</p>
+<h2 id="the-green-room">The green room</h2>
+<p><code>logbook greenroom [--meeting &lt;title&gt;] [--join-url &lt;link&gt;] [--device &lt;path&gt;]</code>
+is a small window to check yourself in before a call: the camera's picture,
+the mic's level with mute, the key lights, and Join. <code>g</code> and the camera button
+in the drawer's Mic card open it, and so does Timetable's drawer, with the
+meeting's title and link. It is Linux only for now.</p>
+<p>The window is a process of its own, not part of the resident drawer, so its
+end always lets go of the camera. One is open at a time: it holds a <code>flock</code> on
+<code>greenroom.lock</code> with its pid in it, and a newer one ends the older first.</p>
+<p><strong>The camera.</strong> ffmpeg reads the V4L2 device (<code>--device</code>, else
+<code>greenroom.device</code>, else the first capture node in
+<code>/sys/class/video4linux</code>) and writes 640x360 frames at 15 a second to a pipe.
+A thread starts it, reads it and reaps it. A camera that is missing, busy or
+silent is said in the picture's place, and the rest of the window works.</p>
+<p>ffmpeg leads its own process group and gets SIGKILL when its thread ends
+(<code>PR_SET_PDEATHSIG</code>), so it does not outlive a window that crashed. Esc,
+closing the window, SIGTERM and Join all kill the group and wait until it is
+reaped.</p>
+<p><strong>Join</strong> shows with <code>--join-url</code>, which must be an <code>http</code> or <code>https</code> link with
+a host. It stops the camera and the mic, waits until both are reaped (3
+seconds at most, then it says so and opens nothing) and 250 ms more, then
+opens the link and closes. A link Timetable has on its calendar is joined
+through Timetable's daemon, so its <code>join.workspace</code>, its <code>join.opener</code> and its
+joined mark apply. Any other goes to <code>xdg-open</code>, as one argument. An error
+never quotes the link, which can carry a passcode.</p>
+<p><strong>Mic and lights.</strong> The level is <code>pw-record</code>'s, marked <code>stream.monitor</code> so
+Logbook's own lamp does not count it as an app on the mic. Nothing is written
+to disk. Mute asks Points (<code>points mute --input</code>) and the lights ask Coupler
+(<code>coupler light on|off</code>); each button is hidden when its program is not there.
+Both are asked again every 3 seconds while the window is open, since they can
+change elsewhere.</p>
+<p>Keys: <code>m</code> mute, <code>l</code> lights, <code>j</code> join, <code>Esc</code> close.</p>
 <h2 id="paths">Paths</h2>
 <div class="scroll"><table>
 <thead>
@@ -539,6 +576,10 @@ states take the palette's state classes: <code>stop</code> on air and dictating,
 <tr>
 <td><code>$XDG_RUNTIME_DIR/logbook/daemon.lock</code></td>
 <td>Held by the running daemon.</td>
+</tr>
+<tr>
+<td><code>$XDG_RUNTIME_DIR/logbook/greenroom.lock</code></td>
+<td>Held by the open green room; has its pid.</td>
 </tr>
 <tr>
 <td><code>$XDG_RUNTIME_DIR/logbook/live.json</code></td>
@@ -702,6 +743,9 @@ command = [&quot;claude&quot;, &quot;-p&quot;, &quot;--model&quot;, &quot;sonnet
 watch = true
 ignore = []           # binaries or app names
 
+[greenroom]
+device = &quot;&quot;           # the camera (&quot;/dev/video2&quot;); empty is the first one
+
 [drawer]
 width = 440
 max_height = 0.8
@@ -745,6 +789,10 @@ recent = 30           # recordings and dictations listed
 <td>start (via slurp) or stop a screen capture</td>
 </tr>
 <tr>
+<td>g</td>
+<td>open the green room</td>
+</tr>
+<tr>
 <td>Esc, a click outside</td>
 <td>close</td>
 </tr>
@@ -763,7 +811,7 @@ the bar icon closes the drawer, and the toggle the bar then sends for that
 press is dropped. Without Hyprland's Lua config (0.55), or with a touch
 screen, the surface takes the pointer everywhere: a click on its own monitor
 closes it and is spent.</p>
-</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#goals">Goals</a></li><li class="l2"><a href="#non-goals">Non-goals</a></li><li class="l2"><a href="#architecture">Architecture</a></li><li class="l2"><a href="#process-ownership">Process ownership</a></li><li class="l2"><a href="#recordings">Recordings</a></li><li class="l3"><a href="#meetings">Meetings</a></li><li class="l3"><a href="#screen">Screen</a></li><li class="l3"><a href="#do-not-disturb">Do not disturb</a></li><li class="l3"><a href="#the-library">The library</a></li><li class="l2"><a href="#transcripts">Transcripts</a></li><li class="l2"><a href="#who-has-the-mic">Who has the mic</a></li><li class="l2"><a href="#dictation">Dictation</a></li><li class="l3"><a href="#history">History</a></li><li class="l2"><a href="#the-bar">The bar</a></li><li class="l2"><a href="#anchoring-and-look">Anchoring and look</a></li><li class="l2"><a href="#paths">Paths</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#config-keys">Config keys</a></li><li class="l2"><a href="#keyboard-drawer">Keyboard (drawer)</a></li></ol></aside></main></div>
+</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#goals">Goals</a></li><li class="l2"><a href="#non-goals">Non-goals</a></li><li class="l2"><a href="#architecture">Architecture</a></li><li class="l2"><a href="#process-ownership">Process ownership</a></li><li class="l2"><a href="#recordings">Recordings</a></li><li class="l3"><a href="#meetings">Meetings</a></li><li class="l3"><a href="#screen">Screen</a></li><li class="l3"><a href="#do-not-disturb">Do not disturb</a></li><li class="l3"><a href="#the-library">The library</a></li><li class="l2"><a href="#transcripts">Transcripts</a></li><li class="l2"><a href="#who-has-the-mic">Who has the mic</a></li><li class="l2"><a href="#dictation">Dictation</a></li><li class="l3"><a href="#history">History</a></li><li class="l2"><a href="#the-bar">The bar</a></li><li class="l2"><a href="#anchoring-and-look">Anchoring and look</a></li><li class="l2"><a href="#the-green-room">The green room</a></li><li class="l2"><a href="#paths">Paths</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#config-keys">Config keys</a></li><li class="l2"><a href="#keyboard-drawer">Keyboard (drawer)</a></li></ol></aside></main></div>
 <footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
 </body>
 </html>

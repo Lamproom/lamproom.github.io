@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/" class="on" aria-current="page"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a><a href="../freight/"><img src="../marks/freight.svg" alt="" width="22" height="22">Freight</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/waybill.svg" alt="" width="56" height="56">
   <div><h1 id="waybill">Waybill</h1><p>A Taskwarrior board for a desk where agents do the building.</p></div>
-  <p class="meta"><span>Version 0.7.2</span><span><code>paru -S lamproom-waybill-bin</code></span><span><a href="https://github.com/Lamproom/waybill">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 0.8.1</span><span><code>paru -S lamproom-waybill-bin</code></span><span><a href="https://github.com/Lamproom/waybill">Source on GitHub</a></span></p>
 </header><article><p align="center">
   <img src="../waybill/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, whose Waybill dot is dim. In a terminal an agent runs waybill ask with two options for a launch discount, and the dot turns amber with a 1 beside it. A click opens the Waybill drawer out of it: three tasks wait on you, the decision first with its options as buttons, then a backup disk to swap and a foley recording, over a sparkline of the week's finished tasks. A click on the first option writes the ruling: the decision leaves the drawer, the drawer says Ruled, the lamp goes dim, and in the terminal the agent's waybill next starts that task with the ruling on it as a visit. A click outside closes the drawer.">
 </p>
@@ -314,7 +314,11 @@ platform. The config lives in <code>%APPDATA%\waybill</code> on Windows and
 </table></div>
 <p>On <strong>Now</strong> (tab <code>0</code>) with no card open, <code>Enter</code> runs the spotlighted Hero move,
 <code>a</code> approves waiting picks and heads-ups, <code>g</code> copies the go line of the top
-idle project, and <code>s</code> starts the top unblocked hands task. On the Board with no
+idle project, and <code>s</code> starts the top unblocked hands task. External read-only
+feeds (pending Signal Box grant touches, unread GitHub notifications from
+Switchyard's <code>gh-inbox</code> probe, and optional <code>[feeds.custom]</code> entries) appear
+as ephemeral cards ranked by unblocks per minute without entering Taskwarrior.
+<code>waybill queue [--demo] [--json]</code> prints the same ranked queue on the command line. On the Board with no
 card open, <code>p</code> swaps between the projects and the lanes, and <code>g</code> copies the go
 line of the first project to send. <code>0</code> opens Now, <code>1</code> to <code>5</code> change the other
 views, and <code>Tab</code> and <code>Shift+Tab</code> step through all six (from a field too, as in
@@ -464,7 +468,7 @@ Waybill alone. An edit to either shows at once, without a restart.
 <code>theme.font</code> sets the font.</p>
 <p><a href="../waybill/design/"><code>docs/design.md</code></a> is the spec.</p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>waybill --help</code> prints it in 0.7.2.</p>
+<p class="note">Every command, as <code>waybill --help</code> prints it in 0.8.1.</p>
 
 <pre class="help"><span class="e">waybill: a board for Taskwarrior
 </span><span class="e">
@@ -512,6 +516,7 @@ Waybill alone. An edit to either shows at once, without a restart.
 </span><span class="e">  waybill go PROJECT                    The line that sets a session to work
                                         through a project&#x27;s ready lane
 </span><span class="e">  waybill lanes                         Each lane&#x27;s count and its first cards
+</span><span class="e">  waybill queue                         Ranked 10-minute human queue (external feeds + picks)
 </span><span class="e">  waybill lint [--strict]               Open tasks that break the house rules,
                                         and recent drops closed as done
 </span><span class="e">  waybill snapshot                      Everything the board draws, as JSON
@@ -602,6 +607,26 @@ key = &quot;&quot;
 # in ~/.config/bar-anchor/style.css (every drawer) or
 # ~/.config/waybill/style.css.
 # font = &quot;JetBrains Mono&quot;
+
+[feeds]
+# Read-only external human-blocking items shown inside Now (tab 0) without
+# touching Taskwarrior.
+broker = true                  # Signal Box pending grant asks
+github = true                  # Switchyard gh-inbox probe when unread &gt; 0
+# broker_asks_dir = &quot;&quot;         # optional override
+# switchyard_state_dir = &quot;&quot;    # optional override
+# [[feeds.custom]]
+# id = &quot;suno&quot;
+# label = &quot;Suno queue&quot;
+# file = &quot;~/Rime/games/suno-queue.md&quot;
+# format = &quot;markdown_checks&quot;   # or &quot;json&quot;
+# command = []                 # optional shell-free argv returning JSON items
+# ttl_secs = 300               # cache lifetime for command output in seconds (min 15)
+# est_mins = 5
+# unblocks = 1
+# urgent = false
+# url = &quot;https://suno.com/&quot;
+# action_label = &quot;&quot;            # optional override for the card action button label
 </pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#why">Why</a></li><li class="l2"><a href="#the-views">The views</a></li><li class="l2"><a href="#on-your-phone">On your phone</a></li><li class="l3"><a href="#setting-it-up">Setting it up</a></li><li class="l2"><a href="#install">Install</a></li><li class="l3"><a href="#windows-and-macos">Windows and macOS</a></li><li class="l2"><a href="#doing-things-on-the-board">Doing things on the board</a></li><li class="l3"><a href="#done-or-dropped">Done, or dropped</a></li><li class="l2"><a href="#for-agents">For agents</a></li><li class="l2"><a href="#the-bar">The bar</a></li><li class="l2"><a href="#a-board-that-lives-on-a-workspace">A board that lives on a workspace</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#command-reference">Command reference</a></li><li class="l2"><a href="#example-files">Example files</a></li><li class="l3"><a href="#example-configtoml">config.toml</a></li></ol></aside></main></div>
 <footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
 </body>

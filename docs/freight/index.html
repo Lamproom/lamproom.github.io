@@ -21,22 +21,26 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a><a href="../freight/" class="on" aria-current="page"><img src="../marks/freight.svg" alt="" width="22" height="22">Freight</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/freight.svg" alt="" width="56" height="56">
   <div><h1 id="freight">Freight</h1><p>Wayland file manager, atomic transfer queue and FileChooser portal.</p></div>
-  <p class="meta"><span>Version 0.2.0</span><span><code>paru -S lamproom-freight-bin</code></span><span><a href="https://github.com/Lamproom/freight">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 0.3.1</span><span><code>paru -S lamproom-freight-bin</code></span><span><a href="https://github.com/Lamproom/freight">Source on GitHub</a></span></p>
 </header><article><p align="center">
   <img src="../freight/assets/docs/assets/hero.svg" alt="A dark desktop under a floating Gantry bar. The quiet desk drawer opens to show Freight's boxcar lamp turning frost during a det33-linux.pck transfer at 64 percent, then red on a hero_sheet.png conflict alongside a blocked SDCARD eject alert." width="100%">
 </p>
 <p>Freight (<code>LR-22</code>) is the Lamproom-native file manager, non-blocking transfer daemon, Gantry bar lamp/drawer, and <code>org.freedesktop.impl.portal.FileChooser</code> backend for Wayland.</p>
 <h2 id="workspace-layout">Workspace layout</h2>
 <ul>
-<li><code>crates/freight-core</code>: Pure-Rust models, sidecar folding, Godot <code>.pck</code> parser, archive listing/extraction, media/WAV/GLB/Blend inspection, two-phase bulk rename, transfer/conflict/Trash/undo journals, CIFS SWR cache, Concourse <code>files.idx</code> fuzzy search, git metadata, Snapper/Restic parsers, NDJSON protocol, and bar JSON output.</li>
+<li><code>crates/freight-core</code>: Pure-Rust models, sidecar folding, Godot <code>.pck</code> parser, archive listing/extraction, archive creation, media/WAV/GLB/Blend inspection, sort order, two-phase bulk rename, transfer/conflict/Trash/undo journals, CIFS SWR cache, Concourse <code>files.idx</code> fuzzy search, git metadata, Snapper/Restic parsers, NDJSON protocol, and bar JSON output.</li>
 <li><code>crates/freight</code>: CLI, resident daemon (<code>freight/freight.sock</code>), Coupler drive watcher, <code>org.freedesktop.FileManager1</code>, Telegraph D-Bus notifications, <code>background.slice</code> thumbnail worker, and <code>org.freedesktop.impl.portal.desktop.freight</code> FileChooser backend.</li>
-<li><code>crates/freight-board</code>: GTK4 + <code>bar-anchor</code> UI for the main window (<code>List</code>/<code>Grid</code>/<code>Dual</code>/<code>Time</code>), inspector, bulk rename, conflict resolver, Concourse quick jump, <code>FileChooser</code> modal, Gantry drawer, and headless <code>--shot</code> renderer.</li>
+<li><code>crates/freight-board</code>: GTK4 + <code>bar-anchor</code> UI for the main window (<code>List</code>/<code>Grid</code>/<code>Dual</code>/<code>Time</code> and Trash), inspector and full-window picture view, bulk rename, conflict resolver, Concourse quick jump, <code>FileChooser</code> modal, Gantry drawer, and headless <code>--shot</code> renderer.</li>
 </ul>
 <h2 id="using-it">Using it</h2>
 <ul>
-<li>The window lists, filters, previews, renames, extracts and trashes. Copies and moves start from the CLI (<code>freight copy</code>, <code>freight move</code>); the window and drawer show them and settle their conflicts.</li>
-<li>Keys: <code>Ctrl+P</code> jump, <code>/</code> filter, <code>F2</code> rename the selection, <code>F5</code> read the folder again, <code>Del</code> trash, <code>Backspace</code> up, <code>Ctrl+Z</code> twice to undo (the first press says what would be undone), <code>Esc</code> back out and then close.</li>
-<li><code>freight copy|move|extract</code> wait for the result and exit 1 when it failed. <code>--detach</code> returns at once.</li>
+<li>Folders open with the latest file on top. Click a column header, or use <strong>Sort</strong> and the button beside it in any view, to change that; Freight remembers it.</li>
+<li><code>Ctrl+C</code>, <code>Ctrl+X</code> and <code>Ctrl+V</code> copy, cut and paste files, also to and from other file managers. In <strong>Dual</strong>, <code>Copy -&gt;</code> and <code>Move -&gt;</code> send the selection to the other pane. A right click has the rest: rename, compress, trash, copy as <code>@path</code>.</li>
+<li>Click a preview, or press <code>Space</code>, to see a picture, a video frame or the first page of a PDF as large as the window allows. <code>F</code> makes it fullscreen; <code>Space</code>, <code>Esc</code> or a click beside it closes it. Videos and compressed audio need <code>ffmpeg</code>, PDFs need <code>poppler</code>.</li>
+<li><strong>Trash</strong> in the sidebar lists what was deleted, from where and when, and restores it, deletes it for good or empties it. It covers the home Trash and the ones on local drives, not network shares.</li>
+<li>Keys: <code>Ctrl+P</code> jump, <code>/</code> filter, <code>Ctrl+Shift+N</code> new folder, <code>F2</code> rename the selection, <code>F5</code> read the folder again, <code>Del</code> trash, <code>Backspace</code> up, <code>Ctrl+Z</code> twice to undo (the first press says what would be undone), <code>Esc</code> back out and then close.</li>
+<li><code>freight compress SRC.. ARCHIVE</code> packs files and folders into a new <code>.zip</code> or <code>.tar.zst</code>.</li>
+<li><code>freight copy|move|extract|compress</code> wait for the result and exit 1 when it failed. <code>--detach</code> returns at once.</li>
 <li>A failed transfer keeps the lamp red until <code>freight dismiss</code> or the drawer's <strong>Dismiss</strong>.</li>
 <li><code>freight doctor</code> checks the daemon, the config, the file chooser routing and the suite tools it relies on.</li>
 </ul>
@@ -47,9 +51,9 @@
 </code></pre>
 <p>Release and install locally via <code>~/Sites/bar-anchor/tools/release.sh vX.Y.Z</code>.</p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>freight --help</code> prints it in 0.2.0.</p>
+<p class="note">Every command, as <code>freight --help</code> prints it in 0.3.1.</p>
 
-<pre class="help"><span class="e">freight 0.2.0 - Lamproom file manager, transfer daemon, and XDG FileChooser portal
+<pre class="help"><span class="e">freight 0.3.1 - Lamproom file manager, transfer daemon, and XDG FileChooser portal
 </span><span class="e">
 </span><span class="e">Usage:
 </span><span class="e">  freight [open] [PATH|URI] [--select PATH]  Open the main window
@@ -60,6 +64,8 @@
                                              --detach returns at once, and stopping the
                                              command leaves the transfer running
 </span><span class="e">  freight extract ARCHIVE.. DEST [--detach]  Safely extract each archive into a new folder
+</span><span class="e">  freight compress SRC.. ARCHIVE [--detach]  Pack files and folders into a new .zip or
+                                             .tar.zst
 </span><span class="e">  freight pause|resume|cancel JOB            Control a running transfer
 </span><span class="e">  freight dismiss [JOB]                      Forget finished and failed transfers
 </span><span class="e">  freight resolve JOB CONFLICT CHOICE        Answer a transfer that waits for a choice

@@ -73,6 +73,16 @@ file and the Elgato request helper, so every rule below has a test there.</p>
 <td>One status request every <code>[headset] poll_seconds</code> (2)</td>
 </tr>
 <tr>
+<td>Corsair MM700 RGB mat</td>
+<td>hidraw, <code>/dev/hidraw*</code> with HID id <code>0003:00001B1C:00001B9B</code> (or <code>1BC9</code>), interface <code>input1</code></td>
+<td>Writes on change plus 20 s keepalive; waits on <code>/dev</code> inotify when absent</td>
+</tr>
+<tr>
+<td>Elgato Cam Link 4K (V4L2)</td>
+<td><code>v4l2-ctl</code> on <code>/dev/video*</code> (skips metadata nodes with 0 controls)</td>
+<td>Read on start, change, and <code>/dev</code> hotplug</td>
+</tr>
+<tr>
 <td>Elgato Key Lights</td>
 <td>HTTP, <code>GET</code> and <code>PUT /elgato/lights</code> on port 9123</td>
 <td>One request per light every <code>[lights] poll_seconds</code> (60), and right after any change Coupler makes</td>
@@ -146,6 +156,22 @@ in.</p>
 headset: it is listed as not connected, without a battery, until a report
 comes. <code>[headset]</code> applies as soon as the config is saved; with
 <code>enabled = false</code> nothing is read or asked.</p>
+<p>Sidetone and the EQ preset are set by running <code>headsetcontrol -d 1038:&lt;product&gt; -o json -s LEVEL -p SLOT</code> (<code>tuning.rs</code>). It has a thread of
+its own and one run at a time, with 5 seconds each. A change waits 200 ms for
+a newer one (1 second at most), so a dragged slider is one write to the base
+station's flash, and everyone who asked hears what was set. The report's
+<code>actions</code> say whether it worked: <code>headsetcontrol</code> exits 0 either way. Nothing
+runs unless the headset is on and linked.</p>
+<p>Sidetone is 0 to 128 and the headset plays four steps of it: 0 off, 1 to 42
+low, 43 to 85 medium, above that high. The EQ slots are the base station's
+own: 0 flat, 1 bass boost, 2 focus, 3 smiley. The headset reports neither
+back, so the store keeps what Coupler last set, and the snapshot has it as
+the headset's <code>tuning</code> (<code>sidetone</code>, <code>eq</code>, each left out until it was set
+once). A change made on the base station does not show. The base saves both,
+so Coupler sets nothing at start or when the headset connects. Without
+<code>headsetcontrol</code> on the daemon's <code>PATH</code> there is no <code>tuning</code>, the drawer
+leaves the controls out and <code>coupler doctor</code> says why; Coupler looks again
+each time the drawer opens.</p>
 <p>No base station: the reader waits on inotify for <code>/dev</code> and starts when
 one appears. A read error (the base unplugged) closes the node and goes
 back to waiting. The headset is listed as <code>hid:1038:12e0</code> once a base has
@@ -170,19 +196,48 @@ and <strong>Put back</strong>, which applies the preset again. Writing the confi
 (<code>config_edit.rs</code>) uses <code>toml_edit</code>, so comments and order stay; a
 symlinked config has the file it points at rewritten, and a result that
 would not load is refused.</p>
-<h3 id="following-logbook-and-layover">Following Logbook and Layover</h3>
+<h3 id="following-logbook-layover-and-signal-box">Following Logbook, Layover, and Signal Box</h3>
 <p>A preset's <code>when</code> names triggers that put it on while they hold, and
 <code>[lights] off_when</code> triggers that turn the lights off (<code>follow.rs</code>).
 Coupler reads <code>logbook bar</code>'s subscription
-(<code>$XDG_RUNTIME_DIR/logbook/logbook.sock</code>) and Layover's <code>watch</code>
-(<code>$XDG_RUNTIME_DIR/layover/daemon.sock</code>), only while the config names a
-trigger of theirs, reconnecting every 5 seconds while one is gone (a
-source that goes away holds nothing). From Logbook's classes:
+(<code>$XDG_RUNTIME_DIR/logbook/logbook.sock</code>), Layover's <code>watch</code>
+(<code>$XDG_RUNTIME_DIR/layover/daemon.sock</code>), and Signal Box's asks folder
+(<code>$XDG_RUNTIME_DIR/broker/asks</code>, watched via inotify without polling) while
+either the lights config names a trigger of theirs or <code>[mat]</code> has <code>enabled = true</code> and <code>follow = true</code>. From Logbook's classes:
 <code>logbook.recording</code>, <code>logbook.meeting</code>, <code>logbook.screen</code>,
 <code>logbook.dictating</code>, <code>logbook.mic</code> (another app has the mic, a call) and
 <code>logbook.on-air</code> (recording or a call). From Layover's state:
-<code>layover.saver</code>, <code>layover.dark</code> and <code>layover.away</code> (either). An unknown
-trigger is a config error.</p>
+<code>layover.saver</code>, <code>layover.dark</code> and <code>layover.away</code> (either). From Signal Box:
+<code>broker.asking</code> when an unexpired ask file belongs to a live process. An
+unknown trigger is a config error.</p>
+<h3 id="corsair-mm700-rgb-doorway-mat">Corsair MM700 RGB doorway mat</h3>
+<p><code>mm700.rs</code> speaks the Corsair V2 wired protocol (<code>0x08</code> header, 65-byte
+hidraw packets with leading <code>0x00</code> report id, planar RGB order for Left,
+Right, and Logo zones). Permission errors (<code>EACCES</code>) report
+<code>permission_error</code> and back off without spinning; install
+<code>packaging/udev/62-coupler-mm700.rules</code>.</p>
+<p>When <code>[mat] follow = true</code>, trigger priority is: <code>[mat] off_when</code> (off,
+<code>away</code>), live call/mic (crimson, with amber logo when <code>broker.asking</code> also
+holds), attention (<code>broker.asking</code>, recording, screen share, or dictating -&gt;
+amber), manual/scene override, then idle frost blue (<code>open</code>). Per-zone
+brightness trims (<code>left_brightness</code>, <code>right_brightness</code>, <code>logo_brightness</code>,
+0 to 100 each) multiply with master <code>brightness</code>, and can be adjusted live
+via <code>MatAction::ZoneBrightness</code> and <code>MatAction::Balance</code> (CLI <code>coupler mat left|right|logo N</code> and <code>coupler mat balance L R [LOGO]|reset</code>). A <code>0x12</code>
+keepalive refreshes every 20 seconds so the pad never reverts to its
+hardware rainbow.</p>
+<h3 id="camera-presets-and-desk-scenes">Camera presets and desk scenes</h3>
+<p><code>camera.rs</code> discovers V4L2 devices via <code>/sys/class/video4linux</code> and
+<code>v4l2-ctl --list-ctrls-menus</code> (preferring Cam Link 4K <code>0fd9:0066</code> and
+skipping metadata nodes with zero controls). Presets (<code>[[camera_preset]]</code>)
+and direct edits apply via <code>v4l2-ctl --set-ctrl</code> off the lock and re-read
+the hardware to confirm. An optional <code>[camera] default_preset</code> names a
+<code>[[camera_preset]]</code> entry.</p>
+<p><code>scenes.rs</code> runs declarative <code>[[scene]]</code> entries from <code>config.toml</code> or an
+optional sibling <code>rig.toml</code> across Coupler (<code>lights</code>, <code>mat</code>, <code>camera</code>,
+<code>headset_sidetone</code>, <code>headset_eq</code>) and Points' socket (<code>output</code>, <code>input</code>,
+<code>yeti_mute</code>, <code>scarlett_phantom</code>, <code>scarlett_direct_monitor</code>, <code>scarlett_air</code>,
+and idempotent <code>agents_mute</code> on workspace 10). Each step records <code>ok</code> and
+<code>detail</code> on the snapshot.</p>
 <p><code>off_when</code> wins over a preset's <code>when</code>. Coupler remembers the lights as
 they were when the first trigger came (on and which preset, or off) and
 puts them back when the last one ends; after <code>off_when</code> only with
@@ -285,6 +340,11 @@ when there is something to say, <code>message</code>:</p>
 <td><code>ok</code> and a <code>message</code></td>
 </tr>
 <tr>
+<td><code>headset</code></td>
+<td><code>action</code>: <code>{&quot;sidetone&quot;:0..128}</code> or <code>{&quot;eq&quot;:0..3}</code></td>
+<td><code>ok</code> and a <code>message</code> with what was set, or why not</td>
+</tr>
+<tr>
 <td><code>connect</code>, <code>disconnect</code></td>
 <td><code>id</code> (<code>bt:...</code>)</td>
 <td><code>ok</code> and a <code>message</code> once BlueZ answers</td>
@@ -353,6 +413,41 @@ when there is something to say, <code>message</code>:</p>
 <td><code>save_preset</code></td>
 <td><code>preset</code>: <code>name</code> and any of <code>key</code>, <code>fill</code>, <code>back</code>, <code>brightness</code>, <code>mireds</code></td>
 <td><code>ok</code> once config.toml is written</td>
+</tr>
+<tr>
+<td><code>open</code></td>
+<td><code>view</code>, <code>session</code></td>
+<td><code>ok</code> (opens Desk Rig Studio)</td>
+</tr>
+<tr>
+<td><code>mat</code></td>
+<td><code>action</code>: <code>auto</code>, <code>off</code>, <code>{&quot;color&quot;:{&quot;r&quot;:..,&quot;g&quot;:..,&quot;b&quot;:..}}</code>, <code>{&quot;brightness&quot;:0..100}</code></td>
+<td><code>ok</code> and a <code>message</code></td>
+</tr>
+<tr>
+<td><code>camera</code></td>
+<td><code>action</code>: <code>{&quot;preset&quot;:&quot;NAME&quot;}</code>, <code>{&quot;set&quot;:{&quot;control&quot;:&quot;..&quot;,&quot;value&quot;:N}}</code>, <code>reset</code></td>
+<td><code>ok</code> and a <code>message</code></td>
+</tr>
+<tr>
+<td><code>scene</code></td>
+<td><code>name</code></td>
+<td><code>ok</code> and step summary (20 s timeout)</td>
+</tr>
+<tr>
+<td><code>save_scene</code></td>
+<td><code>scene</code></td>
+<td><code>ok</code> once <code>rig.toml</code> or <code>config.toml</code> is written</td>
+</tr>
+<tr>
+<td><code>delete_scene</code></td>
+<td><code>name</code></td>
+<td><code>ok</code> once removed</td>
+</tr>
+<tr>
+<td><code>save_camera_preset</code></td>
+<td><code>preset</code></td>
+<td><code>ok</code> once <code>rig.toml</code> or <code>config.toml</code> is written</td>
 </tr>
 <tr>
 <td><code>quit</code></td>
@@ -451,6 +546,7 @@ the first sight of a device after the daemon starts.</li>
 notification this discharge, and the percent they sent it at.</li>
 <li><code>wear_reported</code> (version 3): the devices whose wear <code>wear_command</code> has
 reported.</li>
+<li><code>tuning</code> (version 4): the sidetone and EQ preset last set on the headset.</li>
 </ul>
 <p>Lights are not recorded. Rows older than <code>[history] keep_days</code> (400) are
 pruned at start and once a day. The store has its own thread; the daemon
@@ -555,7 +651,54 @@ and multi-slot card readers), and that the volume itself is not mounted a
 second time (a bind mount, a btrfs subvolume), and announces &quot;Safe to
 remove&quot; only when clean and not lazy.</li>
 </ul>
+<h2 id="android-phones">Android phones</h2>
+<p>Coupler checks Android phone reachability using <code>adb</code> (preferring explicit
+<code>[phones] adb</code>, then <code>$ANDROID_HOME/platform-tools/adb</code>,
+<code>$ANDROID_SDK_ROOT/platform-tools/adb</code>, <code>~/Android/Sdk/platform-tools/adb</code>,
+and finally <code>PATH</code>). Set <code>[phones] adb</code> to the actual <code>adb</code> executable, not a
+wrapper script, because port-5037 ownership is verified via <code>/proc/&lt;pid&gt;/exe</code>.</p>
+<ul>
+<li><strong>Non-destructive port-5037 guard (<code>phones.rs</code>):</strong> reads <code>/proc/net/tcp</code>
+and <code>/proc/net/tcp6</code> to find the process listening on TCP port <code>5037</code> and
+resolves its executable from <code>/proc/&lt;pid&gt;/exe</code>. When a different <code>adb</code>
+binary already owns port <code>5037</code>, Coupler records <code>adb_mismatch</code>, queries
+through the running binary so it never drops active wireless sessions or
+Appium runs, and offers <code>coupler phone restart-adb</code> (or a drawer button).</li>
+<li><strong>Canonical serial folding:</strong> wireless mDNS names
+(<code>adb-&lt;serial&gt;-&lt;suffix&gt;._adb-tls-connect._tcp</code>) fold onto the same
+physical phone as a USB appearance with the same hardware serial (or
+<code>ro.serialno</code> for TCP <code>ip:port</code> targets). Ready wins over non-ready, USB
+wins over Wi-Fi on ties, and the mDNS endpoint is kept.</li>
+<li><strong>One-shot probe:</strong> for each <code>device</code> target, Coupler runs a single
+<code>adb shell</code> command reading model, Android release/API, <code>ro.serialno</code>,
+battery/charging, and awake/locked/asleep screen state. Missing phones
+with <code>wireless = true</code> or <code>address</code> report a VPN/Wireless debugging hint.</li>
+<li><strong>Mirror:</strong> <code>coupler phone mirror</code> (and the drawer's <code>Mirror</code> button)
+launches <code>scrcpy</code> inside a transient <code>systemd-run --user --scope</code> unit
+with <code>ADB</code> set to the active/preferred <code>adb</code> binary.</li>
+<li><strong>Exclusive leases:</strong> <code>coupler phone claim</code>, <code>release</code>, and <code>run</code> hold
+in-memory leases keyed by <code>Phone::id</code> with optional TTL and holder PID.
+Each lease carries the phone's identity (<code>hardware_serial</code> once known and
+<code>phone_serial</code>), follows the physical phone across id or transport changes
+(including address-only <code>[[phone]]</code> entries moving between Wi-Fi and USB),
+rejects duplicate claims on the same device under another id, and keeps
+previous ids as release aliases so callers holding an older id can still
+release. Set <code>serial</code> on <code>[[phone]]</code> entries when known, because an
+address-only entry that starts <code>Missing</code> has no hardware serial yet and
+cannot be linked to an already-claimed USB row until it appears over Wi-Fi.
+Leases are cleared if the daemon restarts (tokens are seeded from
+the current epoch millisecond so stale guards cannot collide across restarts).
+A manual <code>claim --holder X</code> (without <code>--pid</code>) allows <code>phone run --holder X</code>
+to borrow the lease without overwriting its PID, token, or existing TTL;
+claims recorded with <code>--pid</code> stay exclusive to that PID. Background probes
+preserve leases; expired TTLs and dead/zombie PIDs are reaped on every
+refresh and before every claim.</li>
+</ul>
 <h2 id="drawer">Drawer</h2>
+<p>A connected headset's card has a <strong>Sidetone</strong> slider (sent 250 ms after the
+last move) and its four EQ presets. As on the Lights tab, the list is not
+rebuilt for 3 seconds after a move. The wheel scrolls the list, never the
+slider.</p>
 <p>Tabs Devices, Drives, Lights, Pair and Log. Keys: <code>j</code>/<code>k</code> and the arrows move,
 <code>Enter</code> activates the selected row (Connect or Disconnect a Bluetooth device,
 open/mount/unlock a drive, apply a preset), <code>e</code> ejects and <code>u</code> unlocks a
@@ -571,7 +714,7 @@ Switchyard's peer health carries a host battery (kind <code>deck</code>, an
 addition to the public JSON). Controllers already come through UPower,
 which reads the kernel's <code>power_supply</code> class.</li>
 </ul>
-</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#pieces">Pieces</a></li><li class="l2"><a href="#sources">Sources</a></li><li class="l3"><a href="#bluetooth">Bluetooth</a></li><li class="l3"><a href="#upower">UPower</a></li><li class="l3"><a href="#merging">Merging</a></li><li class="l3"><a href="#the-headset">The headset</a></li><li class="l3"><a href="#key-lights">Key lights</a></li><li class="l3"><a href="#following-logbook-and-layover">Following Logbook and Layover</a></li><li class="l2"><a href="#pairing">Pairing</a></li><li class="l2"><a href="#socket-protocol">Socket protocol</a></li><li class="l2"><a href="#the-lamp">The lamp</a></li><li class="l2"><a href="#store">Store</a></li><li class="l2"><a href="#time-left">Time left</a></li><li class="l2"><a href="#wear">Wear</a></li><li class="l2"><a href="#alerts">Alerts</a></li><li class="l2"><a href="#calls">Calls</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#removable-drives">Removable drives</a></li><li class="l2"><a href="#drawer">Drawer</a></li><li class="l2"><a href="#later-releases">Later releases</a></li></ol></aside></main></div>
+</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#pieces">Pieces</a></li><li class="l2"><a href="#sources">Sources</a></li><li class="l3"><a href="#bluetooth">Bluetooth</a></li><li class="l3"><a href="#upower">UPower</a></li><li class="l3"><a href="#merging">Merging</a></li><li class="l3"><a href="#the-headset">The headset</a></li><li class="l3"><a href="#key-lights">Key lights</a></li><li class="l3"><a href="#following-logbook-layover-and-signal-box">Following Logbook, Layover, and Signal Box</a></li><li class="l3"><a href="#corsair-mm700-rgb-doorway-mat">Corsair MM700 RGB doorway mat</a></li><li class="l3"><a href="#camera-presets-and-desk-scenes">Camera presets and desk scenes</a></li><li class="l2"><a href="#pairing">Pairing</a></li><li class="l2"><a href="#socket-protocol">Socket protocol</a></li><li class="l2"><a href="#the-lamp">The lamp</a></li><li class="l2"><a href="#store">Store</a></li><li class="l2"><a href="#time-left">Time left</a></li><li class="l2"><a href="#wear">Wear</a></li><li class="l2"><a href="#alerts">Alerts</a></li><li class="l2"><a href="#calls">Calls</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#removable-drives">Removable drives</a></li><li class="l2"><a href="#android-phones">Android phones</a></li><li class="l2"><a href="#drawer">Drawer</a></li><li class="l2"><a href="#later-releases">Later releases</a></li></ol></aside></main></div>
 <footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
 </body>
 </html>

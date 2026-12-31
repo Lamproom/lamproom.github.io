@@ -21,9 +21,9 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/" class="on" aria-current="page"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a><a href="../freight/"><img src="../marks/freight.svg" alt="" width="22" height="22">Freight</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/coupler.svg" alt="" width="56" height="56">
   <div><h1 id="coupler">Coupler</h1><p>The battery that runs out first, Bluetooth devices and key lights, in one drawer.</p></div>
-  <p class="meta"><span>Version 0.7.0</span><span><code>paru -S lamproom-coupler-bin</code></span><span><a href="https://github.com/Lamproom/coupler">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 0.11.0</span><span><code>paru -S lamproom-coupler-bin</code></span><span><a href="https://github.com/Lamproom/coupler">Source on GitHub</a></span></p>
 </header><article><p align="center">
-  <img src="../coupler/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills. Coupler's battery gauge shows a mouse at 85 percent. The headset is switched on at 22 percent and the lamp turns amber with a headset and 22 percent: it is now the battery that runs out first. A click on the lamp opens the Coupler drawer out of it: 2 devices, 1 needs a charge, the lights off, and an amber Charge soon chip. Under Connected the MX Master 3S mouse at 85 percent over Bluetooth with 18 days left and Disconnect, and the Arctis Nova Pro headset at 22 percent with 3 hours left, an amber meter and border, connected just now through its base station; under Not connected the Razer Leviathan soundbar with Connect. A click on Connect says Connecting, and the soundbar moves up among the connected devices. A click on the Lights tab shows the switch off, two answering, the camera and evening presets and both lights off; a click on the camera preset turns both lights on at 36 and 11 percent, lighting a warm Kelvin dot beside the gauge and marking the preset on. A click outside closes the drawer.">
+  <img src="../coupler/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills. Coupler's battery gauge shows a mouse at 85 percent. The headset is switched on at 22 percent and the lamp turns amber with a headset and 22 percent: it is now the battery that runs out first. A click on the lamp opens the Coupler drawer out of it: 2 devices, 1 needs a charge, the lights off, and an amber Charge soon chip. Under Connected the MX Master 3S mouse at 85 percent over Bluetooth with 18 days left and Disconnect, and the Arctis Nova Pro headset at 22 percent with 3 hours left, an amber meter and border, connected just now through its base station, its sidetone at medium and its EQ on Focus; under Not connected the Razer Leviathan soundbar with Connect. A click on Connect says Connecting, and the soundbar moves up among the connected devices. A click on the Lights tab shows the switch off, two answering, the camera and evening presets and both lights off; a click on the camera preset turns both lights on at 36 and 11 percent, lighting a warm Kelvin dot beside the gauge and marking the preset on. A click outside closes the drawer.">
 </p>
 <p align="center">
   <b>Everything coupled to your desk, in one lamp.</b><br>
@@ -66,7 +66,8 @@ the system bus, so Coupler listens instead of polling. One mouse is one
 device, whichever of BlueZ or UPower saw it first.</li>
 <li><strong>The headset you could not see.</strong> Coupler reads the Arctis Nova Pro's
 base station over hidraw, the same report the old loop threw away, so the
-headset's battery and whether it is on are in the lamp and the drawer.</li>
+headset's battery and whether it is on are in the lamp and the drawer. Its
+sidetone and EQ preset are on its card, and in <code>coupler headset</code>.</li>
 <li><strong>Key lights from one file.</strong> Your presets live in one TOML file with
 the lights' addresses, and <code>coupler light camera</code> sets them. A right-click
 on the lamp turns the lights on to your default preset or off. Change a
@@ -92,6 +93,15 @@ Audio routing stays in Points. Quiet links open
 file open, shows the bytes still being written, and says &quot;Safe to remove&quot;
 only when it is. Encrypted drives unlock with a passphrase or a secret
 from Broker.</li>
+<li><strong>Doorway status mat and camera presets.</strong> Coupler drives a Corsair MM700
+RGB mousepad over hidraw as an automatic doorway indicator (soft crimson
+on air, calm frost blue open/focus, warm amber recording or YubiKey touch
+waiting, crimson with amber logo when both hold, off when Layover is away)
+and adjusts Elgato Cam Link 4K / V4L2 controls and presets.</li>
+<li><strong>Declarative desk scenes.</strong> Define <code>[[scene]]</code> entries in <code>config.toml</code>
+or a sibling <code>rig.toml</code> to coordinate key lights, MM700 RGB, headset
+sidetone/EQ, Cam Link 4K, and Points (output/input, Scarlett 48V, Direct
+Monitor, Air, Yeti X mute, and workspace-10 <code>agents_mute</code>) in one command.</li>
 <li><strong>Wear, from the same history.</strong> When a battery drains a fifth faster
 and charges a fifth slower than it did months ago, the drawer says so and
 <code>[battery] wear_command</code> can file a task about it.</li>
@@ -104,7 +114,8 @@ have something to fit.</li>
 as every other drawer in the suite. <strong>Devices</strong> lists everything Coupler
 knows, connected first: its battery and a meter, how long it has been
 connected or when it was last seen, and Connect or Disconnect for a paired
-Bluetooth device. <strong>Drives</strong> manages removable USB drives, SD cards, and
+Bluetooth device. A connected headset also has a sidetone slider and its
+four EQ presets. <strong>Drives</strong> manages removable USB drives, SD cards, and
 encrypted volumes via UDisks2 (auto-mount with lock-screen hold policy,
 credential-broker or passphrase unlock, honest <code>syncfs</code> flush progress, and
 <code>/proc</code> open-handle safe-eject diagnostics). <strong>Lights</strong> has the switch, your presets (a click applies
@@ -113,6 +124,11 @@ key, fill and temperature live (with Save as preset), and each light's
 level. <strong>Pair</strong> looks for nearby Bluetooth devices while open, pairs,
 trusts and connects in one step, and shows a passkey to confirm in amber.
 <strong>Log</strong> is the last 14 days of connects and disconnects.</p>
+<p>Click <strong>Open</strong> in the drawer header (or press <kbd>Shift</kbd>+<kbd>O</kbd>,
+or run <code>coupler open</code>) for <strong>Desk Rig Studio</strong>: four views covering attached
+rig hardware and live doorway signals, declarative scene triggers and editor,
+device inventory with battery drain history charts, and the 3-zone MM700 RGB
+preview alongside Cam Link 4K V4L2 controls.</p>
 <p><kbd>j</kbd>/<kbd>k</kbd> or the arrows move, <kbd>Enter</kbd> connects or
 disconnects the selected device, applies the selected preset or pairs a
 device, <kbd>l</kbd> toggles the lights, <kbd>Tab</kbd> or <kbd>1</kbd>-<kbd>5</kbd>
@@ -129,6 +145,14 @@ coupler drive unlock ID [--broker|--stdin]
 coupler drive lock ID                    lock an unmounted encrypted volume
 coupler drive handles ID [--json]        list processes holding a mount open
 coupler light [on|off|toggle|PRESET]     the key lights (no argument: their state)
+coupler headset [sidetone [LEVEL]|eq [PRESET]]
+                                         the headset's sidetone and EQ preset
+coupler mat [auto|off|crimson|frost|amber|#RRGGBB|brightness [ZONE] N|left|right|logo N|balance L R [LOGO]|reset] [--json]
+                                         the Corsair MM700 RGB doorway mat
+coupler camera [PRESET|reset|set CONTROL VALUE] [--json]
+                                         V4L2 camera presets and controls
+coupler scene [NAME|ls] [--json]         list or run declarative desk scenes
+coupler open [--view VIEW]               open Desk Rig Studio (rig, scenes, devices, camera)
 coupler connect DEVICE                   connect a paired Bluetooth device
 coupler disconnect DEVICE                by id or any part of its name
 coupler forget DEVICE                    remove a paired Bluetooth device
@@ -145,6 +169,13 @@ coupler restart                          restart the daemon and the drawer
 <p><code>coupler light camera</code> is the one I use most. <code>coupler log --since 1d</code>
 shows what connected and dropped overnight. SPAN is <code>45s</code>, <code>30m</code>, <code>2h</code>, <code>1d</code>
 or <code>2w</code>.</p>
+<p><code>coupler headset sidetone 64</code> sets how much of your own voice you hear, 0
+(off) to 128, and <code>coupler headset eq focus</code> picks one of the base station's
+presets: <code>flat</code>, <code>bass</code>, <code>focus</code> or <code>smiley</code> (<code>0</code> to <code>3</code>). The Arctis Nova Pro
+Wireless has four sidetone steps, so 1 to 42 is low, 43 to 85 medium and
+anything above high. It can't report either setting back: with no value, both
+commands print what Coupler last set, and a change made on the base station
+itself doesn't show.</p>
 <h2 id="for-other-programs">For other programs</h2>
 <p><code>coupler devices --json</code> and <code>coupler watch --json</code> are a contract: other
 apps (Points routes audio by them) read these fields and nothing else, and
@@ -243,6 +274,9 @@ coupler devices
 <code>/dev/hidraw*</code> node. On Arch, systemd's uaccess rule gives the seat user
 that for every USB HID device, so there is nothing to set up; check with
 <code>getfacl /dev/hidraw*</code>.</p>
+<p>Sidetone and EQ need <a href="https://github.com/Sapd/HeadsetControl"><code>headsetcontrol</code></a>
+(<code>sudo pacman -S headsetcontrol</code>; tested with 4.4). Without it the drawer
+leaves them out and everything else works.</p>
 <p>The two repair buttons for a TP-Link UB500 dongle need a polkit rule, which
 the package puts in <code>/usr/share/doc/lamproom-coupler-bin/polkit/</code> rather
 than turning on: it lets <code>wheel</code> start those two services without a password.
@@ -317,7 +351,23 @@ mireds = 312     # 3200K
 <p>Each light takes the level its role names in a preset (<code>key</code>, <code>fill</code> or
 <code>back</code>) and the preset's color temperature. Coupler talks to Elgato Key
 Lights over their local HTTP API on port 9123, at fixed addresses, so give
-them DHCP reservations.</p>
+them DHCP reservations. For V4L2 cameras, <code>[camera] default_preset</code>
+optionally names a <code>[[camera_preset]]</code> entry.</p>
+<h2 id="android-phones">Android phones</h2>
+<p>Coupler tracks Android phones reachable over USB or wireless <code>adb</code> (plus any
+configured <code>[[phone]]</code> rows in <code>config.toml</code> or <code>rig.toml</code>, even when offline).
+It prefers the Android SDK <code>adb</code> (<code>~/Android/Sdk/platform-tools/adb</code>) over
+<code>/usr/bin/adb</code>, detects port-5037 mismatches without killing an active server,
+and shows battery, screen state (<code>unlocked</code>, <code>locked</code>, <code>asleep</code>), action hints
+(VPN, USB prompt, asleep screen), and a one-click <code>Mirror</code> button (<code>scrcpy</code>).</p>
+<pre><code class="language-sh">coupler phones --refresh --json
+coupler phone mirror Pixel
+coupler phone claim Pixel --holder job-a --ttl 10m
+coupler phone run Pixel --holder job-a -- adb shell getprop ro.product.model
+coupler phone release Pixel --holder job-a
+coupler phone restart-adb
+coupler watch --kind phone --json
+</code></pre>
 <p>Restyle every drawer in the suite in <code>~/.config/bar-anchor/style.css</code>, or
 only Coupler's in <code>~/.config/coupler/style.css</code>.</p>
 <p>Where things live: the history in <code>~/.local/state/coupler/history.db</code>, the
@@ -327,7 +377,7 @@ merge, the socket protocol, the store and the drives.</p>
 <h2 id="license">License</h2>
 <p>MIT.</p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>coupler --help</code> prints it in 0.7.0.</p>
+<p class="note">Every command, as <code>coupler --help</code> prints it in 0.11.0.</p>
 
 <pre class="help"><span class="e">coupler: batteries, Bluetooth, USB drives and key lights for your bar, with a
 </span><span class="e">lamp and a drawer
@@ -337,8 +387,21 @@ merge, the socket protocol, the store and the drives.</p>
                                     every device: battery, charging, connected
                                     (ls is the same); KIND is mouse, headset,
                                     keyboard, controller, lights or other
-</span><span class="e">  coupler watch [--kind volume] [--json]
-                                    every device (or volume), then a line per change
+</span><span class="e">  coupler watch [--kind volume|phone] [--json]
+                                    every device, volume, or phone, then a line
+                                    per change
+</span><span class="e">  coupler phones [--refresh] [--json]
+                                    Android phone reachability, battery, screen,
+                                    and adb port-5037 status
+</span><span class="e">  coupler phone mirror [PHONE]      mirror a reachable phone with scrcpy
+</span><span class="e">  coupler phone claim PHONE --holder NAME [--pid PID] [--ttl SPAN] [--json]
+                                    hold an exclusive lease on a phone
+</span><span class="e">  coupler phone release PHONE [--holder NAME] [--force]
+                                    release a phone lease
+</span><span class="e">  coupler phone run PHONE [--holder NAME] [--ttl SPAN] -- CMD [ARGS...]
+                                    run a command with a lease, ANDROID_SERIAL,
+                                    and ADB set
+</span><span class="e">  coupler phone restart-adb         restart port 5037 using the SDK adb binary
 </span><span class="e">  coupler volumes [--json]          removable drives, SD cards, and LUKS volumes
                                     (drives is the same)
 </span><span class="e">  coupler drive mount ID [--ro]     mount a removable volume
@@ -350,6 +413,16 @@ merge, the socket protocol, the store and the drives.</p>
 </span><span class="e">  coupler drive handles ID [--json] list processes holding a mount open
 </span><span class="e">  coupler light [on|off|toggle|PRESET]
                                     the key lights (no argument: their state)
+</span><span class="e">  coupler headset [sidetone [LEVEL]|eq [PRESET]]
+                                    the headset&#x27;s sidetone, 0 (off) to 128, and
+                                    its EQ preset: flat, bass, focus or smiley,
+                                    or 0 to 3 (no value: what Coupler last set)
+</span><span class="e">  coupler mat [auto|off|crimson|frost|amber|#RRGGBB|brightness [ZONE] N|left|right|logo N|balance L R [LOGO]|reset] [--json]
+                                    the Corsair MM700 RGB doorway mat
+</span><span class="e">  coupler camera [PRESET|reset|set CONTROL VALUE] [--json]
+                                    V4L2 camera controls (Cam Link 4K)
+</span><span class="e">  coupler scene [NAME|ls] [--json]  run or list declarative desk scenes
+</span><span class="e">  coupler open [--view VIEW]        open Desk Rig Studio (rig, scenes, devices, camera)
 </span><span class="e">  coupler connect DEVICE            connect a paired Bluetooth device, by id or
 </span><span class="e">  coupler disconnect DEVICE         name (any part of it, any case)
 </span><span class="e">  coupler forget DEVICE             remove a paired Bluetooth device from BlueZ
@@ -498,6 +571,56 @@ open_command = [&quot;xdg-open&quot;]
 # luks_broker_secret = &quot;BACKUP_DISK_LUKS&quot;
 # open_on_mount = false
 # ignore = false
+
+# Corsair MM700 RGB doorway mat (requires packaging/udev/62-coupler-mm700.rules).
+# [mat]
+# enabled = true
+# brightness = 65
+# follow = true
+# off_when = [&quot;layover.away&quot;]
+# idle_color = &quot;#327ca8&quot;
+# on_air_color = &quot;#c9323e&quot;
+# attention_color = &quot;#d9962b&quot;
+# left_brightness = 100
+# right_brightness = 100
+# logo_brightness = 100
+
+# Elgato Cam Link 4K or generic V4L2 camera (requires v4l-utils).
+# [camera]
+# enabled = true
+# # device = &quot;/dev/video0&quot;
+#
+# [[camera_preset]]
+# name = &quot;call&quot;
+# controls = { brightness = -2, contrast = 132, saturation = 122 }
+#
+# Declarative desk scenes (may also live in ~/.config/coupler/rig.toml).
+# [[scene]]
+# name = &quot;call&quot;
+# description = &quot;Live meeting with key lights, crimson doorway mat, and muted agents&quot;
+# lights = &quot;camera&quot;
+# mat = &quot;auto&quot;
+# camera = &quot;call&quot;
+# output = &quot;arctis&quot;
+# input = &quot;yeti&quot;
+# yeti_mute = false
+# agents_mute = true
+
+# Android phone reachability via adb (prefers $ANDROID_HOME/platform-tools/adb
+# and ~/Android/Sdk/platform-tools/adb over /usr/bin/adb). May also live in
+# ~/.config/coupler/rig.toml.
+# [phones]
+# enabled = true
+# poll_seconds = 15
+# # adb = &quot;~/Android/Sdk/platform-tools/adb&quot;  # real adb binary, not a wrapper script
+# # scrcpy = &quot;scrcpy&quot;
+# scrcpy_args = [&quot;--stay-awake&quot;]
+# # start_server = true   # unset: starts adb when [[phone]] is non-empty
+#
+# [[phone]]
+# name = &quot;Pixel&quot;
+# serial = &quot;00000000000000&quot;
+# wireless = true
 </pre>
 <h3 id="example-waybar-modulesjsonc"><code>waybar-modules.jsonc</code></h3><pre>// Coupler&#x27;s lamps for ~/.config/waybar/config.jsonc. Add &quot;custom/coupler&quot;
 // to a modules list. The daemon sends a line when something changes; nothing
@@ -550,7 +673,7 @@ open_command = [&quot;xdg-open&quot;]
    class; only the bulb ever takes `on` and `unreachable`. */
 #custom-coupler.on { color: #ebcb8b; }
 #custom-coupler.unreachable { color: #4c566a; }
-</pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#why">Why</a></li><li class="l2"><a href="#whats-in-the-drawer">What's in the drawer</a></li><li class="l2"><a href="#commands">Commands</a></li><li class="l2"><a href="#for-other-programs">For other programs</a></li><li class="l2"><a href="#install">Install</a></li><li class="l3"><a href="#coming-from-blueman-and-waybar-scripts">Coming from blueman and waybar scripts</a></li><li class="l2"><a href="#put-it-in-your-bar">Put it in your bar</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li><li class="l2"><a href="#example-files">Example files</a></li><li class="l3"><a href="#example-configtoml">config.toml</a></li><li class="l3"><a href="#example-waybar-modulesjsonc">waybar-modules.jsonc</a></li><li class="l3"><a href="#example-waybar-stylecss">waybar-style.css</a></li></ol></aside></main></div>
+</pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#why">Why</a></li><li class="l2"><a href="#whats-in-the-drawer">What's in the drawer</a></li><li class="l2"><a href="#commands">Commands</a></li><li class="l2"><a href="#for-other-programs">For other programs</a></li><li class="l2"><a href="#install">Install</a></li><li class="l3"><a href="#coming-from-blueman-and-waybar-scripts">Coming from blueman and waybar scripts</a></li><li class="l2"><a href="#put-it-in-your-bar">Put it in your bar</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#android-phones">Android phones</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li><li class="l2"><a href="#example-files">Example files</a></li><li class="l3"><a href="#example-configtoml">config.toml</a></li><li class="l3"><a href="#example-waybar-modulesjsonc">waybar-modules.jsonc</a></li><li class="l3"><a href="#example-waybar-stylecss">waybar-style.css</a></li></ol></aside></main></div>
 <footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
 </body>
 </html>

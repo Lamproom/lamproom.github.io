@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/" class="on" aria-current="page"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a><a href="../freight/"><img src="../marks/freight.svg" alt="" width="22" height="22">Freight</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/credential-broker.svg" alt="" width="56" height="56">
   <div><h1 id="credential-broker">Signal Box</h1><p>Agents run commands with your secrets and never see them.</p></div>
-  <p class="meta"><span>Version 2.15.0</span><span><code>paru -S lamproom-credential-broker-bin</code></span><span><a href="https://github.com/Lamproom/credential-broker">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 2.16.1</span><span><code>paru -S lamproom-credential-broker-bin</code></span><span><a href="https://github.com/Lamproom/credential-broker">Source on GitHub</a></span></p>
 </header><article><p align="center">
   <img src="../credential-broker/assets/artwork/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, whose Signal Box draining ring is frost with a 6 beside it. In a terminal Claude runs broker exec --request for CLOUDFLARE_API_TOKEN to deploy storefront. The ring pulses amber inside and broker's request window springs up: the secret, the hour asked for, the chain that asked, the directory, the command, the agent's reason, and Touch your YubiKey to approve, with its countdown running. A touch grants it for 1h and the window closes; the deploy runs with the token shown as [REDACTED:CLOUDFLARE_API_TOKEN], and the lamp reads 7. A click on the lamp opens the Signal Box panel on Live: 7 secrets in 3 grants, each with a ring of the time left, who asked from where and why, and Revoke and +1h buttons. A click on Register shows the last 24 hours, the deploy's grant and run on top; back on Live, Revoke on the deploy's grant drops it, a toast says Revoked CLOUDFLARE_API_TOKEN, and the lamp reads 6 again. A click outside closes the panel.">
 </p>
@@ -600,7 +600,7 @@ broker request NAME... [--for DUR]        # Ask for grants in the request window
 <h2 id="license">License</h2>
 <p><a href="https://github.com/Lamproom/credential-broker/blob/main/LICENSE">MIT</a></p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>broker --help</code> prints it in 2.15.0.</p>
+<p class="note">Every command, as <code>broker --help</code> prints it in 2.16.1.</p>
 <h3 id="help-broker---help"><code>broker --help</code></h3>
 <pre class="help"><span class="e">broker keeps secrets in age-encrypted files. Humans authorize with a
 </span><span class="e">hardware touch; agents run commands with secrets without seeing them.
@@ -610,29 +610,32 @@ broker request NAME... [--for DUR]        # Ask for grants in the request window
 </span><span class="e">  broker [command]
 </span><span class="e">
 </span><span class="e">Human commands:
-</span><span class="e">  backup      Write a passphrase-encrypted copy of the vault
-</span><span class="e">  bar         Print Signal Box&#x27;s lamp for Gantry or waybar, one JSON line per change
-</span><span class="e">  board       Open or close the Signal Box panel from the bar icon
-</span><span class="e">  doctor      Check vault, binaries, keyring, pcscd, and bar integration
-</span><span class="e">  forget-copy Stop listing a copy that exec --copy-to recorded
-</span><span class="e">  get         Print a secret (private needs a fresh touch)
-</span><span class="e">  grant       Let exec use private secrets for a while (one touch)
-</span><span class="e">  import      Move NAME=value lines from a shell env file into the vault
-</span><span class="e">  init        Create the vault, wrapped to one or more unlock identities
-</span><span class="e">  log         Show the audit log
-</span><span class="e">  phone       Approve requests on a phone, with a security key plugged into it
-</span><span class="e">  restore     Rebuild the vault from a backup
-</span><span class="e">  revoke      Drop grants before they expire
-</span><span class="e">  rm          Delete a secret
-</span><span class="e">  set         Store a secret from a hidden prompt or stdin
+</span><span class="e">  backup       Write a passphrase-encrypted copy of the vault
+</span><span class="e">  bar          Print Signal Box&#x27;s lamp for Gantry or waybar, one JSON line per change
+</span><span class="e">  board        Open or close the Signal Box panel from the bar icon
+</span><span class="e">  console      Open the Signal Box Tier 5 Trust Console desktop window
+</span><span class="e">  doctor       Check vault, binaries, keyring, pcscd, and bar integration
+</span><span class="e">  forget-copy  Stop listing a copy that exec --copy-to recorded
+</span><span class="e">  get          Print a secret (private needs a fresh touch)
+</span><span class="e">  grant        Let exec use private secrets for a while (one touch)
+</span><span class="e">  import       Move NAME=value lines from a shell env file into the vault
+</span><span class="e">  init         Create the vault, wrapped to one or more unlock identities
+</span><span class="e">  log          Show the audit log
+</span><span class="e">  phone        Approve requests on a phone, with a security key plugged into it
+</span><span class="e">  restore      Rebuild the vault from a backup
+</span><span class="e">  revoke       Drop grants before they expire
+</span><span class="e">  rm           Delete a secret
+</span><span class="e">  set          Store a secret from a hidden prompt or stdin
+</span><span class="e">  zone         Inspect and manage work vs personal trust zones
 </span><span class="e">
 </span><span class="e">Agent commands (never prompt in the terminal):
-</span><span class="e">  exec        Run CMD with secrets in its environment, redacting its output
-</span><span class="e">  ls          List secrets, tiers, descriptions, grants, and copies (never values)
-</span><span class="e">  request     Ask the human for a grant in a window on their desktop
+</span><span class="e">  exec         Run CMD with secrets in its environment, redacting its output
+</span><span class="e">  fence        Run CMD inside the Linux sandbox (bwrap or Landlock) without secrets
+</span><span class="e">  ls           List secrets, tiers, descriptions, grants, and copies (never values)
+</span><span class="e">  request      Ask the human for a grant in a window on their desktop
 </span><span class="e">
 </span><span class="e">Additional Commands:
-</span><span class="e">  help        Help about any command
+</span><span class="e">  help         Help about any command
 </span><span class="e">
 </span><span class="e">Flags:
 </span><span class="e">  -h, --help      help for broker
@@ -672,7 +675,8 @@ broker request NAME... [--for DUR]        # Ask for grants in the request window
 <pre class="help"><span class="e">board toggles Signal Box, the panel behind the lamp in your bar: what is
 </span><span class="e">live, the requests open or missed, the day&#x27;s activity, and the vault&#x27;s
 </span><span class="e">loose ends. When opened from Gantry or Hyprland it springs out of the icon you clicked;
-</span><span class="e">elsewhere it opens centered. --json prints what it shows instead, for scripts.
+</span><span class="e">elsewhere it opens centered. --window opens the Tier 5 Trust Console window.
+</span><span class="e">--json prints what it shows instead, for scripts.
 </span><span class="e">Settings are in board.toml beside config.json.
 </span><span class="e">
 </span><span class="e">Usage:
@@ -683,6 +687,7 @@ broker request NAME... [--for DUR]        # Ask for grants in the request window
 </span><span class="e">  -h, --help         help for board
       --json         print what the panel shows as JSON and exit
       --tab string   open on this tab: live, asks, register, vault
+      --window       open the Tier 5 Trust Console desktop window
 </span></pre>
 <h3 id="help-broker-doctor---help"><code>broker doctor --help</code></h3>
 <pre class="help"><span class="e">Check vault, binaries, keyring, pcscd, and bar integration
@@ -712,10 +717,16 @@ broker request NAME... [--for DUR]        # Ask for grants in the request window
 </span><span class="e">  broker exec NAME... -- CMD [ARGS...] [flags]
 </span><span class="e">
 </span><span class="e">Flags:
-      --copy-to stringArray   record that CMD copies the secrets to DEST, e.g. host:/path (repeatable)
-</span><span class="e">  -h, --help                  help for exec
-      --reason string         why you need them: logged, and shown to the human with --request
-      --request               ask the human for missing grants in a desktop window, then run
+      --allow-cross-zone       override a trust-zone block (requires a human at a terminal)
+      --copy-to stringArray    record that CMD copies the secrets to DEST, e.g. host:/path (repeatable)
+      --fence                  run CMD inside the Linux sandbox (bwrap or Landlock)
+      --fence-backend string   sandbox backend: auto, bwrap, or landlock
+      --fence-ro stringArray   extra read-only path for --fence (repeatable)
+      --fence-rw stringArray   extra read-write path for --fence (repeatable)
+</span><span class="e">  -h, --help                   help for exec
+      --no-fence               disable the sandbox even if default is on
+      --reason string          why you need them: logged, and shown to the human with --request
+      --request                ask the human for missing grants in a desktop window, then run
 </span></pre>
 <h3 id="help-broker-forget-copy---help"><code>broker forget-copy --help</code></h3>
 <pre class="help"><span class="e">forget-copy drops DEST from the copies broker ls lists, for each NAME or,
@@ -887,6 +898,7 @@ broker request NAME... [--for DUR]        # Ask for grants in the request window
       --private       move an existing public secret to the private tier
       --public        store in the public tier (no touch, not redacted)
       --stdin         read the value from stdin instead of a prompt
+      --zone string   trust zone for this secret: work, personal, or shared
 </span></pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#why-not-zshenv">Why not ~/.zshenv</a></li><li class="l2"><a href="#how-it-works">How it works</a></li><li class="l3"><a href="#tiers">Tiers</a></li><li class="l3"><a href="#grants">Grants</a></li><li class="l3"><a href="#exec-and-redaction">exec and redaction</a></li><li class="l3"><a href="#copies-outside-the-vault">Copies outside the vault</a></li><li class="l3"><a href="#when-theres-no-grant">When there's no grant</a></li><li class="l3"><a href="#approving-from-your-phone">Approving from your phone</a></li><li class="l2"><a href="#install">Install</a></li><li class="l3"><a href="#linux">Linux</a></li><li class="l3"><a href="#macos">macOS</a></li><li class="l3"><a href="#windows">Windows</a></li><li class="l3"><a href="#agent-skill">Agent skill</a></li><li class="l2"><a href="#unlock-strength">Unlock strength</a></li><li class="l2"><a href="#setup">Setup</a></li><li class="l2"><a href="#moving-off-zshenv">Moving off ~/.zshenv</a></li><li class="l2"><a href="#backup-and-restore">Backup and restore</a></li><li class="l3"><a href="#switching-unlocks">Switching unlocks</a></li><li class="l3"><a href="#recovering-without-broker">Recovering without broker</a></li><li class="l2"><a href="#the-audit-log">The audit log</a></li><li class="l2"><a href="#signal-box">Signal Box</a></li><li class="l2"><a href="#threat-model">Threat model</a></li><li class="l2"><a href="#platforms">Platforms</a></li><li class="l2"><a href="#commands">Commands</a></li><li class="l3"><a href="#human-commands">Human commands</a></li><li class="l3"><a href="#agent-commands-never-prompt-in-the-terminal">Agent commands (never prompt in the terminal)</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li><li class="l3"><a href="#help-broker---help">broker --help</a></li><li class="l3"><a href="#help-broker-backup---help">broker backup --help</a></li><li class="l3"><a href="#help-broker-bar---help">broker bar --help</a></li><li class="l3"><a href="#help-broker-board---help">broker board --help</a></li><li class="l3"><a href="#help-broker-doctor---help">broker doctor --help</a></li><li class="l3"><a href="#help-broker-exec---help">broker exec --help</a></li><li class="l3"><a href="#help-broker-forget-copy---help">broker forget-copy --help</a></li><li class="l3"><a href="#help-broker-get---help">broker get --help</a></li><li class="l3"><a href="#help-broker-grant---help">broker grant --help</a></li><li class="l3"><a href="#help-broker-import---help">broker import --help</a></li><li class="l3"><a href="#help-broker-init---help">broker init --help</a></li><li class="l3"><a href="#help-broker-log---help">broker log --help</a></li><li class="l3"><a href="#help-broker-ls---help">broker ls --help</a></li><li class="l3"><a href="#help-broker-phone---help">broker phone --help</a></li><li class="l3"><a href="#help-broker-request---help">broker request --help</a></li><li class="l3"><a href="#help-broker-restore---help">broker restore --help</a></li><li class="l3"><a href="#help-broker-revoke---help">broker revoke --help</a></li><li class="l3"><a href="#help-broker-rm---help">broker rm --help</a></li><li class="l3"><a href="#help-broker-set---help">broker set --help</a></li></ol></aside></main></div>
 <footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
 </body>

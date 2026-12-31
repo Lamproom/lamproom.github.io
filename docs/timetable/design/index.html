@@ -162,7 +162,8 @@ events.</li>
 state and cache files are written 0600 through a temporary file. The daemon holds an
 <code>flock</code> on the lock file for its lifetime: two bars (one per monitor) start
 <code>timetable bar</code> at the same moment, and the loser exits (status 75) instead
-of unlinking the winner's socket. A daemon whose socket file is gone or is
+of unlinking the winner's socket. A lock file that cannot be opened or locked
+is an error (status 1), not a daemon that runs. A daemon whose socket file is gone or is
 another one (the runtime directory was cleaned) cannot be reached: it exits
 within 2 seconds and the bar starts a new one. The cache holds expanded events (titles,
 times, links), the window they cover, when they were read and a hash of the
@@ -177,8 +178,11 @@ whatever runs the bar, and restarting that service stops it. The packaged
 owns it instead: when the unit is enabled or running, the installed binary
 starts the daemon through systemd. The unit restarts it after a crash and
 after <code>timetable restart</code>, except on status 75: another daemon holds the
-lock, or this one ended for want of use. A daemon with no calendar, no bar
-and no drawer ends after an hour, so one left by a test does not stay.</p>
+lock, or this one ended for want of use. The lock is one per runtime
+directory, so a test with a directory of its own gets a daemon of its own,
+which nothing stops when the test ends. A daemon with no calendar, no bar, no
+drawer and no focus block therefore ends after 5 minutes; the next bar or
+command starts it again.</p>
 <p>On Windows the config is under <code>%APPDATA%\timetable</code>; state, cache and the
 runtime directory are <code>state</code>, <code>cache</code> and <code>run</code> under
 <code>%LOCALAPPDATA%\timetable</code>. macOS keeps the Linux layout, with <code>$TMPDIR</code>
@@ -509,6 +513,14 @@ Lua config's <code>hl.dsp.focus({ workspace = 2 })</code>. Last it runs
 fails within 300 ms is an error, shown in the drawer or as a &quot;Could not
 join&quot; notification when a reminder's button asked; otherwise the event is
 marked joined (see the bar). <code>--dry-run</code> only reports the event and link.</p>
+<h3 id="the-green-room">The green room</h3>
+<p>With <code>logbook</code> on <code>PATH</code>, the card's <strong>Green room</strong> button and <code>g</code> run
+<code>logbook greenroom --meeting &lt;title&gt; --join-url &lt;link&gt;</code> detached (0.10 or
+newer): Logbook's window with the camera, the mic's level and the key lights.
+Title and link are arguments, never a shell's. The drawer closes once it has
+run for 300 ms; one that failed by then is said in the drawer. Its Join sends
+<code>join</code> with the event's key to this daemon, once the camera is free, so
+<code>join.workspace</code>, <code>join.opener</code> and the joined mark work as from the drawer.</p>
 <h2 id="editing-in-google-calendar">Editing in Google Calendar</h2>
 <p>Timetable never changes the calendar; it gets you to where you can. A
 click on an event in the drawer (in the day, the rows under it, or the
@@ -1097,6 +1109,10 @@ whether <code>timetable-board</code> starts and is the same version.</p>
 <td>Join the meeting on the card</td>
 </tr>
 <tr>
+<td><kbd>g</kbd></td>
+<td>Open Logbook's green room for it, when Logbook is installed</td>
+</tr>
+<tr>
 <td><kbd>c</kbd></td>
 <td>Copy its link</td>
 </tr>
@@ -1162,7 +1178,7 @@ whether <code>timetable-board</code> starts and is the same version.</p>
 taken before a focused button sees them, so Tab switches the view instead
 of moving the focus; a letter never acts with Ctrl, Alt or Super held (those
 chords are GTK's), and holding one acts once.</p>
-</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#goals">Goals</a></li><li class="l2"><a href="#non-goals">Non-goals</a></li><li class="l2"><a href="#architecture">Architecture</a></li><li class="l2"><a href="#paths">Paths</a></li><li class="l3"><a href="#the-daemons-life">The daemon's life</a></li><li class="l2"><a href="#reading-the-calendar">Reading the calendar</a></li><li class="l2"><a href="#ical-handling">iCal handling</a></li><li class="l2"><a href="#meeting-links">Meeting links</a></li><li class="l2"><a href="#the-bar">The bar</a></li><li class="l2"><a href="#join">Join</a></li><li class="l2"><a href="#editing-in-google-calendar">Editing in Google Calendar</a></li><li class="l2"><a href="#quiet-and-away">Quiet and away</a></li><li class="l2"><a href="#focus-blocks">Focus blocks</a></li><li class="l2"><a href="#reminders">Reminders</a></li><li class="l2"><a href="#anchoring-and-the-drawer">Anchoring and the drawer</a></li><li class="l3"><a href="#the-month">The month</a></li><li class="l2"><a href="#theme">Theme</a></li><li class="l2"><a href="#windows-and-macos">Windows and macOS</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#config-keys">Config keys</a></li><li class="l2"><a href="#commands">Commands</a></li><li class="l2"><a href="#keyboard">Keyboard</a></li></ol></aside></main></div>
+</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#goals">Goals</a></li><li class="l2"><a href="#non-goals">Non-goals</a></li><li class="l2"><a href="#architecture">Architecture</a></li><li class="l2"><a href="#paths">Paths</a></li><li class="l3"><a href="#the-daemons-life">The daemon's life</a></li><li class="l2"><a href="#reading-the-calendar">Reading the calendar</a></li><li class="l2"><a href="#ical-handling">iCal handling</a></li><li class="l2"><a href="#meeting-links">Meeting links</a></li><li class="l2"><a href="#the-bar">The bar</a></li><li class="l2"><a href="#join">Join</a></li><li class="l3"><a href="#the-green-room">The green room</a></li><li class="l2"><a href="#editing-in-google-calendar">Editing in Google Calendar</a></li><li class="l2"><a href="#quiet-and-away">Quiet and away</a></li><li class="l2"><a href="#focus-blocks">Focus blocks</a></li><li class="l2"><a href="#reminders">Reminders</a></li><li class="l2"><a href="#anchoring-and-the-drawer">Anchoring and the drawer</a></li><li class="l3"><a href="#the-month">The month</a></li><li class="l2"><a href="#theme">Theme</a></li><li class="l2"><a href="#windows-and-macos">Windows and macOS</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#config-keys">Config keys</a></li><li class="l2"><a href="#commands">Commands</a></li><li class="l2"><a href="#keyboard">Keyboard</a></li></ol></aside></main></div>
 <footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
 </body>
 </html>

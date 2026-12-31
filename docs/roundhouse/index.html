@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/" class="on" aria-current="page"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a><a href="../freight/"><img src="../marks/freight.svg" alt="" width="22" height="22">Freight</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/roundhouse.svg" alt="" width="56" height="56">
   <div><h1 id="roundhouse">Roundhouse</h1><p>One lamp in your bar. Click it and the whole machine slides out.</p></div>
-  <p class="meta"><span>Version 0.13.0</span><span><code>paru -S lamproom-roundhouse-bin</code></span><span><a href="https://github.com/Lamproom/roundhouse">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 0.15.3</span><span><code>paru -S lamproom-roundhouse-bin</code></span><span><a href="https://github.com/Lamproom/roundhouse">Source on GitHub</a></span></p>
 </header><article><p align="center">
   <img src="../roundhouse/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, whose Roundhouse gauge shows three calm frost rings. A click on it springs the Roundhouse drawer out of it and the view rises with it: FROSTYARCH, calm, a sentence saying nothing is waiting and T3code-agents is busiest, then CPU, CPU temperature, GPU, memory, waiting and network each on a gauge with its last minute's low and high, the CPU temperature charted under them with its heads-up line, and CPU by app split into one bar. A click on Memory charts memory instead, and a click on 24h shows the last day as a band. The Network tab shows the way out from here to the router, with the internet and DNS not checked, the public IP hidden behind a button, the links, and each app's download and upload on a log scale. The Storage tab splits all local space by disk and lists each drive's temperature against its limit and its filesystems' fill. A click outside closes the drawer and the view comes back down to the bar.">
 </p>
@@ -42,7 +42,8 @@ Roundhouse replaces.</p>
 <li><strong>One lamp.</strong> The bar shows a single dot. It turns amber or red only when
 something needs you: a filesystem filling up or turned read-only, a
 degraded array, a drive or CPU running hot, memory pressure, a process
-killed for memory, a failed service, a kernel or NVIDIA driver that was
+killed for memory, a program that crashed, a drive that says it is
+failing, a failed service, a kernel or NVIDIA driver that was
 replaced under you and waits for a reboot. The tooltip says why, and a click shows the rest. A
 two-second spike does not change it, a CPU boosting to its limit is not an
 alarm until it sits there, and a value hovering at a line does not make it
@@ -70,7 +71,7 @@ own. An empty config file is a working setup.</li>
 <tbody>
 <tr>
 <td><strong>Machine</strong></td>
-<td>Why is it slow right now? A sentence first (&quot;Calm. Nothing is waiting on CPU, memory or disk. Busiest is Godot, 2.4 of 16 cores, and it yields to you.&quot;), then the vital signs, each on a gauge that runs up to the part's own limit, tinted where the lamp would turn yellow and red, with the last minute's low and high as a band: CPU, CPU temperature, GPU, memory, how much work is waiting (pressure stall, PSI), and the network against the link's speed. Click one to chart it with its high and low labelled, over the last minute, hour or day (the daemon keeps a day of each, saved across restarts). CPU by app is one bar of every core split by app, counted from each app's cgroup and hatched where the work yields (idle weight or nice, like a <code>lowprio</code> build). One click down: each core's load, each app's cap, wait and busiest commands, memory by app (40 Chrome processes read as one line, Switchyard jobs as their repo and step), audio (PipeWire's quantum, latency, DSP load and dropouts, each sound card playing or recording, MIDI devices) and fans. When the CPU runs hot, the lamp's reason names the app doing most of the work.</td>
+<td>Why is it slow right now? A sentence first (&quot;Calm. Nothing is waiting on CPU, memory or disk. Busiest is Godot, 2.4 of 16 cores, and it yields to you.&quot;), then the vital signs, each on a gauge that runs up to the part's own limit, tinted where the lamp would turn yellow and red, with the last minute's low and high as a band: CPU, CPU temperature, GPU, memory, how much work is waiting (pressure stall, PSI), and the network against the link's speed. Click one to chart it with its high and low labelled, over the last minute, hour or day (the daemon keeps a day of each, saved across restarts). CPU by app is one bar of every core split by app, counted from each app's cgroup and hatched where the work yields (idle weight or nice, like a <code>lowprio</code> build). One click down: each core's load, each app's cap, wait and busiest commands, memory by app (40 Chrome processes read as one line, Switchyard jobs as their repo and step), audio (PipeWire's quantum, latency, DSP load and dropouts, each sound card playing or recording, MIDI devices), fans, and any program that crashed in the last day. When the CPU runs hot, the lamp's reason names the app doing most of the work.</td>
 </tr>
 <tr>
 <td><strong>Network</strong></td>
@@ -82,11 +83,11 @@ own. An empty config file is a working setup.</li>
 </tr>
 <tr>
 <td><strong>Storage</strong></td>
-<td>Where did my space go? All local space as one bar split by disk, then each physical disk with its model and its temperature on a gauge up to the drive's own limit, and the filesystems on it, each filling toward the lamp's 85% and 95% lines. btrfs subvolumes and bind mounts fold into one line. Network shares are sized on a helper thread with a deadline, so a NAS that went away never stalls anything, and automount points that nobody has opened are listed without being woken.</td>
+<td>Where did my space go? All local space as one bar split by disk, then each physical disk with its model and its temperature on a gauge up to the drive's own limit, and the filesystems on it, each filling toward the lamp's 85% and 95% lines. btrfs subvolumes and bind mounts fold into one line. Network shares are sized on a helper thread with a deadline, so a NAS that went away never stalls anything, and automount points that nobody has opened are listed without being woken. Then each drive's own health report (wear, spare blocks, media errors), how much the trash, pacman's cache and other caches hold, with buttons to look inside or clean them, and Snapper's snapshots with how full <code>/boot</code> is against the point where limine-snapper-sync drops old entries.</td>
 </tr>
 <tr>
 <td><strong>Updates</strong></td>
-<td>What would an update do, and does this machine need a reboot? (Arch and other pacman systems.) A sentence first (&quot;73 updates, and 48 are only rebuilds. This one ends in a reboot, so let plos-origins build finish first.&quot;), then the kernel and driver, new versions with the big jumps on top, rebuilds in a fold, Arch news since your last update, config files to merge, and how old the check is. Buttons start your own update command (<code>topgrade</code> by default) in a terminal now, after the running Switchyard job or at a time you pick; the lamp lights when it stops to ask you something, a click on the lamp goes to its terminal, and the tab says how the last run ended. It counts the security fixes in the pending updates from Debian's security tracker, and the lamp turns red only when one fixes a bug on CISA's list of bugs attackers use.</td>
+<td>What would an update do, and does this machine need a reboot? (Arch and other pacman systems.) A sentence first (&quot;73 updates, and 48 are only rebuilds. This one ends in a reboot, so let plos-origins build finish first.&quot;), then the kernel and driver, new versions with the big jumps on top, rebuilds in a fold, Arch news since your last update, config files to merge, firmware fwupd has an update for, and how old the check is. Buttons start your own update command (<code>topgrade</code> by default) in a terminal now, after the running Switchyard job or at a time you pick; the lamp lights when it stops to ask you something, a click on the lamp goes to its terminal, and the tab says how the last run ended. It counts the security fixes in the pending updates from Debian's security tracker, and the lamp turns red only when one fixes a bug on CISA's list of bugs attackers use.</td>
 </tr>
 </tbody>
 </table></div>
@@ -102,18 +103,28 @@ or gets worse, and <code>--for 7d</code> until then. <code>rh unack</code> takes
 <p><code>rh updates check</code> is what fills the Updates tab. It asks the repositories
 (<code>checkupdates</code>, from pacman-contrib), the AUR (through paru or yay) and Arch
 news, downloads Debian's security tracker and CISA's list of exploited bugs
-(again only when they changed) to compare here, and saves the answer; the
-daemon itself never does. Run it once a day
+(again only when they changed) to compare here, asks fwupd for new firmware
+and each drive for its health, and saves the answer; the daemon itself never
+does. Run it once a day
 from a timer, cron or <a href="../switchyard/">Switchyard</a>.
 It exits 1 with an <code>error:</code> line when it could not ask. Packages you install
 in the meantime leave the list on their own, and the reboot check needs no
 timer. <code>rh updates</code> prints the tab.</p>
+<p><code>rh smart check</code> reads each drive's own health report through <code>smartctl</code>
+(smartmontools), which on most machines only root may do. With
+<code>smart_sudo = true</code> under <code>[health]</code> it uses <code>sudo -n</code>, which works where your
+sudo needs no password for <code>smartctl</code>, and <code>rh updates check</code> then keeps the
+reading fresh.</p>
+<p><code>rh clean</code> lists what the trash and the caches hold. <code>rh clean trash</code> and
+<code>rh clean packages</code> (pacman's cache, keeping two versions of each package)
+show what would go and ask before they delete.</p>
 <p><code>rh updates start</code> opens a terminal that runs <code>rh updates run</code>, which runs
 your update command there and watches it: the step it is on, when it stops at
 a question (the lamp lights, and clicking the lamp brings that terminal
 forward), and how it ended. <code>--after-job</code> waits for the running Switchyard
 job, <code>--at 03:00</code> for a time of day. <code>rh updates log</code> lists how recent runs
-ended, and what each printed is kept for the last 10.</p>
+ended, and what each printed is kept for the last 10. A run that finished
+restarts the Lamproom apps it replaced (<code>lamproom session reload --upgraded</code>).</p>
 <p><code>rh session on</code> starts a recording session, which lasts until <code>rh session off</code> or a click on the session line in the drawer. While it is on, PipeWire
 dropouts and loud fans light the lamp as a heads-up (outside a session a
 stray xrun from a Bluetooth headset is not worth a light), and the session
@@ -125,7 +136,7 @@ it to scripts and agents.</p>
 <pre><code class="language-sh">paru -Sy --pkgbuilds &amp;&amp; paru -S lamproom-roundhouse-bin
 rh doctor
 </code></pre>
-<p>Roundhouse is at 0.13.0. It runs on Linux with Wayland; on macOS and Windows it
+<p>Roundhouse is at 0.15.0. It runs on Linux with Wayland; on macOS and Windows it
 compiles, but reads nothing yet. Under Hyprland the
 drawer opens at the icon you clicked; under sway and niri it opens on the
 monitor you clicked, at the end of the bar that holds the module (left,
@@ -189,9 +200,29 @@ the bar can color it:</p>
 #custom-roundhouse.offline { color: #616e88; }
 </code></pre>
 <p>In the drawer, <kbd>1</kbd>-<kbd>5</kbd> or <kbd>Tab</kbd> switch tabs,
-<kbd>[</kbd> and <kbd>]</kbd> switch machines (linked Switchyard peers), and
-<kbd>Esc</kbd> or a click outside closes it (on Hyprland the click still lands
-where you aimed it).</p>
+<kbd>[</kbd> and <kbd>]</kbd> switch machines (linked Switchyard peers),
+<kbd>o</kbd> (or the <strong>Ops</strong> button) opens the full-screen <strong>Fleet Operations
+&amp; Storage</strong> window, and <kbd>Esc</kbd> or a click outside closes it (on
+Hyprland the click still lands where you aimed it).</p>
+<h2 id="fleet-operations-window-and-new-commands">Fleet Operations window and new commands</h2>
+<p>The bar lamp and 460 px drawer stay focused on fast triage. Open the full
+desktop window with <kbd>o</kbd> or:</p>
+<pre><code class="language-sh">rh open [--view fleet|snapshots|storage] [--host NAME]
+</code></pre>
+<ul>
+<li><strong>Fleet Maintenance</strong>: unified view of this machine and Switchyard/TCP peers,
+preflight readiness checks (<code>rh preflight [--json]</code>), safe upgrade
+orchestration (including <code>lamproom session reload --upgraded --json</code> and
+orphan cleanup), and categorized package/firmware/kernel/NVIDIA diffs.</li>
+<li><strong>Snapshots &amp; Rollback</strong>: Snapper configs paired with <code>limine-snapper-sync</code>
+boot headroom, snapshot diffs, pin/unpin, baseline creation, and guarded
+pruning (<code>rh snapshots [list|diff|pin|unpin|prune|create]</code>).</li>
+<li><strong>Storage &amp; Write-Amp</strong>: daily SMART TBW/wear/temp history and charts
+(<code>rh smart history [--host NAME] [--json]</code>), per-cgroup/process I/O write
+attribution, and top growing directories (<code>rh storage [scan|growth] [--json]</code>).</li>
+<li><strong>Orphan cleanup</strong>: <code>rh clean orphans [--window]</code> lists and asks before
+removing unused dependencies reported by <code>pacman -Qdtq</code>.</li>
+</ul>
 <h2 id="config">Config</h2>
 <p>Everything is optional. <code>~/.config/roundhouse/config.toml</code>:</p>
 <pre><code class="language-toml">[bar]                 # icon* and namespace are for waybar; Gantry draws its own
@@ -214,6 +245,14 @@ tabs = [&quot;machine&quot;, &quot;storage&quot;, &quot;network&quot;, &quot;por
 
 [storage]
 hide = [&quot;/boot&quot;]      # mount points to leave out
+caches = [&quot;~/.cache/paru&quot;, &quot;~/.cache/yay&quot;]  # directories to size beside the trash
+watch_growth = [&quot;~/.t3&quot;, &quot;~/.claude&quot;, &quot;/scratch&quot;, &quot;~/.cache&quot;, &quot;~/.local/state&quot;, &quot;/var/cache/pacman/pkg&quot;]
+
+[health]
+# Crashes of these programs light nothing (* is anything); this is the default:
+ignore_coredumps = [&quot;/tmp/*&quot;, &quot;/var/tmp/*&quot;, &quot;/scratch/*&quot;, &quot;*/target/*&quot;]
+ignore_coredump_cgroups = []  # cgroup globs whose crashes light nothing
+smart_sudo = false    # true reads drive health through sudo -n smartctl
 
 [lamp]
 disk_warn = 85        # percent full
@@ -286,8 +325,9 @@ environment has no display: <code>systemctl --user import-environment WAYLAND_DI
 one, and <code>daemon.log</code> says why the last one ended.</li>
 </ul>
 <h2 id="cost">Cost</h2>
-<p>The daemon reads <code>/proc</code>, <code>/sys</code> and NVML directly and never starts a
-subprocess. With the drawer closed it samples every 5 seconds and only what
+<p>The daemon reads <code>/proc</code>, <code>/sys</code> and NVML directly. The one thing it starts
+programs for is the journal: once a minute a helper thread asks <code>journalctl</code>
+and <code>coredumpctl</code> what was killed or crashed, about 20 ms of work. With the drawer closed it samples every 5 seconds and only what
 the lamp needs; storage refreshes every 30 seconds. With the drawer open it
 samples every second and adds the lists by app, every second for the tab you
 are looking at and every few seconds for the rest.</p>
@@ -312,7 +352,7 @@ for how it works.</p>
 <h2 id="license">License</h2>
 <p>MIT</p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>rh --help</code> prints it in 0.13.0.</p>
+<p class="note">Every command, as <code>rh --help</code> prints it in 0.15.3.</p>
 
 <pre class="help"><span class="e">rh: Roundhouse, a system drawer that opens from your bar
 </span><span class="e">
@@ -322,6 +362,8 @@ for how it works.</p>
 </span><span class="e">  rh show [--tab NAME] [--host NAME] [--center]
                                       open the drawer
 </span><span class="e">  rh hide                             close the drawer
+</span><span class="e">  rh open [--view fleet|snapshots|storage] [--host NAME]
+                                      open the full-screen Fleet Operations window
 </span><span class="e">  rh bar                              the waybar module (prints JSON lines)
 </span><span class="e">  rh session [on|off|toggle]          a recording session: audio dropouts and loud
                                       fans light the lamp (no argument: show it)
@@ -343,6 +385,17 @@ for how it works.</p>
                                       update in this terminal, watched: the lamp
                                       lights when it stops to ask you something
 </span><span class="e">  rh updates log [--json]             how recent update runs ended
+</span><span class="e">  rh preflight [--json]               check readiness before updating or rebooting
+</span><span class="e">  rh smart check                      read each drive&#x27;s own health report (as root,
+                                      or with smart_sudo in the config)
+</span><span class="e">  rh smart history [--host NAME] [--json]
+                                      show daily SMART write/wear/temp history
+</span><span class="e">  rh storage [scan|growth] [--json]   scan watched directories or show growth and writers
+</span><span class="e">  rh snapshots [list|diff|pin|unpin|prune|create] ...
+                                      inspect or manage Snapper snapshots and Limine boot entries
+</span><span class="e">  rh clean [trash|packages|orphans] [--window]
+                                      empty the trash, drop old packages, or remove
+                                      orphan packages; asks first (no argument: list)
 </span><span class="e">  rh history [--since 24h] [--json]   what the lamp said, and when
 </span><span class="e">  rh doctor [--audio]                 check the setup (--audio: is it fit to record?)
 </span><span class="e">  rh daemon                           run the daemon in the foreground
@@ -352,7 +405,7 @@ for how it works.</p>
 </span><span class="e">
 </span><span class="e">Tabs: machine, storage, network, ports, updates.
 </span><span class="e">Config: ~/.config/roundhouse/config.toml
-</span></pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#why">Why</a></li><li class="l2"><a href="#whats-in-the-drawer">What's in the drawer</a></li><li class="l2"><a href="#install">Install</a></li><li class="l2"><a href="#put-it-in-your-bar">Put it in your bar</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#when-something-does-not-work">When something does not work</a></li><li class="l2"><a href="#cost">Cost</a></li><li class="l2"><a href="#whats-next">What's next</a></li><li class="l2"><a href="#development">Development</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li></ol></aside></main></div>
+</span></pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#why">Why</a></li><li class="l2"><a href="#whats-in-the-drawer">What's in the drawer</a></li><li class="l2"><a href="#install">Install</a></li><li class="l2"><a href="#put-it-in-your-bar">Put it in your bar</a></li><li class="l2"><a href="#fleet-operations-window-and-new-commands">Fleet Operations window and new commands</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#when-something-does-not-work">When something does not work</a></li><li class="l2"><a href="#cost">Cost</a></li><li class="l2"><a href="#whats-next">What's next</a></li><li class="l2"><a href="#development">Development</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li></ol></aside></main></div>
 <footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
 </body>
 </html>

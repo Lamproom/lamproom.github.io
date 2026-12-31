@@ -35,10 +35,11 @@ slow?&quot;, &quot;where did my space go?&quot;). Raw counters are there to back
 answer up.</li>
 <li><strong>Zero setup.</strong> Disks, shares, sensors and GPUs are discovered. The look
 is the one every bar drawer shares.</li>
-<li><strong>Cheap when closed.</strong> The daemon never starts subprocesses and samples
-only the lamp's inputs while the drawer is hidden. It talks to the
-internet only when asked to (<code>network.public_ip</code>,
-<code>network.internet_check</code>).</li>
+<li><strong>Cheap when closed.</strong> The daemon samples only the lamp's inputs while the
+drawer is hidden, and a sample never starts a program. The one thing only
+programs can read, the journal, a helper thread asks for once a minute
+(about 20 ms). It talks to the internet only when asked to
+(<code>network.public_ip</code>, <code>network.internet_check</code>).</li>
 </ol>
 <h2 id="non-goals">Non-goals</h2>
 <ul>
@@ -136,6 +137,11 @@ it needs from you. Roundhouse never installs one.</li>
 <tr>
 <td>What <code>rh updates check</code> found</td>
 <td><code>~/.local/state/roundhouse/updates.json</code></td>
+<td><code>ROUNDHOUSE_STATE_DIR</code></td>
+</tr>
+<tr>
+<td>What <code>rh smart check</code> read from the drives</td>
+<td><code>~/.local/state/roundhouse/smart.json</code></td>
 <td><code>ROUNDHOUSE_STATE_DIR</code></td>
 </tr>
 <tr>
@@ -298,6 +304,31 @@ others get the last list.</p>
 <td>every sample</td>
 </tr>
 <tr>
+<td>systemd-oomd's kills</td>
+<td><code>journalctl</code> for the message id systemd logs them with (<code>UNIT</code> for a system unit, <code>USER_UNIT</code> for yours), the ones of the last ten minutes. It kills with plain signals, so neither <code>/proc/vmstat</code> nor a cgroup's <code>memory.events</code> counts them</td>
+<td>on a helper thread, every 60 s</td>
+</tr>
+<tr>
+<td>Crashes</td>
+<td><code>journalctl</code> for <code>SD_MESSAGE_COREDUMP</code> in the last day (falling back to <code>coredumpctl list --json=short</code>), folded by program, without the paths <code>health.ignore_coredumps</code> names, the cgroups <code>health.ignore_coredump_cgroups</code> names, and signals that ask for a dump (<code>SIGQUIT</code>, <code>SIGXCPU</code>, <code>SIGXFSZ</code>, or <code>SI_USER</code> from <code>kill(2)</code>)</td>
+<td>on a helper thread, every 60 s</td>
+</tr>
+<tr>
+<td>Drive health</td>
+<td><code>smart.json</code> (see Drive health), read again only when it changed, matched to drives by <code>wwid</code>, since <code>nvme0n1</code> can be another drive after a reboot; <code>/sys/class/nvme/*/state</code> for a controller the kernel gave up on</td>
+<td>with storage</td>
+</tr>
+<tr>
+<td>Reclaimable space</td>
+<td>the trash, <code>/var/cache/pacman/pkg</code> and <code>storage.caches</code>, added up like <code>du -x</code>: blocks on disk, a hard link once, no links followed, no other filesystem entered, no automount point woken</td>
+<td>on a helper thread, on the Storage tab only, at most every 60 s and never more than 2% of the time</td>
+</tr>
+<tr>
+<td>Snapshots and boot</td>
+<td><code>/etc/snapper/configs/*</code> and each subvolume's <code>.snapshots</code>, where they may be read; <code>LIMIT_USAGE_PERCENT</code>, <code>BOOT_PATH</code> and <code>ESP_PATH</code> in <code>/etc/limine-snapper-sync.conf</code>, each overridden by <code>/etc/default/limine</code>; <code>statvfs</code> on the boot partition when it is mounted; and <code>limine-snapper-sync.service</code> over the system bus</td>
+<td>on a helper thread, on the Storage tab only, every 30 s</td>
+</tr>
+<tr>
 <td>Failed units</td>
 <td><code>ListUnitsFiltered</code> on systemd over the system and session buses' sockets, spoken directly, with a 2 s deadline; units in systemd's <code>transient</code> directories and scopes are left out. On failure it keeps prior units, retries at open-drawer cadence while stale, and adds <code>units</code> to <code>lamp.unwatched</code> after three misses in a row</td>
 <td>on a helper thread, every 10 s open, 60 s closed</td>
@@ -419,6 +450,57 @@ problem) or &quot;rime is unreachable&quot; (the server or the network is).</li>
 <li>An <code>autofs</code> mount point with nothing mounted on it is listed as &quot;on
 demand&quot; and is never touched.</li>
 </ul>
+<h3 id="drive-health">Drive health</h3>
+<p>Reading SMART takes root on most machines, so the daemon does not do it.
+<code>rh smart check</code> does, and so does every <code>rh updates check</code>: it runs
+<code>smartctl --json -H -A -n standby</code> on each NVMe and SATA drive (a sleeping
+disk stays asleep) and writes <code>smart.json</code>. A drive that did not answer keeps
+its last reading, and the tab says how old that is.</p>
+<p>It tries as you first. When only root may read a drive it uses <code>sudo -n</code>, but
+only with <code>health.smart_sudo</code> set, and it never asks for a password. Without
+that, <code>rh updates check</code> says nothing about it and <code>rh smart check</code> exits 1
+with an <code>error:</code> line.</p>
+<p>&quot;Failing&quot; is the drive's own verdict: NVMe's critical warning bits (all but
+the temperature one, which has its own rule), spare blocks at or under the
+drive's threshold, or a SATA drive's failed self-assessment. Media errors are
+NVMe's own count, or on SATA the sectors moved plus the ones waiting to be.</p>
+<p>Every refresh also appends each drive's cumulative bytes written/read, wear,
+spare, temperature, hours and media errors to <code>smart-history.json</code>, keeping
+one latest reading per UTC day for past days (up to 365 days) and today's
+oldest and newest readings so daily write burn rates and 7-day deltas work
+across reboots. <code>rh smart history</code> reads that file (or proxies to a peer via
+<code>smart_history</code>).</p>
+<h3 id="io-write-attribution-and-directory-growth">I/O write attribution and directory growth</h3>
+<p>The collector attributes disk writes per cgroup (reading <code>io.stat</code> and
+skipping virtual layers such as loop and device-mapper when physical block
+majors are present) with a fallback to <code>/proc/&lt;pid&gt;/io</code> per <code>(pid, start_time)</code>
+for desktop sessions where <code>user@UID.service</code> does not delegate the <code>io</code>
+controller. Rolling 7-day hourly totals persist in <code>io-totals.json</code> (saved
+every 10 minutes and on daemon exit) and surface on <code>Snapshot.io_apps</code>.</p>
+<p><code>rh storage scan</code> (also run quietly inside <code>rh updates check</code>) walks
+<code>storage.watch_growth</code> (<code>~/.t3</code>, <code>~/.claude</code>, <code>/scratch</code>, <code>~/.cache</code>,
+<code>~/.local/state</code>, <code>/var/cache/pacman/pkg</code> by default) in parallel with a
+12-second per-root deadline using <code>libc::lstat</code> so unmounted automount points
+stay asleep. Daily snapshots and the top 10 child subdirectories persist in
+<code>storage-growth.json</code> (30-day retention) and are read by the daemon only when
+its mtime changes.</p>
+<h3 id="reclaimable-space">Reclaimable space</h3>
+<p>The Storage tab sizes the trash, pacman's cache and the directories in
+<code>storage.caches</code> (paru's and yay's by default). <strong>Open</strong> shows one in Freight,
+else in the desktop's file manager. <strong>Clean</strong> opens a terminal running
+<code>rh clean trash</code> or <code>rh clean packages</code>, which lists what would go and asks
+first; without a terminal to ask in, it deletes nothing. The trash loses only
+the items it listed, never what a link in it points at, and it refuses while a
+filesystem is mounted inside. Packages go through <code>paccache -k2</code>, so the two
+newest versions of each stay to go back to. The other caches can only be
+opened: Roundhouse does not know what is safe to delete in them.</p>
+<h3 id="snapshots-and-boot">Snapshots and boot</h3>
+<p>Each Snapper config with its number of snapshots and the newest one's age, or
+&quot;not readable&quot; when only root may see them (Snapper's <code>ALLOW_USERS</code> and
+<code>SYNC_ACL</code> change that). The boot partition is drawn against the use at which
+limine-snapper-sync starts to drop snapshot entries (85% unless its config
+says otherwise), also when <code>storage.hide</code> leaves it out of the disks. Its service may be off for good reason: where its Snapper
+plugin is installed, Snapper runs it after each snapshot.</p>
 <h3 id="updates">Updates</h3>
 <p>Asking what is new takes programs and the network, so the daemon does not do
 it. <code>rh updates check</code> does, from whatever timer you have, and writes
@@ -431,6 +513,14 @@ names of your AUR packages to aur.archlinux.org, as updating them does.</li>
 <li><code>https://archlinux.org/feeds/news/</code> through <code>curl</code>.</li>
 <li><code>pacdiff --output</code> for <code>.pacnew</code> and <code>.pacsave</code> files. It cannot see into
 directories only root may read.</li>
+<li><code>fwupdmgr get-updates --no-authenticate --json</code> for firmware, where fwupd is
+installed. fwupd's own timer fetches the list it compares with. When it does
+not answer, the last answer stands and the check does not fail.</li>
+<li><code>pacman -Qdtq</code> for orphan packages (exit 1 with empty output means none),
+pruned against <code>/var/lib/pacman/local</code> between checks.</li>
+<li>SMART from every drive (see Drive health), which does not fail it either.</li>
+<li>A quiet directory growth scan (<code>storage-growth.json</code>), which does not fail
+it either.</li>
 </ul>
 <p>A part that fails keeps what an earlier check found, is named in the tab,
 and makes the command exit 1 with an <code>error:</code> line. A check over two days old
@@ -525,6 +615,13 @@ closing prompt. Before starting a new run, any dead live record left behind
 <code>update-runs.jsonl</code> and keeps what the command printed under
 <code>update-logs/</code>, the newest 10 runs. <code>rh updates log</code> lists the runs.</li>
 </ul>
+<p>A run that finished restarts the Lamproom apps it replaced, with
+<code>lamproom session reload --upgraded</code>, unless a reboot is due anyway. It runs
+in a unit of its own (<code>lamproom-post-update-reload</code>), because it restarts
+Roundhouse too and closing the window must not stop it half way. A failure, or
+no <code>lamproom</code> to run, is a warning in the terminal: the update still counts as
+finished. A dev run with its own <code>ROUNDHOUSE_RUNTIME_DIR</code> leaves the session
+alone.</p>
 <p>The daemon reads the record when its file changes. A live record whose
 runner is gone (its pid no longer runs, or runs with another start time) was
 cut short: the window closed. While a run waits, the lamp is a heads-up on the
@@ -673,6 +770,21 @@ the drawer shows reasons as links to that tab.</p>
 <td></td>
 </tr>
 <tr>
+<td>systemd-oomd</td>
+<td>a unit it killed in the last ten minutes</td>
+<td></td>
+</tr>
+<tr>
+<td>Crashes</td>
+<td>a program that dumped core in the last day, unless <code>health.ignore_coredumps</code> names its path or <code>health.ignore_coredump_cgroups</code> names its cgroup</td>
+<td></td>
+</tr>
+<tr>
+<td>Drive health</td>
+<td>media errors logged, or 90% of the rated writes used</td>
+<td>the drive says it is failing, or the kernel gave up on its controller</td>
+</tr>
+<tr>
 <td>Failed units</td>
 <td>a failed systemd unit, system or user, unless it is a one-off from <code>systemd-run</code> (<code>lamp.units = false</code> turns this off)</td>
 <td></td>
@@ -793,7 +905,8 @@ chatter:</p>
 bus ID or sysfs device name so identical GPUs stay distinct), stable across
 samples, plus a <code>rank: u64</code> ordering severity within a level (disk fullness,
 temperature degrees over <code>act</code>, array errors/missing devices, cumulative
-<code>oom_total</code>). Envelope attack/sustain/release timers, timed acks, settle
+<code>oom_total</code>, media errors, and for crashes and systemd-oomd the time of the
+latest, so an acknowledged one lights the lamp again when it happens again). Envelope attack/sustain/release timers, timed acks, settle
 windows, and auto-session release all use the time since boot, sleep included
 (<code>/proc/uptime</code>), so wall-clock adjustments never stick or expire rules early
 and a night asleep counts as one. <code>rh status</code> without a daemon
@@ -856,7 +969,7 @@ sensor's thresholds come from the point where that part protects itself
 </tr>
 <tr>
 <td>AMD CPU (<code>k10temp</code>, which reports none)</td>
-<td>AMD's TjMax by model: 89°C for the Ryzen 7000 X3D parts, 90°C for the 5800X3D family and the 5700X to 5950X; otherwise the 95°C fallback</td>
+<td>AMD's TjMax by model: 89°C for the Ryzen 7000 X3D parts, 90°C for the 5800X3D family, 5800XT, 5900XT, and the 5700X to 5950X; otherwise the 95°C fallback</td>
 </tr>
 <tr>
 <td>NVIDIA</td>
@@ -946,7 +1059,7 @@ drawn in. It starts on the CPU's temperature over the last minute; 1h and
 24h ask the daemon for its trend (see History) and draw each stretch's
 mean as the line and its low and high as a band, so a spike an hour ago
 still shows. A fetched hour or day serves for a minute.</li>
-<li><strong>Folds.</strong> Cores and apps, memory by app, audio and fans sit one click
+<li><strong>Folds.</strong> Cores and apps, memory by app, audio, fans, and crashes when there are any, sit one click
 down, each with a one-line summary. A fold stays as you left it while
 the drawer runs.</li>
 <li><strong>The way out as a path.</strong> Here, router, internet, DNS: a box per hop
@@ -956,7 +1069,7 @@ off) or it never answers ping, red where it stopped. A mark (a check, <code>?</c
 says the same without color.
 The route, Tailscale, tunnels and the public IP are listed under it.</li>
 <li><strong>Space and ports.</strong> Storage opens with all local space as one bar split
-by disk. Ports group by who can reach them (every interface, one address,
+by disk, and ends with drive health, reclaimable space, and snapshots. Ports group by who can reach them (every interface, one address,
 this machine only), and one owner's ports in a group fold into one line
 (&quot;:53 tcp+udp&quot;, &quot;6 ports&quot;), listed on hover.</li>
 </ul>
@@ -1100,10 +1213,11 @@ request.</p>
 {&quot;cmd&quot;:&quot;ack&quot;,&quot;key&quot;:&quot;fs:/data&quot;,&quot;secs&quot;:604800}
 {&quot;cmd&quot;:&quot;unack&quot;,&quot;key&quot;:&quot;fs:/data&quot;}
 {&quot;cmd&quot;:&quot;trend&quot;,&quot;span&quot;:86400}
+{&quot;cmd&quot;:&quot;smart_history&quot;,&quot;host&quot;:&quot;rime&quot;}
 {&quot;cmd&quot;:&quot;quit&quot;}
 </code></pre>
-<p>Replies are <code>{&quot;ok&quot;:true}</code> with optional <code>snapshot</code>, <code>trend</code>, <code>version</code> or
-<code>error</code>.
+<p>Replies are <code>{&quot;ok&quot;:true}</code> with optional <code>snapshot</code>, <code>trend</code>, <code>smart_history</code>,
+<code>version</code> or <code>error</code>.
 <code>ack</code> without <code>secs</code> lasts until the condition clears or worsens in rank; both
 <code>ack</code> and <code>unack</code> reply with the snapshot after (or error with state reverted if
 persisting fails). <code>session</code> without <code>on</code> toggles, and its reply carries the
@@ -1146,6 +1260,27 @@ subscribed, the daemon starts <code>rh-board</code> (next to <code>rh</code>, el
 holds the show until it subscribes. If it cannot be found, or ends with an
 error within 400 ms (a missing library, no display), the reply to the toggle
 says why and <code>rh toggle</code> exits 1.</p>
+<h2 id="fleet-operations-window-tier-5-open-mode">Fleet Operations window (Tier 5 Open Mode)</h2>
+<p>The bar lamp and 460 px drawer stay focused on 5-second health triage. Pressing
+<code>o</code> or clicking <strong>Ops</strong> in the drawer header (or running <code>rh open [--view fleet|snapshots|storage] [--host NAME]</code>) opens a single-instance desktop window
+(<code>rh-board --window</code>, coordinated through <code>window.sock</code> and <code>window.lock</code> via
+<code>bar_anchor::control</code>) subscribing to <code>SubKind::RemoteBoard</code>:</p>
+<ol>
+<li><strong>Fleet Maintenance</strong>: unified sidebar for this machine and Switchyard/TCP
+peers, live preflight readiness checks (<code>rh preflight --json</code> combining RAM,
+active Switchyard builds, Logbook recording, Coupler flushing drives, active
+update runs, <code>/boot</code> and Snapper baseline, Arch news/merges, and pending
+reboots), safe upgrade orchestration (direct or <code>confirm_button</code> override
+when blocked, <code>--after-job</code>, update check, <code>lamproom session reload --upgraded --json</code>, orphan cleanup), and categorized diffs.</li>
+<li><strong>Snapshots &amp; Rollback</strong>: <code>/boot</code> headroom against <code>limine-snapper-sync</code>,
+baseline snapshot creation, per-config (<code>root</code>, <code>home</code>, <code>sites</code>) list with
+bootable/pinned/pre-post/timeline filters, side-by-side status diffs,
+pin/unpin, and guarded prune (blocks <code>#0</code>, active, default, and pinned
+snapshots).</li>
+<li><strong>Storage &amp; Write-Amp</strong>: per-drive SMART endurance cards with Cairo daily
+write charts (using <code>Ink::of</code> for all themes), per-cgroup/process I/O write
+attribution, and top growing directories with expandable child breakdowns.</li>
+</ol>
 <h2 id="upgrades">Upgrades</h2>
 <p>Installing a new <code>rh</code> replaces the file (<code>install</code> and <code>cargo install</code> write
 a new one), and Linux then shows a running copy's <code>/proc/self/exe</code> as
@@ -1214,7 +1349,7 @@ back, then closes; Tab, Shift+Tab and 1-9 switch tabs; letters never fire
 with Ctrl, Alt or Super held. The arrows, <kbd>h</kbd> and <kbd>l</kbd> are
 Roundhouse's own on top of them. Holding a key steps one tab, not one per
 repeat.</p>
-</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#goals">Goals</a></li><li class="l2"><a href="#non-goals">Non-goals</a></li><li class="l2"><a href="#architecture">Architecture</a></li><li class="l2"><a href="#paths">Paths</a></li><li class="l2"><a href="#sampling">Sampling</a></li><li class="l3"><a href="#storage-rules">Storage rules</a></li><li class="l3"><a href="#updates">Updates</a></li><li class="l3"><a href="#network-by-app">Network by app</a></li><li class="l3"><a href="#memory-by-app">Memory by app</a></li><li class="l3"><a href="#cpu-by-app">CPU by app</a></li><li class="l2"><a href="#the-lamp">The lamp</a></li><li class="l3"><a href="#envelope">Envelope</a></li><li class="l3"><a href="#acknowledging">Acknowledging</a></li><li class="l3"><a href="#what-it-cannot-see">What it cannot see</a></li><li class="l3"><a href="#temperature-limits">Temperature limits</a></li><li class="l2"><a href="#anchoring">Anchoring</a></li><li class="l2"><a href="#reading-at-a-glance">Reading at a glance</a></li><li class="l2"><a href="#look">Look</a></li><li class="l2"><a href="#other-machines">Other machines</a></li><li class="l2"><a href="#history">History</a></li><li class="l2"><a href="#recording-sessions">Recording sessions</a></li><li class="l3"><a href="#audio">Audio</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#upgrades">Upgrades</a></li><li class="l2"><a href="#keyboard">Keyboard</a></li></ol></aside></main></div>
+</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#goals">Goals</a></li><li class="l2"><a href="#non-goals">Non-goals</a></li><li class="l2"><a href="#architecture">Architecture</a></li><li class="l2"><a href="#paths">Paths</a></li><li class="l2"><a href="#sampling">Sampling</a></li><li class="l3"><a href="#storage-rules">Storage rules</a></li><li class="l3"><a href="#drive-health">Drive health</a></li><li class="l3"><a href="#io-write-attribution-and-directory-growth">I/O write attribution and directory growth</a></li><li class="l3"><a href="#reclaimable-space">Reclaimable space</a></li><li class="l3"><a href="#snapshots-and-boot">Snapshots and boot</a></li><li class="l3"><a href="#updates">Updates</a></li><li class="l3"><a href="#network-by-app">Network by app</a></li><li class="l3"><a href="#memory-by-app">Memory by app</a></li><li class="l3"><a href="#cpu-by-app">CPU by app</a></li><li class="l2"><a href="#the-lamp">The lamp</a></li><li class="l3"><a href="#envelope">Envelope</a></li><li class="l3"><a href="#acknowledging">Acknowledging</a></li><li class="l3"><a href="#what-it-cannot-see">What it cannot see</a></li><li class="l3"><a href="#temperature-limits">Temperature limits</a></li><li class="l2"><a href="#anchoring">Anchoring</a></li><li class="l2"><a href="#reading-at-a-glance">Reading at a glance</a></li><li class="l2"><a href="#look">Look</a></li><li class="l2"><a href="#other-machines">Other machines</a></li><li class="l2"><a href="#history">History</a></li><li class="l2"><a href="#recording-sessions">Recording sessions</a></li><li class="l3"><a href="#audio">Audio</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#fleet-operations-window-tier-5-open-mode">Fleet Operations window (Tier 5 Open Mode)</a></li><li class="l2"><a href="#upgrades">Upgrades</a></li><li class="l2"><a href="#keyboard">Keyboard</a></li></ol></aside></main></div>
 <footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
 </body>
 </html>

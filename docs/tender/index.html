@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/" class="on" aria-current="page"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a><a href="../freight/"><img src="../marks/freight.svg" alt="" width="22" height="22">Freight</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/tender.svg" alt="" width="56" height="56">
   <div><h1 id="tender">Tender</h1><p>Fuel gauge for paid image, music and 3D generation budgets.</p></div>
-  <p class="meta"><span>Version 0.7.1</span><span><code>paru -S lamproom-tender-bin</code></span><span><a href="https://github.com/Lamproom/tender">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 0.8.2</span><span><code>paru -S lamproom-tender-bin</code></span><span><a href="https://github.com/Lamproom/tender">Source on GitHub</a></span></p>
 </header><article><p align="center">
   <b>Fuel gauge for paid generation (Nano Banana, ElevenLabs, Suno, Meshy) and Prepay API dispenser for Wayland.</b>
 </p>
@@ -37,13 +37,15 @@
 <li><strong>Paid images are not thrown away:</strong> An image that can't be written goes to <code>~/.local/state/tender/recovered/</code>, an existing file is kept unless you pass <code>--overwrite</code>, and a batch stays collectable until every image in it is saved. A submit whose answer got lost is recorded, and <code>tender batch recover</code> finds the batch instead of buying it again.</li>
 <li><strong>Monthly credits (<code>tender credits</code>):</strong> Each <code>[credits.&lt;name&gt;]</code> table in <code>config.toml</code> is a subscription that refills on a day of the month. ElevenLabs and Meshy balances are read from their APIs through <code>broker</code> (<code>ELEVENLABS_API_KEY</code>, <code>MESHY_API_KEY</code>). Suno has no API keys, so tender signs in to it once in your browser (Log in on its card in the drawer, or <code>tender credits login suno</code>) and reads it with the others from then on. Any other service is reported with <code>tender credits set</code> by whoever just checked. Tender keeps every reading, spots refills (the balance rose), assumes the allowance is back once a reset passes unread, closes a cycle early when credits come back ahead of <code>reset_day</code>, flags a refill that is overdue, and suggests a new <code>reset_day</code> after two refills on another day. It never edits the config.</li>
 <li><strong>Agent skill (<code>skills/tender/SKILL.md</code>):</strong> Guides coding sessions to exhaust Ultra <code>image-generator</code> first, then route paid image jobs through <code>tender batch</code> (and single paid fallbacks through <code>tender gen</code>).</li>
-<li><strong>Bar lamp + GTK4 drawer (<code>tender-board</code>):</strong> One state at a time in the bar (<code>idle</code>, <code>ok</code>, <code>low</code>, <code>cooldown</code>, <code>api-active</code> in Nord orange, <code>api-critical</code> in Nord red, <code>credits-wait</code> when a credit service is empty and refills soon, <code>credits-out</code> when one is empty for longer than <code>credit_long_wait_days</code>, or with <code>notify_mode = &quot;full&quot;</code> <code>credits-ready</code> while one has something left and <code>credits-spent</code> once all are, plus <code>locked</code>, and <code>error</code> when its state can't be read). Click opens the anchored <code>bar-anchor</code> drawer (<code>Overview</code>, <code>Resets</code> and <code>Ledger</code>, plus a detail view per credit service, opened by the Details button on its card); middle-click toggles the API kill-switch; right-click opens AI Studio billing.</li>
+<li><strong>Bar lamp + GTK4 drawer (<code>tender-board</code>) + Tier 5 window:</strong> One state at a time in the bar (<code>idle</code>, <code>ok</code>, <code>low</code>, <code>cooldown</code>, <code>api-active</code> in Nord orange, <code>api-critical</code> in Nord red, <code>critical</code> / <code>warn</code> for spend cap breaches, spikes or imminent renewals &lt;= <code>renewal_urgent_days</code>, <code>credits-wait</code> when a credit service is empty and refills soon, <code>credits-out</code> when one is empty for longer than <code>credit_long_wait_days</code>, or with <code>notify_mode = &quot;full&quot;</code> <code>credits-ready</code> while one has something left and <code>credits-spent</code> once all are, plus <code>locked</code>, and <code>error</code> when its state can't be read). Click opens the anchored <code>388px</code> <code>bar-anchor</code> drawer (<code>Overview</code>, <code>Resets</code> and <code>Ledger</code>, plus a detail view per credit service); press <code>o</code> or click <code>Full ledger [o]</code> to open the Tier 5 Spend &amp; Renewal Ledger window (<code>Overview</code>, <code>Subscriptions</code>, <code>Renewals</code>, <code>API &amp; Credits</code>) with category burn charts, 12-month renewal spike forecast, optional read-only metered pollers (<code>cloudflare</code>, <code>linode</code>, <code>b2</code>, <code>github</code>, <code>gemini-prepay</code>), and deduplicated Telegraph alerts (<code>30d</code> / <code>7d</code> / cap / spike). Middle-click toggles the API kill-switch; right-click opens AI Studio billing.</li>
 </ul>
 <h2 id="commands">Commands</h2>
 <pre><code class="language-sh">tender bar                                   # JSON stream for Gantry or Waybar
 tender toggle [--center]                     # Toggle GTK4 drawer
 tender show [--center]                       # Open the drawer
 tender hide                                  # Close it if it is open
+tender open [--tab &lt;name&gt;] [--demo]          # Open Tier 5 Spend &amp; Renewal Ledger window
+                                             #   tabs: overview, subscriptions, renewals, ledger
 tender status [--json]                       # Show 5h bucket + Prepay wallet
 tender gen [-p|--prompt] &quot;...&quot; -o out.png    # Paid Gemini API generation via broker
   [--model gemini-nano-banana-2.1] [--ref img.png]... [--aspect 1:1] [--size 1K] [--tag name] [--allow-paid] [--overwrite] [--dry-run]
@@ -64,6 +66,10 @@ tender credits set &lt;name&gt; --left N           # Record a balance someone ch
 tender credits spend &lt;name&gt; &lt;credits&gt;        # Record credits spent before the next reading
   [--downloads N] [--what &lt;text&gt;] [--tag &lt;label&gt;]
 tender credits open &lt;name&gt;                   # Open the service's usage page
+tender spend [summary] [--json]              # Subscriptions, renewals, burn &amp; forecast
+tender spend read [&lt;key&gt;...] [--if-granted]  # Poll metered services via broker (read-only)
+tender spend set &lt;key&gt; --usd &lt;amount&gt;        # Record a manual metered spend reading
+tender spend check [--notify] [--json]       # Check budget caps, spikes and renewals (Telegraph)
 tender lock | unlock | lock-toggle           # API kill-switch
 tender deposit &lt;usd&gt; [--reset-spent]         # Set Prepay deposit (optionally new cycle)
 tender topup &lt;usd&gt;                           # Add USD to deposit and clear 402 block
@@ -157,7 +163,41 @@ notify_exclude = [&quot;antigravity&quot;]  # services the lamp leaves out; the 
 <pre><code class="language-toml">[theme_sync]
 font = &quot;Iosevka&quot;   # unset keeps the shared drawer font
 </code></pre>
-<p>Its keys are the ones every drawer shares: <code>1</code>-<code>3</code>, Tab and Shift+Tab switch tabs, and Esc steps back out of a service's detail view, then closes the drawer. Tender's own: <code>r</code> reads balances (only the open service's in its detail view), <code>l</code> locks or unlocks paid API calls, <code>b</code> opens billing, Backspace leaves a detail view. Letters never act with Ctrl, Alt or Super held, or again while held down.</p>
+<h2 id="spend-and-renewals">Spend and renewals</h2>
+<p>Add <code>[budget]</code> and <code>[subscriptions.&lt;key&gt;]</code> entries (plus optional <code>subscriptions_files</code> for private household bills kept outside shared dot-files) to track recurring subscriptions, annual renewals, and metered cloud spend in the Tier 5 Spend &amp; Renewal Ledger window (<code>tender open</code>, or <code>o</code> in the drawer).</p>
+<pre><code class="language-toml">[budget]
+monthly_cap_usd = 0.0          # total monthly spend cap in USD (0 disables)
+spike_pct = 135                # alert when metered spend hits this % of baseline (0 disables)
+renewal_warn_days = 30         # normal Telegraph notice window for renewals
+renewal_urgent_days = 7        # urgent Telegraph notice and lamp window
+telegraph_alerts = true        # send deduplicated alerts via notify-send (Telegraph)
+spend_read_every_mins = 60     # background --if-granted poll interval (0 disables)
+
+# subscriptions_files = [&quot;~/.config/tender/subscriptions.toml&quot;]
+
+[subscriptions.cloudflare]
+name = &quot;Cloudflare&quot;            # optional display name
+category = &quot;cloud&quot;             # grouping category (defaults to &quot;other&quot;)
+amount_usd = 5.0               # recurring price per cadence, or baseline for metered
+cadence = &quot;monthly&quot;            # monthly, quarterly, annual, or metered
+# renew_date = &quot;2027-06-15&quot;    # explicit next renewal date (YYYY-MM-DD)
+# renew_day = 15               # day of month (1-31) when renew_date is unset
+auto_renew = true              # whether the subscription renews automatically
+# monthly_cap_usd = 10.0       # optional per-service cap (0 flags spend above $0)
+# orgs = [&quot;MyOrg&quot;]             # GitHub orgs to poll when poller = &quot;github&quot;
+alert_on_usage = false         # alert on any non-zero metered usage this month
+poller = &quot;cloudflare&quot;          # manual, cloudflare, linode, b2, github, or gemini-prepay
+url = &quot;https://dash.cloudflare.com/&quot;
+# note = &quot;Workers Paid plan&quot;   # optional note shown in the ledger
+</code></pre>
+<ul>
+<li><code>monthly_cap_usd = 0.0</code> is supported on <code>[subscriptions.&lt;key&gt;]</code> to alert on any spend above <code>$0</code>.</li>
+<li><code>alert_on_usage = true</code> emits a Telegraph and lamp warning whenever non-zero metered or private usage is recorded for the current month.</li>
+<li><code>orgs = [&quot;MyOrg&quot;]</code> polls GitHub organization billing and private repository compute alongside the authenticated user when <code>poller = &quot;github&quot;</code>.</li>
+<li>For <code>poller = &quot;cloudflare&quot;</code>, Tender uses <code>CLOUDFLARE_BILLING_TOKEN</code> if present in <code>broker</code>, falling back to <code>CLOUDFLARE_API_TOKEN</code> (requiring <code>Billing Read</code> and <code>Account Analytics Read</code> for spend policies and GraphQL meter overage).</li>
+<li>For <code>poller = &quot;b2&quot;</code>, Tender handles bucket-scoped keys and paginates <code>b2_list_file_versions</code> to estimate storage cost; background <code>--if-granted</code> polls run at most once per 24 hours.</li>
+</ul>
+<p>Its keys are the ones every drawer shares: <code>1</code>-<code>3</code>, Tab and Shift+Tab switch tabs, and Esc steps back out of a service's detail view, then closes the drawer. Tender's own: <code>r</code> reads balances (only the open service's in its detail view), <code>l</code> locks or unlocks paid API calls, <code>o</code> opens the Tier 5 Spend &amp; Renewal Ledger window, <code>b</code> opens billing, Backspace leaves a detail view. Letters never act with Ctrl, Alt or Super held, or again while held down.</p>
 <h2 id="install">Install</h2>
 <p><strong>On Arch</strong>, add <a href="https://github.com/Lamproom/pkgbuilds#install">Lamproom/pkgbuilds</a> to your paru config once, then:</p>
 <pre><code class="language-sh">paru -Sy --pkgbuilds &amp;&amp; paru -S lamproom-tender-bin
@@ -191,7 +231,7 @@ install -Dm755 target/release/tender target/release/tender-board -t ~/.local/bin
 #custom-tender.credits-spent { color: #616e88; }
 </code></pre>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>tender --help</code> prints it in 0.7.1.</p>
+<p class="note">Every command, as <code>tender --help</code> prints it in 0.8.2.</p>
 
 <pre class="help"><span class="e">tender: generation fuel gauge (Nano Banana quota, Prepay, monthly credits) and Prepay API dispenser
 </span><span class="e">
@@ -200,6 +240,9 @@ install -Dm755 target/release/tender target/release/tender-board -t ~/.local/bin
 </span><span class="e">  tender toggle [--center]        Open or close the tender-board drawer
 </span><span class="e">  tender show [--center]          Open the tender-board drawer
 </span><span class="e">  tender hide                     Close the drawer if it is open
+</span><span class="e">  tender open [--tab &lt;name&gt;] [--demo]
+                                  Open the Tier 5 Spend &amp; Renewal Ledger window
+                                  (overview, subscriptions, renewals, ledger)
 </span><span class="e">  tender gen [-p|--prompt] &lt;text&gt; -o|--out &lt;path&gt; [--model &lt;id&gt;] [--ref &lt;img_path&gt;]...
              [--aspect 1:1] [--size 1K] [--tag &lt;label&gt;] [--allow-paid] [--overwrite]
              [--dry-run] [--json]
@@ -232,6 +275,13 @@ install -Dm755 target/release/tender target/release/tender-board -t ~/.local/bin
 </span><span class="e">  tender credits spend &lt;service&gt; &lt;credits&gt; [--downloads N] [--what &lt;text&gt;] [--tag &lt;label&gt;]
                                   Record credits spent, so the balance drops before the next read
 </span><span class="e">  tender credits open &lt;service&gt;   Open the service&#x27;s usage page (`url` in its config)
+</span><span class="e">  tender spend [summary] [--json] Show recurring subscriptions, renewals and burn breakdown
+</span><span class="e">  tender spend read [&lt;key&gt;...] [--if-granted] [--quiet]
+                                  Poll metered services via broker (read-only)
+</span><span class="e">  tender spend set &lt;key&gt; --usd &lt;amount&gt; [--month YYYY-MM] [--note &lt;text&gt;]
+                                  Record a manual metered spend reading
+</span><span class="e">  tender spend check [--notify] [--json]
+                                  Evaluate budget caps, spikes and renewal alerts (Telegraph)
 </span><span class="e">  tender lock                     Lock paid API calls (kill-switch)
 </span><span class="e">  tender unlock                   Unlock paid API calls
 </span><span class="e">  tender lock-toggle              Toggle paid API lock state
@@ -260,7 +310,7 @@ install -Dm755 target/release/tender target/release/tender-board -t ~/.local/bin
 </span><span class="e">  3 bought, but an image was refused or not saved
 </span><span class="e">  4 outcome unknown, may have been bought: do not retry blindly
 </span><span class="e">  5 refused by tender (locked, capped, 402, included quota first)   6 rate limited
-</span></pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#features">Features</a></li><li class="l2"><a href="#commands">Commands</a></li><li class="l2"><a href="#credits">Credits</a></li><li class="l3"><a href="#every-other-key">Every other key</a></li><li class="l3"><a href="#suno-sign-in">Suno sign-in</a></li><li class="l2"><a href="#lamp-modes">Lamp modes</a></li><li class="l2"><a href="#drawer">Drawer</a></li><li class="l2"><a href="#install">Install</a></li><li class="l2"><a href="#gantry">Gantry</a></li><li class="l2"><a href="#waybar">Waybar</a></li><li class="l2"><a href="#command-reference">Command reference</a></li></ol></aside></main></div>
+</span></pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#features">Features</a></li><li class="l2"><a href="#commands">Commands</a></li><li class="l2"><a href="#credits">Credits</a></li><li class="l3"><a href="#every-other-key">Every other key</a></li><li class="l3"><a href="#suno-sign-in">Suno sign-in</a></li><li class="l2"><a href="#lamp-modes">Lamp modes</a></li><li class="l2"><a href="#drawer">Drawer</a></li><li class="l2"><a href="#spend-and-renewals">Spend and renewals</a></li><li class="l2"><a href="#install">Install</a></li><li class="l2"><a href="#gantry">Gantry</a></li><li class="l2"><a href="#waybar">Waybar</a></li><li class="l2"><a href="#command-reference">Command reference</a></li></ol></aside></main></div>
 <footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
 </body>
 </html>

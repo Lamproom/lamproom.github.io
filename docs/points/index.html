@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/" class="on" aria-current="page"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a><a href="../freight/"><img src="../marks/freight.svg" alt="" width="22" height="22">Freight</a></nav><main id="main"><div class="doc"><header class="apphead">
   <img src="../marks/points.svg" alt="" width="56" height="56">
   <div><h1 id="points">Points</h1><p>One lamp for where sound goes. Rules route it; the lamp warns when it&#x27;s wrong.</p></div>
-  <p class="meta"><span>Version 0.5.1</span><span><code>paru -S lamproom-points-bin</code></span><span><a href="https://github.com/Lamproom/points">Source on GitHub</a></span></p>
+  <p class="meta"><span>Version 0.6.2</span><span><code>paru -S lamproom-points-bin</code></span><span><a href="https://github.com/Lamproom/points">Source on GitHub</a></span></p>
 </header><article><p align="center">
   <img src="../points/assets/docs/assets/hero.svg" width="100%" alt="A dark desktop under a floating Gantry bar of frosted pills, with nothing in the media player. Points' inline volume fader in the audio pill reads Desk 42 with a speaker glyph. The headset comes on: the lamp turns to a headset glyph and Nova 42, and a pop-up above the bar says Nova, 42 percent, Nova on. A click on the lamp opens the Points drawer out of it, on the Mixer tab: the Nova headset and the Yeti X mic with their sliders, then the apps: Discord and Slack on workspace 2 playing to Nova, Bulwark on workspace 10 striped and held on Agents, and Discord recording from the Yeti X. A click on Devices lists every output, Nova lit and in use, the desk speakers, the monitor and the silent Agents sink, then the mic. A click outside closes the drawer; the headset goes off, the pop-up says Nova off and the lamp goes back to Desk 42.">
 </p>
@@ -81,13 +81,21 @@ its volume and comes back after, unless you turned it meanwhile.</li>
 <li><strong>A route log that says why.</strong> Every change of output, input or mute is
 written down with its reason; <code>points why</code> prints the last ones.</li>
 </ul>
-<h2 id="whats-in-the-drawer">What's in the drawer</h2>
+<h2 id="whats-in-the-drawer-and-window">What's in the drawer and window</h2>
 <p>A click on the lamp opens the drawer out of it, with the same look and keys
 as every other drawer in the suite. <strong>Mixer</strong> has the output and the mic
 with their sliders, then every app playing or recording with its workspace
 and where it plays. <strong>Devices</strong> lists every output and input, the one in use
 lit; a click makes another the default. <strong>Log</strong> is the route log, newest
 first.</p>
+<p>Click <strong>Open</strong> in the drawer header (or press <kbd>O</kbd>, or run
+<code>points open</code>) for the full <strong>Mixer &amp; Patchbay</strong> window: <strong>Mixer</strong> combines
+master buses, per-app streams, workspace-10 <code>agents_mute</code>, and hardware
+controls side by side; <strong>Patchbay</strong> draws live input-to-app-to-output routes;
+<strong>Hardware</strong> exposes Focusrite Scarlett (48V phantom power, Air, Line/Inst,
+Direct Monitor, monitor/output mix, and Safe mode where the driver provides
+it), Logitech Yeti X (hardware mute and gain), and Arctis Nova Pro tuning
+bridged from Coupler; <strong>Route History</strong> filters <code>points why</code> by event kind.</p>
 <p><kbd>j</kbd>/<kbd>k</kbd> move, <kbd>h</kbd>/<kbd>l</kbd> turn the selected
 row down or up, <kbd>m</kbd> mutes it, <kbd>o</kbd> switches to the next
 output, <kbd>Enter</kbd> on Devices uses the selected device, <kbd>Tab</kbd>
@@ -95,11 +103,13 @@ or <kbd>1</kbd>-<kbd>3</kbd> switch tabs and <kbd>Esc</kbd> closes.</p>
 <h2 id="commands">Commands</h2>
 <pre><code>points toggle [--center] [--view V]  open or close the drawer (V: mixer, devices, log)
 points show [--center] [--view V] | hide
+points open [--view V]            open Mixer &amp; Patchbay (V: mixer, patchbay, hardware, log)
 points vol [up|down|+N|-N|N] [--input] [--quiet]   change a volume, with the pop-up
 points mute [on|off|toggle] [--input] [--quiet]    mute the output or the mic
 points pick [NAME] [--input]      make a device the default by any part of its name
 points next [--input]             switch to the next device that is on
-points mute-workspace [WS]        mute or unmute a workspace's apps (the focused one)
+points mute-workspace [WS] [on|off]  mute, unmute, or toggle a workspace's apps (the focused one)
+points hw [scarlett|yeti|arctis] ... [--json]  inspect or set Scarlett, Yeti X, or Arctis controls
 points move APP [DEVICE|default]  send one app to another output (or input), remembered for its next stream
 points listen [on|off] [APP]      play held apps (a muted workspace's) on the real output while held: bind on to a key's press and off to its release
 points rules [test]               the [[rule]]s; test replays them against what plays now and the apps in the log
@@ -149,7 +159,8 @@ something else draws a volume pop-up (swayosd), stop it, or you'll get two.</p>
 <p><code>~/.config/points/config.toml</code>; every key has a default, and
 <a href="https://github.com/Lamproom/points/blob/main/packaging/examples/config.toml">packaging/examples/config.toml</a> has them
 all. With no file, Points shows every device under its own name, never
-moves the output on its own, and mutes workspace 10. Name your devices and
+moves the output on its own, and mutes workspace 10 (plus streams launched
+under <code>xvfb-run</code>, and any cgroup globs in <code>[workspaces] muted_cgroups</code>). Name your devices and
 give it a route to have it follow the headset:</p>
 <pre><code class="language-toml">[device.arctis]
 name = &quot;Arctis&quot;
@@ -176,7 +187,7 @@ to = &quot;desk&quot;                   # sent there when it starts; `points rul
 <h2 id="license">License</h2>
 <p>MIT</p>
 <h2 id="command-reference">Command reference</h2>
-<p class="note">Every command, as <code>points --help</code> prints it in 0.5.1.</p>
+<p class="note">Every command, as <code>points --help</code> prints it in 0.6.2.</p>
 
 <pre class="help"><span class="e">points: where sound goes, with a lamp, a mixer drawer and a volume pop-up
 </span><span class="e">
@@ -185,6 +196,11 @@ to = &quot;desk&quot;                   # sent there when it starts; `points rul
                                     lamp; V is mixer, devices or log (--tab is the
                                     same as --view)
 </span><span class="e">  points show [--center] [--view V] | hide
+</span><span class="e">  points open [--view V]            open the full Mixer &amp; Patchbay window
+                                    (V: mixer, patchbay, hardware, log)
+</span><span class="e">  points hw [--json]                hardware interface status and controls:
+</span><span class="e">  points hw scarlett &lt;phantom|air|safe|level|monitor|mix|output&gt; VALUE
+</span><span class="e">  points hw yeti &lt;mute|gain&gt; VALUE  (hardware is the same)
 </span><span class="e">  points vol [up|down|+N|-N|N] [--input] [--quiet]
                                     change the output (or input) volume and
                                     show the pop-up (--quiet: no pop-up)
@@ -193,7 +209,8 @@ to = &quot;desk&quot;                   # sent there when it starts; `points rul
 </span><span class="e">  points pick [NAME] [--input]      make a device the default by any part of its
                                     name; no NAME opens the drawer&#x27;s devices
 </span><span class="e">  points next [--input]             switch to the next device that is on
-</span><span class="e">  points mute-workspace [WS]        mute or unmute the apps on a workspace
+</span><span class="e">  points mute-workspace [WS] [on|off]
+                                    mute or unmute the apps on a workspace
                                     (the focused one by default)
 </span><span class="e">  points move APP [DEVICE|default]  send one app to another output (or input),
                                     remembered for its next stream
@@ -297,6 +314,9 @@ every = 10                       # seconds between fallback probes (10 at least)
 muted = [&quot;10&quot;]                   # `points mute-workspace` changes the live set
 to = &quot;&quot;                          # where their apps go: a device key, &quot;mute&quot;,
                                  # or empty for the first silent device
+muted_cgroups = []               # cgroup globs held even with no window, e.g.
+                                 # [&quot;*app-t3code-agents.slice*&quot;, &quot;*switchyard-*&quot;]
+mute_xvfb = true                 # hold streams launched under xvfb-run
 
 # When Points moves the output or input on its own, a notification card
 # (Telegraph&#x27;s drawer keeps it) says why, with &quot;Back to &lt;device&gt;&quot;.
@@ -367,7 +387,7 @@ hl.bind(&quot;SUPER + SHIFT + M&quot;, hl.dsp.exec_cmd(&quot;points listen off&q
 #custom-points.muted { color: #616e88; }
 #custom-points.amber { color: #ebcb8b; }
 #custom-points.offline { color: #616e88; }
-</pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#why">Why</a></li><li class="l2"><a href="#whats-in-the-drawer">What's in the drawer</a></li><li class="l2"><a href="#commands">Commands</a></li><li class="l2"><a href="#install">Install</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li><li class="l2"><a href="#example-files">Example files</a></li><li class="l3"><a href="#example-configtoml">config.toml</a></li><li class="l3"><a href="#example-hyprland-bindslua">hyprland-binds.lua</a></li><li class="l3"><a href="#example-waybar-modulesjsonc">waybar-modules.jsonc</a></li><li class="l3"><a href="#example-waybar-stylecss">waybar-style.css</a></li></ol></aside></main></div>
+</pre></article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#why">Why</a></li><li class="l2"><a href="#whats-in-the-drawer-and-window">What's in the drawer and window</a></li><li class="l2"><a href="#commands">Commands</a></li><li class="l2"><a href="#install">Install</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#license">License</a></li><li class="l2"><a href="#command-reference">Command reference</a></li><li class="l2"><a href="#example-files">Example files</a></li><li class="l3"><a href="#example-configtoml">config.toml</a></li><li class="l3"><a href="#example-hyprland-bindslua">hyprland-binds.lua</a></li><li class="l3"><a href="#example-waybar-modulesjsonc">waybar-modules.jsonc</a></li><li class="l3"><a href="#example-waybar-stylecss">waybar-style.css</a></li></ol></aside></main></div>
 <footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
 </body>
 </html>

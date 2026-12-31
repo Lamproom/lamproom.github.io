@@ -176,6 +176,61 @@ crop and the PNG can fail the shot.</p>
 <p>A region includes both corners and is cut to what the monitors show; one
 that falls entirely off them is not a selection and the picker waits.
 Colour mode is one press on a pixel. A held key counts once.</p>
+<h3 id="the-ruler">The ruler</h3>
+<p><code>lineside ruler</code> is a pick in ruler mode, on the frozen frame and with no
+other mode to step to. <code>rule</code> in <code>pick.rs</code> has its rules and <code>ruler.rs</code> what it
+says about a measurement.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Ruler</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Press</td>
+<td>the first end, then the second</td>
+</tr>
+<tr>
+<td>Press within 6 px of the first end</td>
+<td>ignored (a bouncing switch)</td>
+</tr>
+<tr>
+<td>Drag of more than 6 px, release</td>
+<td>the measurement, from press to release</td>
+</tr>
+<tr>
+<td>Press within 6 px of the second end, or of where the button let go until the pointer has left</td>
+<td>picks that end up again: a drag that dropped carries on. Before the pointer has left, the end stays put for the first 6 px (a bouncing switch)</td>
+</tr>
+<tr>
+<td>Press anywhere else, once measured</td>
+<td>the first end of another</td>
+</tr>
+<tr>
+<td>Shift held</td>
+<td>the second end goes level with the first, straight above or below it, or to a square's corner, whichever is nearest; a square stops at the edge of the desk</td>
+</tr>
+<tr>
+<td>Enter, or Copy on the label once measured</td>
+<td>takes what is shown, measured to the pointer if there is no second end yet</td>
+</tr>
+<tr>
+<td>Esc, right-click, Backspace</td>
+<td>close</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Both end pixels count, as in a region. Sizes are logical pixels. On a scaled
+monitor the size in its own pixels is given too, with each edge rounded, at
+the scale of the monitor most of the measurement is on.</li>
+<li>A line one pixel thick is as long as its long side. A ratio is written in
+whole numbers up to 32 (<code>16:9</code>), else as <code>2.39:1</code>.</li>
+<li>The daemon answers <code>Capture</code> with <code>measure {rect, scale, pixels}</code> and keeps
+nothing. Whoever asked (the CLI or the drawer) copies <code>WxH</code>.</li>
+</ul>
 <h3 id="marks">Marks</h3>
 <p>With the pen armed, whatever would finish the pick (a second corner, a
 window, a monitor, Space, a digit) keeps it open on that selection instead,
@@ -533,7 +588,7 @@ something else was copied in the meantime, that stays. Wayland forgets a
 selection when its owner exits, so a daemon that quits leaves its own in
 <code>$XDG_RUNTIME_DIR/lineside/clipboard/left</code> (mode 0600), and one that starts
 within a minute puts it back, unless something else is on the clipboard.</li>
-<li><strong>Notifications.</strong> <code>lineside colour --notify</code> and <code>lineside text --notify</code>
+<li><strong>Notifications.</strong> <code>lineside colour --notify</code>, <code>lineside ruler --notify</code> and <code>lineside text --notify</code>
 call <code>org.freedesktop.Notifications.Notify</code> directly over session D-Bus
 with Lineside's name and icon and the server's own timeout, failing silently
 when no notification server answers. A withheld shot sends one without
@@ -561,7 +616,7 @@ reply line, except <code>Subscribe</code>, which keeps the connection and gets e
 <code>Share {windows, allow_token, session, modes, app, restore, token}</code>, <code>EndShare {token}</code>, <code>Add {path, app, what, from}</code>, <code>Outgoing {id, edited, crop, base_size, base_mtime}</code>, <code>CopyImage {path}</code>, <code>CopyText {text}</code>, <code>Presence {open}</code>, <code>Quit</code>.</p>
 <p>A selection has its mode, rectangle, monitor, window and <code>marks</code> (in layout
 coordinates). A reply has <code>ok</code> and, as needed, <code>error</code>, <code>snapshot</code>, <code>version</code>, <code>shot</code>,
-<code>selection</code>, <code>colour</code>, <code>text</code>, <code>line</code>, <code>source</code>, <code>path</code>, <code>redacted</code>, <code>withheld</code>, <code>tidied</code>, <code>cancelled</code>, <code>stale</code>.</p>
+<code>selection</code>, <code>colour</code>, <code>measure</code>, <code>text</code>, <code>line</code>, <code>source</code>, <code>path</code>, <code>redacted</code>, <code>withheld</code>, <code>tidied</code>, <code>cancelled</code>, <code>stale</code>.</p>
 <p>Events to the board: <code>Snapshot</code>, <code>Show {anchor}</code>, <code>Toggle {anchor}</code>,
 <code>Hide</code>, <code>Pick {spec}</code>, <code>EndPick {id}</code>, <code>Pin {path, monitor}</code>, <code>Quit</code>. The bar gets its line only.</p>
 <h2 id="config">Config</h2>
@@ -571,7 +626,7 @@ has them. <code>packaging/examples/config.toml</code> is every key with its defa
 <code>[lamp] fresh_minutes</code>,
 <code>[share] ask, monitor, remember_secs, restore</code>, <code>[edit] command, backend</code>, <code>[bar] namespace, show_count</code>,
 <code>[drawer] width, max_height, gap</code>, <code>[theme] font</code>, <code>[[tidy]] app, older_than_days, action, to</code>.</p>
-</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#pieces">Pieces</a></li><li class="l2"><a href="#a-shot">A shot</a></li><li class="l3"><a href="#the-pickers-rules">The picker's rules</a></li><li class="l3"><a href="#marks">Marks</a></li><li class="l3"><a href="#naming">Naming</a></li><li class="l2"><a href="#text">Text</a></li><li class="l2"><a href="#retakes-and-pairs">Retakes and pairs</a></li><li class="l2"><a href="#pins">Pins</a></li><li class="l2"><a href="#tidy">Tidy</a></li><li class="l2"><a href="#the-shelf">The shelf</a></li><li class="l2"><a href="#redaction">Redaction</a></li><li class="l2"><a href="#adding-outside-pictures">Adding outside pictures</a></li><li class="l2"><a href="#asks">Asks</a></li><li class="l2"><a href="#the-lamp">The lamp</a></li><li class="l2"><a href="#the-share-picker">The share picker</a></li><li class="l2"><a href="#the-portal">The portal</a></li><li class="l3"><a href="#screenshot">Screenshot</a></li><li class="l2"><a href="#clipboard-notifications-and-quick-annotate">Clipboard, notifications and Quick Annotate</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#config">Config</a></li></ol></aside></main></div>
+</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#pieces">Pieces</a></li><li class="l2"><a href="#a-shot">A shot</a></li><li class="l3"><a href="#the-pickers-rules">The picker's rules</a></li><li class="l3"><a href="#the-ruler">The ruler</a></li><li class="l3"><a href="#marks">Marks</a></li><li class="l3"><a href="#naming">Naming</a></li><li class="l2"><a href="#text">Text</a></li><li class="l2"><a href="#retakes-and-pairs">Retakes and pairs</a></li><li class="l2"><a href="#pins">Pins</a></li><li class="l2"><a href="#tidy">Tidy</a></li><li class="l2"><a href="#the-shelf">The shelf</a></li><li class="l2"><a href="#redaction">Redaction</a></li><li class="l2"><a href="#adding-outside-pictures">Adding outside pictures</a></li><li class="l2"><a href="#asks">Asks</a></li><li class="l2"><a href="#the-lamp">The lamp</a></li><li class="l2"><a href="#the-share-picker">The share picker</a></li><li class="l2"><a href="#the-portal">The portal</a></li><li class="l3"><a href="#screenshot">Screenshot</a></li><li class="l2"><a href="#clipboard-notifications-and-quick-annotate">Clipboard, notifications and Quick Annotate</a></li><li class="l2"><a href="#protocol">Protocol</a></li><li class="l2"><a href="#config">Config</a></li></ol></aside></main></div>
 <footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
 </body>
 </html>

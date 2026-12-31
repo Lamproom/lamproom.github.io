@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home on" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a><a href="../freight/"><img src="../marks/freight.svg" alt="" width="22" height="22">Freight</a></nav><main id="main"><div class="doc wide"><h1>Every command</h1>
 <p>Each app's <code>--help</code>, as its current release prints it. Type to keep only the commands that match.</p>
 <form class="find" role="search" onsubmit="return false"><label for="q">Filter commands</label><input id="q" type="search" placeholder="doctor, toggle, --json…" autocomplete="off"></form>
-<section class="cmds" id="gantry"><h2><img src="../marks/gantry.svg" alt="" width="28" height="28"><a href="../gantry/#command-reference">Gantry</a> <code>gantry</code></h2><pre class="help"><span class="e">gantry 0.13.4 - GTK4 layer-shell bar for Lamproom
+<section class="cmds" id="gantry"><h2><img src="../marks/gantry.svg" alt="" width="28" height="28"><a href="../gantry/#command-reference">Gantry</a> <code>gantry</code></h2><pre class="help"><span class="e">gantry 0.13.5 - GTK4 layer-shell bar for Lamproom
 </span><span class="e">
 </span><span class="e">Commands:
 </span><span class="e">  run [args...]       Start gantry-bar
@@ -38,7 +38,7 @@
 </span><span class="e">  demo-pulse [id]     Preview escalation and drain animations live
 </span><span class="e">  toggle              Show or hide the bar
 </span><span class="e">  shoot &lt;out.png&gt; ... Render headless screenshot via gantry-bar
-</span></pre></section><section class="cmds" id="depot"><h2><img src="../marks/depot.svg" alt="" width="28" height="28"><a href="../depot/#command-reference">Depot</a> <code>lamproom</code></h2><pre class="help"><span class="e">lamproom 0.8.5 - meta-CLI and theme lamp for the Lamproom suite
+</span></pre></section><section class="cmds" id="depot"><h2><img src="../marks/depot.svg" alt="" width="28" height="28"><a href="../depot/#command-reference">Depot</a> <code>lamproom</code></h2><pre class="help"><span class="e">lamproom 0.11.2 - meta-CLI and theme lamp for the Lamproom suite
 </span><span class="e">
 </span><span class="e">Usage:
 </span><span class="e">  lamproom bar        Waybar/Gantry JSON stream for the theme lamp
@@ -50,8 +50,8 @@
                       Manage keyboard, pointer, touchpad, and focus policy
 </span><span class="e">  lamproom portal &lt;status|grants|revoke|release|trigger|doctor&gt;
                       Manage the Lamproom XDG Desktop Portal backend and shortcuts
-</span><span class="e">  lamproom defaults &lt;list|get|set|apps|apply|prune|doctor|export&gt;
-                      Manage XDG default apps (alias: mime)
+</span><span class="e">  lamproom defaults &lt;list|get|set|apps|apply|prune|doctor|export|route|open&gt;
+                      Manage XDG default apps and browser profile routing (alias: mime)
 </span><span class="e">  lamproom doctor [--json] [--fast] [--mime] [--app &lt;id&gt;]
                       Run shared suite checks and parallel per-app doctors
 </span><span class="e">  lamproom status [--json]
@@ -61,8 +61,8 @@
                       tokyo-night, rose-pine, kanagawa, paper, latte)
 </span><span class="e">  lamproom scale [&lt;default|comfort|large|next|0.8..1.6&gt;] [--auto-width|--no-auto-width] [--json]
                       Print or set suite drawer font/layout scale and auto-width
-</span><span class="e">  lamproom scrim [&lt;off|subtle|strong|next&gt;] [--json]
-                      Print or set suite drawer backdrop scrim intensity
+</span><span class="e">  lamproom scrim [on|off|toggle|subtle|strong|next] [--darkness &lt;0..80%|0..0.8&gt;] [--blur &lt;0..100%|0..1&gt;] [--json]
+                      Print or set suite drawer scrim toggle, darkness, and blur
 </span><span class="e">  lamproom setup [--apply] [--app &lt;id&gt;]
                       Inspect or enable suite user services and print manual steps
 </span><span class="e">  lamproom session &lt;start|stop|preflight|status|timeline|reload|mode|run|setup&gt;
@@ -76,6 +76,8 @@
 </span><span class="e">  rh show [--tab NAME] [--host NAME] [--center]
                                       open the drawer
 </span><span class="e">  rh hide                             close the drawer
+</span><span class="e">  rh open [--view fleet|snapshots|storage] [--host NAME]
+                                      open the full-screen Fleet Operations window
 </span><span class="e">  rh bar                              the waybar module (prints JSON lines)
 </span><span class="e">  rh session [on|off|toggle]          a recording session: audio dropouts and loud
                                       fans light the lamp (no argument: show it)
@@ -97,6 +99,17 @@
                                       update in this terminal, watched: the lamp
                                       lights when it stops to ask you something
 </span><span class="e">  rh updates log [--json]             how recent update runs ended
+</span><span class="e">  rh preflight [--json]               check readiness before updating or rebooting
+</span><span class="e">  rh smart check                      read each drive&#x27;s own health report (as root,
+                                      or with smart_sudo in the config)
+</span><span class="e">  rh smart history [--host NAME] [--json]
+                                      show daily SMART write/wear/temp history
+</span><span class="e">  rh storage [scan|growth] [--json]   scan watched directories or show growth and writers
+</span><span class="e">  rh snapshots [list|diff|pin|unpin|prune|create] ...
+                                      inspect or manage Snapper snapshots and Limine boot entries
+</span><span class="e">  rh clean [trash|packages|orphans] [--window]
+                                      empty the trash, drop old packages, or remove
+                                      orphan packages; asks first (no argument: list)
 </span><span class="e">  rh history [--since 24h] [--json]   what the lamp said, and when
 </span><span class="e">  rh doctor [--audio]                 check the setup (--audio: is it fit to record?)
 </span><span class="e">  rh daemon                           run the daemon in the foreground
@@ -150,6 +163,8 @@
                            what each repo needs from you (needs [inspection])
 </span><span class="e">  inspect &lt;repo&gt; --remove-worktrees | --delete-branches
                            clear merged worktrees or branches
+</span><span class="e">  agent-storage [--json] [--cold-days N] [--db-warn-gb F] [--apply --safe-only]
+                           scan agent worktrees, cold transcripts and DB bloat
 </span><span class="e">  add [dir]                scaffold a .yard.toml for a repo
 </span><span class="e">  adopt cron [--from file] [--print]
                            turn your crontab into scheduled tasks
@@ -212,6 +227,7 @@
 </span><span class="e">  waybill go PROJECT                    The line that sets a session to work
                                         through a project&#x27;s ready lane
 </span><span class="e">  waybill lanes                         Each lane&#x27;s count and its first cards
+</span><span class="e">  waybill queue                         Ranked 10-minute human queue (external feeds + picks)
 </span><span class="e">  waybill lint [--strict]               Open tasks that break the house rules,
                                         and recent drops closed as done
 </span><span class="e">  waybill snapshot                      Everything the board draws, as JSON
@@ -246,29 +262,32 @@
 </span><span class="e">  broker [command]
 </span><span class="e">
 </span><span class="e">Human commands:
-</span><span class="e">  backup      Write a passphrase-encrypted copy of the vault
-</span><span class="e">  bar         Print Signal Box&#x27;s lamp for Gantry or waybar, one JSON line per change
-</span><span class="e">  board       Open or close the Signal Box panel from the bar icon
-</span><span class="e">  doctor      Check vault, binaries, keyring, pcscd, and bar integration
-</span><span class="e">  forget-copy Stop listing a copy that exec --copy-to recorded
-</span><span class="e">  get         Print a secret (private needs a fresh touch)
-</span><span class="e">  grant       Let exec use private secrets for a while (one touch)
-</span><span class="e">  import      Move NAME=value lines from a shell env file into the vault
-</span><span class="e">  init        Create the vault, wrapped to one or more unlock identities
-</span><span class="e">  log         Show the audit log
-</span><span class="e">  phone       Approve requests on a phone, with a security key plugged into it
-</span><span class="e">  restore     Rebuild the vault from a backup
-</span><span class="e">  revoke      Drop grants before they expire
-</span><span class="e">  rm          Delete a secret
-</span><span class="e">  set         Store a secret from a hidden prompt or stdin
+</span><span class="e">  backup       Write a passphrase-encrypted copy of the vault
+</span><span class="e">  bar          Print Signal Box&#x27;s lamp for Gantry or waybar, one JSON line per change
+</span><span class="e">  board        Open or close the Signal Box panel from the bar icon
+</span><span class="e">  console      Open the Signal Box Tier 5 Trust Console desktop window
+</span><span class="e">  doctor       Check vault, binaries, keyring, pcscd, and bar integration
+</span><span class="e">  forget-copy  Stop listing a copy that exec --copy-to recorded
+</span><span class="e">  get          Print a secret (private needs a fresh touch)
+</span><span class="e">  grant        Let exec use private secrets for a while (one touch)
+</span><span class="e">  import       Move NAME=value lines from a shell env file into the vault
+</span><span class="e">  init         Create the vault, wrapped to one or more unlock identities
+</span><span class="e">  log          Show the audit log
+</span><span class="e">  phone        Approve requests on a phone, with a security key plugged into it
+</span><span class="e">  restore      Rebuild the vault from a backup
+</span><span class="e">  revoke       Drop grants before they expire
+</span><span class="e">  rm           Delete a secret
+</span><span class="e">  set          Store a secret from a hidden prompt or stdin
+</span><span class="e">  zone         Inspect and manage work vs personal trust zones
 </span><span class="e">
 </span><span class="e">Agent commands (never prompt in the terminal):
-</span><span class="e">  exec        Run CMD with secrets in its environment, redacting its output
-</span><span class="e">  ls          List secrets, tiers, descriptions, grants, and copies (never values)
-</span><span class="e">  request     Ask the human for a grant in a window on their desktop
+</span><span class="e">  exec         Run CMD with secrets in its environment, redacting its output
+</span><span class="e">  fence        Run CMD inside the Linux sandbox (bwrap or Landlock) without secrets
+</span><span class="e">  ls           List secrets, tiers, descriptions, grants, and copies (never values)
+</span><span class="e">  request      Ask the human for a grant in a window on their desktop
 </span><span class="e">
 </span><span class="e">Additional Commands:
-</span><span class="e">  help        Help about any command
+</span><span class="e">  help         Help about any command
 </span><span class="e">
 </span><span class="e">Flags:
 </span><span class="e">  -h, --help      help for broker
@@ -302,7 +321,8 @@
 </span></pre><pre class="help"><span class="e">board toggles Signal Box, the panel behind the lamp in your bar: what is
 </span><span class="e">live, the requests open or missed, the day&#x27;s activity, and the vault&#x27;s
 </span><span class="e">loose ends. When opened from Gantry or Hyprland it springs out of the icon you clicked;
-</span><span class="e">elsewhere it opens centered. --json prints what it shows instead, for scripts.
+</span><span class="e">elsewhere it opens centered. --window opens the Tier 5 Trust Console window.
+</span><span class="e">--json prints what it shows instead, for scripts.
 </span><span class="e">Settings are in board.toml beside config.json.
 </span><span class="e">
 </span><span class="e">Usage:
@@ -313,6 +333,7 @@
 </span><span class="e">  -h, --help         help for board
       --json         print what the panel shows as JSON and exit
       --tab string   open on this tab: live, asks, register, vault
+      --window       open the Tier 5 Trust Console desktop window
 </span></pre><pre class="help"><span class="e">Check vault, binaries, keyring, pcscd, and bar integration
 </span><span class="e">
 </span><span class="e">Usage:
@@ -338,10 +359,16 @@
 </span><span class="e">  broker exec NAME... -- CMD [ARGS...] [flags]
 </span><span class="e">
 </span><span class="e">Flags:
-      --copy-to stringArray   record that CMD copies the secrets to DEST, e.g. host:/path (repeatable)
-</span><span class="e">  -h, --help                  help for exec
-      --reason string         why you need them: logged, and shown to the human with --request
-      --request               ask the human for missing grants in a desktop window, then run
+      --allow-cross-zone       override a trust-zone block (requires a human at a terminal)
+      --copy-to stringArray    record that CMD copies the secrets to DEST, e.g. host:/path (repeatable)
+      --fence                  run CMD inside the Linux sandbox (bwrap or Landlock)
+      --fence-backend string   sandbox backend: auto, bwrap, or landlock
+      --fence-ro stringArray   extra read-only path for --fence (repeatable)
+      --fence-rw stringArray   extra read-write path for --fence (repeatable)
+</span><span class="e">  -h, --help                   help for exec
+      --no-fence               disable the sandbox even if default is on
+      --reason string          why you need them: logged, and shown to the human with --request
+      --request                ask the human for missing grants in a desktop window, then run
 </span></pre><pre class="help"><span class="e">forget-copy drops DEST from the copies broker ls lists, for each NAME or,
 </span><span class="e">without names, for every secret copied there. Use it once the copy is
 </span><span class="e">deleted. The audit log keeps the exec that made it.
@@ -487,6 +514,7 @@
       --private       move an existing public secret to the private tier
       --public        store in the public tier (no touch, not redacted)
       --stdin         read the value from stdin instead of a prompt
+      --zone string   trust zone for this secret: work, personal, or shared
 </span></pre></section><section class="cmds" id="tablet"><h2><img src="../marks/tablet.svg" alt="" width="28" height="28"><a href="../tablet/#command-reference">Tablet</a> <code>tablet</code></h2><pre class="help"><span class="e">tablet: the unified network and VPN lamp for waybar and Gantry
 </span><span class="e">
 </span><span class="e">Usage:
@@ -542,6 +570,9 @@
 </span><span class="e">  logbook mark [--kind K] [--at S] [NOTE...]
                                       mark this moment with an optional tag and aside
 </span><span class="e">  logbook mark --prompt [--center]    open the anchored quick-note popover
+</span><span class="e">  logbook greenroom [--meeting TITLE] [--join-url URL] [--device PATH]
+                                      check your camera, mic and lights before a
+                                      call; Join lets the camera go first
 </span><span class="e">  logbook dictate [toggle|start|stop|cancel|status]
                                       dictate via the configured STT backend
 </span><span class="e">  logbook dictate history [--json]    what was dictated lately
@@ -591,6 +622,11 @@
 </span><span class="e">  layover next [&lt;id&gt;]            start the next run with a hack, or skip the one up next
 </span><span class="e">  layover release                end a hold
 </span><span class="e">  layover warm off|on            turn the night light off until morning, or back on
+</span><span class="e">  layover brightness [get]       how bright the monitors are set, and until when
+</span><span class="e">  layover brightness &lt;10..100&gt; [--until-morning]
+                                 hold them at a percent until the next fade begins, or
+                                 through it until morning
+</span><span class="e">  layover brightness auto        follow the hour again
 </span><span class="e">  layover check                  check the config and list every value looser than shipped
 </span><span class="e">  layover doctor [--json]        check the setup: the daemon, the compositor, Vulkan,
                                  PipeWire, the lock, waybar and the drawer
@@ -655,6 +691,9 @@
 </span><span class="e">  tender toggle [--center]        Open or close the tender-board drawer
 </span><span class="e">  tender show [--center]          Open the tender-board drawer
 </span><span class="e">  tender hide                     Close the drawer if it is open
+</span><span class="e">  tender open [--tab &lt;name&gt;] [--demo]
+                                  Open the Tier 5 Spend &amp; Renewal Ledger window
+                                  (overview, subscriptions, renewals, ledger)
 </span><span class="e">  tender gen [-p|--prompt] &lt;text&gt; -o|--out &lt;path&gt; [--model &lt;id&gt;] [--ref &lt;img_path&gt;]...
              [--aspect 1:1] [--size 1K] [--tag &lt;label&gt;] [--allow-paid] [--overwrite]
              [--dry-run] [--json]
@@ -687,6 +726,13 @@
 </span><span class="e">  tender credits spend &lt;service&gt; &lt;credits&gt; [--downloads N] [--what &lt;text&gt;] [--tag &lt;label&gt;]
                                   Record credits spent, so the balance drops before the next read
 </span><span class="e">  tender credits open &lt;service&gt;   Open the service&#x27;s usage page (`url` in its config)
+</span><span class="e">  tender spend [summary] [--json] Show recurring subscriptions, renewals and burn breakdown
+</span><span class="e">  tender spend read [&lt;key&gt;...] [--if-granted] [--quiet]
+                                  Poll metered services via broker (read-only)
+</span><span class="e">  tender spend set &lt;key&gt; --usd &lt;amount&gt; [--month YYYY-MM] [--note &lt;text&gt;]
+                                  Record a manual metered spend reading
+</span><span class="e">  tender spend check [--notify] [--json]
+                                  Evaluate budget caps, spikes and renewal alerts (Telegraph)
 </span><span class="e">  tender lock                     Lock paid API calls (kill-switch)
 </span><span class="e">  tender unlock                   Unlock paid API calls
 </span><span class="e">  tender lock-toggle              Toggle paid API lock state
@@ -793,8 +839,21 @@
                                     every device: battery, charging, connected
                                     (ls is the same); KIND is mouse, headset,
                                     keyboard, controller, lights or other
-</span><span class="e">  coupler watch [--kind volume] [--json]
-                                    every device (or volume), then a line per change
+</span><span class="e">  coupler watch [--kind volume|phone] [--json]
+                                    every device, volume, or phone, then a line
+                                    per change
+</span><span class="e">  coupler phones [--refresh] [--json]
+                                    Android phone reachability, battery, screen,
+                                    and adb port-5037 status
+</span><span class="e">  coupler phone mirror [PHONE]      mirror a reachable phone with scrcpy
+</span><span class="e">  coupler phone claim PHONE --holder NAME [--pid PID] [--ttl SPAN] [--json]
+                                    hold an exclusive lease on a phone
+</span><span class="e">  coupler phone release PHONE [--holder NAME] [--force]
+                                    release a phone lease
+</span><span class="e">  coupler phone run PHONE [--holder NAME] [--ttl SPAN] -- CMD [ARGS...]
+                                    run a command with a lease, ANDROID_SERIAL,
+                                    and ADB set
+</span><span class="e">  coupler phone restart-adb         restart port 5037 using the SDK adb binary
 </span><span class="e">  coupler volumes [--json]          removable drives, SD cards, and LUKS volumes
                                     (drives is the same)
 </span><span class="e">  coupler drive mount ID [--ro]     mount a removable volume
@@ -806,6 +865,16 @@
 </span><span class="e">  coupler drive handles ID [--json] list processes holding a mount open
 </span><span class="e">  coupler light [on|off|toggle|PRESET]
                                     the key lights (no argument: their state)
+</span><span class="e">  coupler headset [sidetone [LEVEL]|eq [PRESET]]
+                                    the headset&#x27;s sidetone, 0 (off) to 128, and
+                                    its EQ preset: flat, bass, focus or smiley,
+                                    or 0 to 3 (no value: what Coupler last set)
+</span><span class="e">  coupler mat [auto|off|crimson|frost|amber|#RRGGBB|brightness [ZONE] N|left|right|logo N|balance L R [LOGO]|reset] [--json]
+                                    the Corsair MM700 RGB doorway mat
+</span><span class="e">  coupler camera [PRESET|reset|set CONTROL VALUE] [--json]
+                                    V4L2 camera controls (Cam Link 4K)
+</span><span class="e">  coupler scene [NAME|ls] [--json]  run or list declarative desk scenes
+</span><span class="e">  coupler open [--view VIEW]        open Desk Rig Studio (rig, scenes, devices, camera)
 </span><span class="e">  coupler connect DEVICE            connect a paired Bluetooth device, by id or
 </span><span class="e">  coupler disconnect DEVICE         name (any part of it, any case)
 </span><span class="e">  coupler forget DEVICE             remove a paired Bluetooth device from BlueZ
@@ -836,6 +905,11 @@
                                     lamp; V is mixer, devices or log (--tab is the
                                     same as --view)
 </span><span class="e">  points show [--center] [--view V] | hide
+</span><span class="e">  points open [--view V]            open the full Mixer &amp; Patchbay window
+                                    (V: mixer, patchbay, hardware, log)
+</span><span class="e">  points hw [--json]                hardware interface status and controls:
+</span><span class="e">  points hw scarlett &lt;phantom|air|safe|level|monitor|mix|output&gt; VALUE
+</span><span class="e">  points hw yeti &lt;mute|gain&gt; VALUE  (hardware is the same)
 </span><span class="e">  points vol [up|down|+N|-N|N] [--input] [--quiet]
                                     change the output (or input) volume and
                                     show the pop-up (--quiet: no pop-up)
@@ -844,7 +918,8 @@
 </span><span class="e">  points pick [NAME] [--input]      make a device the default by any part of its
                                     name; no NAME opens the drawer&#x27;s devices
 </span><span class="e">  points next [--input]             switch to the next device that is on
-</span><span class="e">  points mute-workspace [WS]        mute or unmute the apps on a workspace
+</span><span class="e">  points mute-workspace [WS] [on|off]
+                                    mute or unmute the apps on a workspace
                                     (the focused one by default)
 </span><span class="e">  points move APP [DEVICE|default]  send one app to another output (or input),
                                     remembered for its next stream
@@ -888,6 +963,10 @@
                                     with focus without asking
 </span><span class="e">  lineside colour [--notify]        pick a pixel: its hex (copied) and the nearest
                                     suite token
+</span><span class="e">  lineside ruler [--notify]         measure the screen: drag, or click two points,
+                                    then Enter copies the size as WxH and prints it
+                                    with the diagonal, ratio and place (Shift:
+                                    straight or square; also `lineside measure`)
 </span><span class="e">  lineside text [--active | --focused] [--notify]
                                     drag over words: their text is copied and
                                     printed (read by tesseract); --notify says
@@ -942,7 +1021,7 @@
 </span><span class="e">Usage:
 </span><span class="e">  concourse [MODE] [--query TEXT]   open the box (closes it when it is open on that mode)
                                     MODE: all, apps, files, clip, notes, capture, windows,
-                                    symbols, power, yard, telegraph, logbook, mark, add, calc, run
+                                    symbols, power, yard, telegraph, logbook, memory, mark, add, calc, run
 </span><span class="e">  concourse toggle [MODE] [--alt-tab]
                                     the same; --alt-tab: releasing Alt picks (windows)
 </span><span class="e">  concourse open [MODE] [--query TEXT]
@@ -957,6 +1036,8 @@
 </span><span class="e">  concourse clip ls [--json]        what history holds, newest first
 </span><span class="e">  concourse clip clear              forget everything that is not pinned
 </span><span class="e">  concourse reindex                 rebuild the file index now
+</span><span class="e">  concourse memory [index|search|stats|--window]
+                                    index or search cross-agent transcripts (Claude, AG, T3)
 </span><span class="e">  concourse status [--json]         the daemon&#x27;s state
 </span><span class="e">  concourse doctor                  check the setup (exits 1 when something is broken)
 </span><span class="e">  concourse restart                 restart the daemon and the box (after an upgrade)
@@ -964,9 +1045,9 @@
 </span><span class="e">  concourse daemon                  run the daemon in the foreground
 </span><span class="e">  concourse --version
 </span><span class="e">
-</span><span class="e">In the box: : clipboard  / files  ; notes  ++ / ;+ capture  ? logbook  ?+ mark note
+</span><span class="e">In the box: : clipboard  / files  ; notes  ++ / ;+ capture  ? logbook  ?? memory  ?+ mark note
 </span><span class="e">  . symbols  $ windows  ! notifications  + new task  = math  &gt; shell line  @TIME yard schedule
-</span></pre></section><section class="cmds" id="freight"><h2><img src="../marks/freight.svg" alt="" width="28" height="28"><a href="../freight/#command-reference">Freight</a> <code>freight</code></h2><pre class="help"><span class="e">freight 0.2.0 - Lamproom file manager, transfer daemon, and XDG FileChooser portal
+</span></pre></section><section class="cmds" id="freight"><h2><img src="../marks/freight.svg" alt="" width="28" height="28"><a href="../freight/#command-reference">Freight</a> <code>freight</code></h2><pre class="help"><span class="e">freight 0.3.1 - Lamproom file manager, transfer daemon, and XDG FileChooser portal
 </span><span class="e">
 </span><span class="e">Usage:
 </span><span class="e">  freight [open] [PATH|URI] [--select PATH]  Open the main window
@@ -977,6 +1058,8 @@
                                              --detach returns at once, and stopping the
                                              command leaves the transfer running
 </span><span class="e">  freight extract ARCHIVE.. DEST [--detach]  Safely extract each archive into a new folder
+</span><span class="e">  freight compress SRC.. ARCHIVE [--detach]  Pack files and folders into a new .zip or
+                                             .tar.zst
 </span><span class="e">  freight pause|resume|cancel JOB            Control a running transfer
 </span><span class="e">  freight dismiss [JOB]                      Forget finished and failed transfers
 </span><span class="e">  freight resolve JOB CONFLICT CHOICE        Answer a transfer that waits for a choice
