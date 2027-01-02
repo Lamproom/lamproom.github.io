@@ -1,6 +1,6 @@
 {
  "bin": "layover",
- "version": "0.10.2",
+ "version": "0.10.3",
  "screens": [
   {
    "cmd": "layover --help",

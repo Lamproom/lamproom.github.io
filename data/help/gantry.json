@@ -1,10 +1,10 @@
 {
  "bin": "gantry",
- "version": "0.13.5",
+ "version": "0.13.6",
  "screens": [
   {
    "cmd": "gantry --help",
-   "text": "gantry 0.13.5 - GTK4 layer-shell bar for Lamproom\n\nCommands:\n  run [args...]       Start gantry-bar\n  init [--dry-run] [--write] [--force] [--path <file>]\n                      Detect Lamproom apps and generate gantry.toml\n  doctor              Check compositor, GTK4, config and installed apps\n  status [--json]     Query running gantry instance\n  reload              Hot-reload gantry.toml (0 ms lamp downtime)\n  theme <name>        Switch palette (nord, gruvbox, catppuccin, paper, daypress, lamproom)\n  ws-style <mode>     Switch workspace mode (tape, rail, shapes, blueprint, heat, text)\n  lamp-style <mode>   Switch lamp style (instruments, waybar, fresnel)\n  edit                Toggle live bar inspector and layout editor\n  push <id> <json>    Push a frame onto lamps.sock (Day 2 push bus)\n  demo-pulse [id]     Preview escalation and drain animations live\n  toggle              Show or hide the bar\n  shoot <out.png> ... Render headless screenshot via gantry-bar\n"
+   "text": "gantry 0.13.6 - GTK4 layer-shell bar for Lamproom\n\nCommands:\n  run [args...]       Start gantry-bar\n  init [--dry-run] [--write] [--force] [--path <file>]\n                      Detect Lamproom apps and generate gantry.toml\n  doctor              Check compositor, GTK4, config and installed apps\n  status [--json]     Query running gantry instance\n  reload              Hot-reload gantry.toml (0 ms lamp downtime)\n  theme <name>        Switch palette (nord, gruvbox, catppuccin, paper, daypress, lamproom)\n  ws-style <mode>     Switch workspace mode (tape, rail, shapes, blueprint, heat, text)\n  lamp-style <mode>   Switch lamp style (instruments, waybar, fresnel)\n  edit                Toggle live bar inspector and layout editor\n  push <id> <json>    Push a frame onto lamps.sock (Day 2 push bus)\n  demo-pulse [id]     Preview escalation and drain animations live\n  toggle              Show or hide the bar\n  shoot <out.png> ... Render headless screenshot via gantry-bar\n"
   }
  ]
 }
