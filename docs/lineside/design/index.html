@@ -69,11 +69,13 @@ cut out, and <code>window --active</code> on one fails and says to take a region
 </li>
 <li>
 <p><strong>Freeze.</strong> With <code>[shots] capture = &quot;auto&quot;</code> (default), Lineside
-captures every <code>wl_output</code> directly via <code>zwlr-screencopy-v1</code> (handling
+captures every <code>wl_output</code> directly via <code>ext-image-copy-capture-v1</code>
+when advertised (falling back to <code>zwlr-screencopy-v1</code>, handling
 <code>Y_INVERT</code>, all eight <code>wl_output</code> transforms, and mixed scales) into
 <code>$XDG_RUNTIME_DIR/lineside/frame.ppm</code> atomically, falling back to
-<code>grim -t ppm</code> if Wayland screencopy is not advertised. <code>&quot;builtin&quot;</code>
-requires <code>zwlr-screencopy-v1</code>; <code>&quot;grim&quot;</code> always spawns <code>grim</code>. The board
+<code>grim -t ppm</code> if neither Wayland capture protocol is advertised.
+<code>&quot;builtin&quot;</code> requires <code>ext-image-copy-capture-v1</code> or <code>zwlr-screencopy-v1</code>;
+<code>&quot;grim&quot;</code> always spawns <code>grim</code>. The board
 shows each monitor's slice of it as a texture under the picker, so
 whatever was on screen (menus, tooltips, the cursor's hover) stays while
 you pick.</p>

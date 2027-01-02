@@ -123,14 +123,15 @@ by you and nobody else, and nothing of them goes through <code>/tmp</code>.</li>
 dictate.</p>
 <h2 id="whats-in-the-drawer">What's in the drawer</h2>
 <p align="center">
-  <img src="../logbook/assets/docs/assets/drawer.png" width="410" alt="The Logbook drawer open on its Now tab, on air: a meeting recording from the default input with a red running clock, a level meter, a field for a quick note, two marks with their times, and Stop, Mark and Note buttons. Below it the three most recent recordings: two meetings with buttons to copy the meeting for an agent, its transcript and its brief, and a screen capture with an Open button.">
+  <img src="../logbook/assets/docs/assets/drawer.png" width="410" alt="The Logbook drawer open on its Now tab, on air: a meeting recording from the default input with a red running clock, a level meter, a field for a quick note, two marks with their times, and Stop, Mark and Note buttons. Below it the three most recent recordings: two meetings with buttons to copy the meeting for an agent, its transcript and its brief, and a screen capture with Open and Frame buttons.">
 </p>
 <p><strong>Now:</strong> the live recording with its clock, a level meter, Stop and Mark, or
 Record meeting, Record screen and Dictate when you're off air. Below that,
 any other app on the mic, the transcript being made (with a progress bar and
 what it's queued behind) and the three most recent recordings.
-<strong>Recordings:</strong> every meeting and capture with its length, Open, Copy and
-Transcribe. <strong>Transcripts:</strong> what's queued, what failed (with Retry) and
+<strong>Recordings:</strong> every meeting and capture with its length, Open, Frame (to grab
+a timestamp or mark to <a href="../lineside/">Lineside</a>), Copy
+and Transcribe. <strong>Transcripts:</strong> what's queued, what failed (with Retry) and
 every meeting's transcript. <strong>Dictations:</strong> your dictation history, newest
 first, with Copy and Type it again (into the window you were in), Pause, and
 Search and correct (when using the optional <code>voxtype</code> backend). <kbd>1</kbd>-<kbd>4</kbd> and <kbd>Tab</kbd> switch tabs,
@@ -158,7 +159,7 @@ logbook setup --systemd
 </code></pre>
 <p>After an upgrade, <code>logbook restart</code> moves the daemon and the drawer to the new
 version. It refuses while something records.</p>
-<p>Logbook is at 0.10 and runs on Linux with Wayland and PipeWire; Hyprland gets
+<p>Logbook is at 0.11 and runs on Linux with Wayland and PipeWire; Hyprland gets
 the exact-icon anchoring. Grab a tarball from the
 <a href="https://github.com/Lamproom/logbook/releases">releases</a> or build it:</p>
 <pre><code class="language-sh"># Arch: the drawer's libraries, PipeWire's headers, and the recorders
@@ -172,7 +173,9 @@ install -Dm755 target/release/logbook target/release/logbook-board -t ~/.local/b
 logbook setup --systemd   # the Switchyard task and a user service
 logbook doctor
 </code></pre>
-<p><code>pw-record</code> ships with PipeWire. <a href="https://github.com/ErikReider/SwayNotificationCenter">swaync</a> is optional.</p>
+<p>Meeting and dictation audio capture natively through PipeWire on Linux (no
+<code>pw-record</code> needed for recording; the green room's mic level meter still uses
+<code>pw-record</code>). <a href="https://github.com/ErikReider/SwayNotificationCenter">swaync</a> is optional.</p>
 <p>Screen captures use <code>gpu-screen-recorder</code> (default on Linux when installed),
 <code>wf-recorder</code>, or <code>ffmpeg</code>, with region selection via <code>lineside</code> or <code>slurp</code>
 (<code>[screen].backend</code> and <code>[screen].picker</code>). Speech-to-text for both dictation
@@ -297,6 +300,8 @@ logbook start | stop [what]          stop with no argument stops everything
 logbook mark [--kind K] [--at S] [NOTE...]
                                      drop a tagged mark and aside at this moment
 logbook mark --prompt                open the anchored quick-note popover
+logbook frame [recording|latest] [--at MM:SS] [--json]
+                                     grab a frame from a screen capture to Lineside
 logbook greenroom [--meeting TITLE] [--join-url URL] [--device PATH]
                                      check camera, mic and lights before a call
 logbook dictate [toggle|start|stop|cancel|status]
@@ -400,7 +405,7 @@ namespace = &quot;waybar&quot;  # layer-shell namespace of the bar
 [meeting]
 dir = &quot;~/Audio/meetings&quot;
 chunk = 900           # seconds per chunk (10 to 86400)
-source = &quot;&quot;           # pw-record --target; empty is the default input
+source = &quot;&quot;           # PipeWire target.object; empty is the default input
 dnd = true            # Telegraph&#x27;s or swaync&#x27;s do not disturb
 transcribe = true     # queue a transcript on stop
 

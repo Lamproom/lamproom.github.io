@@ -21,7 +21,7 @@
 <div class="layout"><nav class="side" aria-label="Apps"><a class="home" href="../">Overview</a><a class="home on" href="../commands/">Every command</a><a class="home" href="../config/">Every config file</a><p>The bar</p><a href="../gantry/"><img src="../marks/gantry.svg" alt="" width="22" height="22">Gantry</a><a href="../depot/"><img src="../marks/depot.svg" alt="" width="22" height="22">Depot</a><p>Lamps</p><a href="../roundhouse/"><img src="../marks/roundhouse.svg" alt="" width="22" height="22">Roundhouse</a><a href="../switchyard/"><img src="../marks/switchyard.svg" alt="" width="22" height="22">Switchyard</a><a href="../waybill/"><img src="../marks/waybill.svg" alt="" width="22" height="22">Waybill</a><a href="../credential-broker/"><img src="../marks/credential-broker.svg" alt="" width="22" height="22">Signal Box</a><a href="../tablet/"><img src="../marks/tablet.svg" alt="" width="22" height="22">Tablet</a><a href="../logbook/"><img src="../marks/logbook.svg" alt="" width="22" height="22">Logbook</a><a href="../layover/"><img src="../marks/layover.svg" alt="" width="22" height="22">Layover</a><a href="../daypress/"><img src="../marks/daypress.svg" alt="" width="22" height="22">Daypress</a><a href="../tender/"><img src="../marks/tender.svg" alt="" width="22" height="22">Tender</a><a href="../timetable/"><img src="../marks/timetable.svg" alt="" width="22" height="22">Timetable</a><a href="../tannoy/"><img src="../marks/tannoy.svg" alt="" width="22" height="22">Tannoy</a><a href="../telegraph/"><img src="../marks/telegraph.svg" alt="" width="22" height="22">Telegraph</a><a href="../coupler/"><img src="../marks/coupler.svg" alt="" width="22" height="22">Coupler</a><a href="../points/"><img src="../marks/points.svg" alt="" width="22" height="22">Points</a><a href="../lineside/"><img src="../marks/lineside.svg" alt="" width="22" height="22">Lineside</a><a href="../concourse/"><img src="../marks/concourse.svg" alt="" width="22" height="22">Concourse</a><a href="../freight/"><img src="../marks/freight.svg" alt="" width="22" height="22">Freight</a></nav><main id="main"><div class="doc wide"><h1>Every command</h1>
 <p>Each app's <code>--help</code>, as its current release prints it. Type to keep only the commands that match.</p>
 <form class="find" role="search" onsubmit="return false"><label for="q">Filter commands</label><input id="q" type="search" placeholder="doctor, toggle, --json…" autocomplete="off"></form>
-<section class="cmds" id="gantry"><h2><img src="../marks/gantry.svg" alt="" width="28" height="28"><a href="../gantry/#command-reference">Gantry</a> <code>gantry</code></h2><pre class="help"><span class="e">gantry 0.13.5 - GTK4 layer-shell bar for Lamproom
+<section class="cmds" id="gantry"><h2><img src="../marks/gantry.svg" alt="" width="28" height="28"><a href="../gantry/#command-reference">Gantry</a> <code>gantry</code></h2><pre class="help"><span class="e">gantry 0.13.6 - GTK4 layer-shell bar for Lamproom
 </span><span class="e">
 </span><span class="e">Commands:
 </span><span class="e">  run [args...]       Start gantry-bar
@@ -38,7 +38,7 @@
 </span><span class="e">  demo-pulse [id]     Preview escalation and drain animations live
 </span><span class="e">  toggle              Show or hide the bar
 </span><span class="e">  shoot &lt;out.png&gt; ... Render headless screenshot via gantry-bar
-</span></pre></section><section class="cmds" id="depot"><h2><img src="../marks/depot.svg" alt="" width="28" height="28"><a href="../depot/#command-reference">Depot</a> <code>lamproom</code></h2><pre class="help"><span class="e">lamproom 0.11.2 - meta-CLI and theme lamp for the Lamproom suite
+</span></pre></section><section class="cmds" id="depot"><h2><img src="../marks/depot.svg" alt="" width="28" height="28"><a href="../depot/#command-reference">Depot</a> <code>lamproom</code></h2><pre class="help"><span class="e">lamproom 0.11.3 - meta-CLI and theme lamp for the Lamproom suite
 </span><span class="e">
 </span><span class="e">Usage:
 </span><span class="e">  lamproom bar        Waybar/Gantry JSON stream for the theme lamp
@@ -136,7 +136,7 @@
 </span><span class="e">  ack [id]                 acknowledge failures and missed runs
 </span><span class="e">  approve [id]             let a repo&#x27;s schedule run unattended; without an
                            id, list the ones that wait and what they run
-</span><span class="e">  exec [--mem 16G] [--on &lt;place&gt; | --here] -- &lt;command&gt;
+</span><span class="e">  exec [--mem 16G] [--timeout 20m] [--on &lt;place&gt; | --here] -- &lt;command&gt;
                            run a command on the main line (queued, memory
                            checked, capped) with its output here and its
                            exit code; kept in History. From a repo with
@@ -838,7 +838,7 @@
 </span><span class="e">  coupler devices [--kind KIND] [--json]
                                     every device: battery, charging, connected
                                     (ls is the same); KIND is mouse, headset,
-                                    keyboard, controller, lights or other
+                                    keyboard, controller, deck, lights or other
 </span><span class="e">  coupler watch [--kind volume|phone] [--json]
                                     every device, volume, or phone, then a line
                                     per change

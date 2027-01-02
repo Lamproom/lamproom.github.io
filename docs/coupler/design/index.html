@@ -87,6 +87,11 @@ file and the Elgato request helper, so every rule below has a test there.</p>
 <td>HTTP, <code>GET</code> and <code>PUT /elgato/lights</code> on port 9123</td>
 <td>One request per light every <code>[lights] poll_seconds</code> (60), and right after any change Coupler makes</td>
 </tr>
+<tr>
+<td>Switchyard peer (Steam Deck)</td>
+<td><code>[deck] command</code> (<code>yard peers --json</code>)</td>
+<td>One command every <code>[deck] poll_seconds</code> (60) when <code>[deck] peer</code> is set; idle otherwise</td>
+</tr>
 </tbody>
 </table></div>
 <p>Signals are matched by the sender's unique name, and <code>NameOwnerChanged</code>
@@ -127,7 +132,7 @@ the rest of the session. A device you forget leaves the list at once and
 does not come back as a UPower row; its last public line has
 <code>&quot;removed&quot;: true</code>.</p>
 <p>The list is ordered connected first, then by kind (mouse, keyboard,
-headset, controller, other, lights), then by name. Each device carries
+headset, controller, deck, other, lights), then by name. Each device carries
 <code>since</code>: when it last connected or disconnected.</p>
 <h3 id="the-headset">The headset</h3>
 <p>The base station's interface <code>input4</code> takes a 2-byte request, <code>06 b0</code>, and
@@ -196,6 +201,18 @@ and <strong>Put back</strong>, which applies the preset again. Writing the confi
 (<code>config_edit.rs</code>) uses <code>toml_edit</code>, so comments and order stay; a
 symlinked config has the file it points at rewritten, and a result that
 would not load is refused.</p>
+<h3 id="steam-deck-switchyard-peer">Steam Deck (Switchyard peer)</h3>
+<p>When <code>[deck] peer</code> is configured (and <code>enabled = true</code>), Coupler runs
+<code>[deck] command</code> (<code>yard peers --json</code>, 10 second timeout) every
+<code>[deck] poll_seconds</code> (60) and on drawer open. <code>yard peers --json</code> exits 1
+whenever any peer is down while still printing the JSON array, so exit 1 with
+non-empty stdout is parsed like exit 0.</p>
+<p>The peer appears as <code>yard:&lt;peer&gt;</code> with <code>kind: &quot;deck&quot;</code> and <code>via: &quot;switchyard&quot;</code>.
+Only <code>state: &quot;up&quot;</code> counts as connected, reading <code>summary.health.battery</code> (or
+top-level <code>health.battery</code> as fallback) with percent clamped to 0..100.
+Switchyard keeps the last battery summary after a peer drops, so any other
+state is listed disconnected with no battery or charging value. Without
+<code>[deck] peer</code> set, Coupler does not spawn <code>yard</code>.</p>
 <h3 id="following-logbook-layover-and-signal-box">Following Logbook, Layover, and Signal Box</h3>
 <p>A preset's <code>when</code> names triggers that put it on while they hold, and
 <code>[lights] off_when</code> triggers that turn the lights off (<code>follow.rs</code>).
@@ -709,12 +726,12 @@ last 14 days, at most 200 rows.</p>
 <p>0.1 recorded the history; 0.4 reads it (time left, alerts, wear) and
 brings the lights, the calendar and pairing in.</p>
 <ul>
-<li><strong>Next:</strong> the Steam Deck's battery over its Switchyard peer link, once
-Switchyard's peer health carries a host battery (kind <code>deck</code>, an
-addition to the public JSON). Controllers already come through UPower,
-which reads the kernel's <code>power_supply</code> class.</li>
+<li><strong>0.12:</strong> the Steam Deck's battery over its Switchyard peer link
+(<code>kind: &quot;deck&quot;</code>, id <code>yard:&lt;peer&gt;</code>, configured via <code>[deck] peer</code>).
+Controllers already come through UPower, which reads the kernel's
+<code>power_supply</code> class.</li>
 </ul>
-</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#pieces">Pieces</a></li><li class="l2"><a href="#sources">Sources</a></li><li class="l3"><a href="#bluetooth">Bluetooth</a></li><li class="l3"><a href="#upower">UPower</a></li><li class="l3"><a href="#merging">Merging</a></li><li class="l3"><a href="#the-headset">The headset</a></li><li class="l3"><a href="#key-lights">Key lights</a></li><li class="l3"><a href="#following-logbook-layover-and-signal-box">Following Logbook, Layover, and Signal Box</a></li><li class="l3"><a href="#corsair-mm700-rgb-doorway-mat">Corsair MM700 RGB doorway mat</a></li><li class="l3"><a href="#camera-presets-and-desk-scenes">Camera presets and desk scenes</a></li><li class="l2"><a href="#pairing">Pairing</a></li><li class="l2"><a href="#socket-protocol">Socket protocol</a></li><li class="l2"><a href="#the-lamp">The lamp</a></li><li class="l2"><a href="#store">Store</a></li><li class="l2"><a href="#time-left">Time left</a></li><li class="l2"><a href="#wear">Wear</a></li><li class="l2"><a href="#alerts">Alerts</a></li><li class="l2"><a href="#calls">Calls</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#removable-drives">Removable drives</a></li><li class="l2"><a href="#android-phones">Android phones</a></li><li class="l2"><a href="#drawer">Drawer</a></li><li class="l2"><a href="#later-releases">Later releases</a></li></ol></aside></main></div>
+</article></div><aside class="toc" aria-label="On this page"><p>On this page</p><ol><li class="l2"><a href="#pieces">Pieces</a></li><li class="l2"><a href="#sources">Sources</a></li><li class="l3"><a href="#bluetooth">Bluetooth</a></li><li class="l3"><a href="#upower">UPower</a></li><li class="l3"><a href="#merging">Merging</a></li><li class="l3"><a href="#the-headset">The headset</a></li><li class="l3"><a href="#key-lights">Key lights</a></li><li class="l3"><a href="#steam-deck-switchyard-peer">Steam Deck (Switchyard peer)</a></li><li class="l3"><a href="#following-logbook-layover-and-signal-box">Following Logbook, Layover, and Signal Box</a></li><li class="l3"><a href="#corsair-mm700-rgb-doorway-mat">Corsair MM700 RGB doorway mat</a></li><li class="l3"><a href="#camera-presets-and-desk-scenes">Camera presets and desk scenes</a></li><li class="l2"><a href="#pairing">Pairing</a></li><li class="l2"><a href="#socket-protocol">Socket protocol</a></li><li class="l2"><a href="#the-lamp">The lamp</a></li><li class="l2"><a href="#store">Store</a></li><li class="l2"><a href="#time-left">Time left</a></li><li class="l2"><a href="#wear">Wear</a></li><li class="l2"><a href="#alerts">Alerts</a></li><li class="l2"><a href="#calls">Calls</a></li><li class="l2"><a href="#config">Config</a></li><li class="l2"><a href="#removable-drives">Removable drives</a></li><li class="l2"><a href="#android-phones">Android phones</a></li><li class="l2"><a href="#drawer">Drawer</a></li><li class="l2"><a href="#later-releases">Later releases</a></li></ol></aside></main></div>
 <footer><p>Lamproom is MIT licensed. Marks, colours and type from <a href="https://github.com/Lamproom/brand">Lamproom/brand</a>. The whole bar running together is in <a href="https://github.com/NathanielInman/dotfiles">the dotfiles</a>.</p></footer>
 </body>
 </html>

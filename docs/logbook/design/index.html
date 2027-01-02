@@ -57,7 +57,7 @@ command, an OpenAI-compatible HTTP <code>/v1/audio/transcriptions</code> endpoin
 plain window; nothing else is tested there.</li>
 </ul>
 <h2 id="architecture">Architecture</h2>
-<pre><code>logbook daemon ──owns──&gt; pw-record (one per 15 minute chunk)
+<pre><code>logbook daemon ──owns──&gt; native PipeWire stream (one per 15 minute chunk; LOGBOOK_CAPTURE_CMD for tests)
       │         ──owns──&gt; wf-recorder, ffmpeg (loudness pass)
       │         ──owns──&gt; lowprio logbook transcribe &lt;dir&gt;   (no Switchyard)
       │         ──run───&gt; Switchyard task logbook-transcribe  (with Switchyard)
@@ -116,10 +116,10 @@ thread that lives as long as the daemon.</li>
 <li><strong>A clean signal state.</strong> The daemon blocks SIGTERM, SIGINT and SIGHUP in
 every thread so one thread can <code>sigwait</code> for them. A blocked mask survives
 exec, so each child unblocks them and resets their handlers before exec.
-Without that, pw-record ignores the SIGINT that asks it to finish its file.</li>
+Without that, subprocess recorders ignore the SIGINT that asks them to finish their file.</li>
 </ul>
 <p>Stopping a child sends the stop signal to the group, waits (3 seconds for
-pw-record, 10 for wf-recorder, which writes the MP4 index on exit), then
+command recorders, 10 for wf-recorder, which writes the MP4 index on exit), then
 SIGKILLs whatever is left in the group.</p>
 <p>macOS has process groups but no parent-death signal, so there a child of a
 daemon that died is ended by the next daemon from <code>live.json</code>. Windows has
@@ -161,12 +161,18 @@ the installed one. It refuses while anything records, saves or dictates. Every w
 SIGINT) gives Hyprland's mouse binds back first (<code>Drawer::quit</code>).</p>
 <h2 id="recordings">Recordings</h2>
 <h3 id="meetings">Meetings</h3>
-<p><code>pw-record --rate 16000 --channels 1 --format s16 [--target &lt;source&gt;]</code> into
+<p>On Linux, meeting and dictation audio are captured natively in-process through
+a PipeWire <code>StreamRc</code> (<code>pwcap.rs</code>), requesting 16 kHz mono 16-bit PCM (with
+<code>pcm::Mono16k</code> resampling if the graph negotiates another format) and setting
+<code>target.object</code> when <code>meeting.source</code> is configured. The stream runs on a
+dedicated thread without <code>RT_PROCESS</code>, so disk writes stay off PipeWire's
+realtime clock. Setting <code>LOGBOOK_CAPTURE_CMD</code> overrides this with an external
+recorder for isolated tests. Audio goes into
 <code>&lt;meeting.dir&gt;/&lt;YYYY-MM-DD_HH-MM-SS&gt;/chunk-NNN-HHMMSS.wav</code>, a new chunk every
 <code>meeting.chunk</code> seconds (900). The next chunk starts before the previous one
 is stopped, so no audio falls between them. This is the layout
 <code>meeting-record.sh</code> used, so its folders list and transcribe too.</p>
-<p>A pw-record that exits on its own gets replaced by the next chunk. One that
+<p>A capture stream that exits on its own gets replaced by the next chunk. One that
 dies within 3 seconds of starting is tried again after 1, 2 and 4 seconds,
 with a problem in the drawer, so PipeWire restarting does not end a meeting.
 A fourth failure in a row does, with a &quot;Meeting recording failed&quot;
@@ -178,8 +184,8 @@ of audio is not queued and not called saved.</p>
 <p>The input is the one set when the meeting started; a config saved meanwhile
 does not move it to another mic. Two meetings never share a folder: when the
 second's name is taken, the next one is used.</p>
-<p>Windows and macOS have no pw-record, so the daemon records there itself,
-through cpal (WASAPI, Core Audio), behind the same <code>Recorder</code> trait. One
+<p>Windows and macOS record through cpal (WASAPI, Core Audio), behind the same
+<code>Recorder</code> trait. One
 thread per chunk owns the input stream of <code>meeting.source</code> (a device name;
 empty is the default input), opened only by a meeting start or the next
 chunk of one and closed when the chunk stops. The device's own rate and
@@ -188,7 +194,7 @@ the chunks match Linux's. The header's sizes are written when the chunk
 closes; a daemon that dies mid-chunk leaves them at zero, which the WAV
 reader takes as &quot;to the end of the file&quot;. An overrun or a default input that
 moved loses a moment and goes on. A device that goes away ends the
-chunk, and the ticker starts the next one as it does for a dead pw-record.</p>
+chunk, and the ticker starts the next one as it does for a dropped PipeWire stream.</p>
 <p><strong>Marks.</strong> <code>logbook mark [--kind K] [--at S] [NOTE...]</code> stores seconds of
 the meeting's audio so far (plus optional <code>kind</code>: <code>mark</code>, <code>decision</code>, <code>action</code>,
 <code>question</code>, or <code>quote</code>, and optional <code>note</code>) in the folder's <code>marks.json</code>
@@ -246,6 +252,15 @@ capture stays as recorded when it fails. A capture without a playable length
 in its MP4 header, or no file, is &quot;Screen recording failed&quot;, not a saved one,
 and gets no loudness pass. A recorder that ended by itself is said to have. The snapshot lists captures in the
 pass as <code>saving</code>, and the next capture can record meanwhile.</p>
+<p><strong>Screen marks and frames.</strong> <code>logbook mark</code> while a screen capture records
+saves a mark to <code>&lt;stem&gt;.marks.json</code> beside the capture (seconds since start).
+If a meeting and a screen capture record together, a bare <code>logbook mark</code>
+records the mark in both. <code>logbook frame [recording|latest] [--at MM:SS] [--json]</code> extracts a single PNG frame via <code>ffmpeg</code> into a private <code>0600</code> file
+under <code>$XDG_RUNTIME_DIR/logbook</code> (never <code>/tmp</code>), hands it to
+<code>lineside add FILE --app logbook --what '&lt;stem&gt; at MM:SS' --from logbook:&lt;file&gt;@&lt;seconds&gt;</code>, and deletes the temp PNG on exit. When <code>--at</code> is
+omitted it defaults to <code>00:00</code>. Screen rows in the drawer have a <code>Frame</code>
+button that opens an inline picker offering the capture's marks, <code>Start</code>,
+<code>Mid</code> (when at least 2 seconds long), and a custom <code>MM:SS</code> entry.</p>
 <h3 id="do-not-disturb">Do not disturb</h3>
 <p>While a meeting (<code>meeting.dnd</code>) or screen capture (<code>screen.dnd</code>) records,
 Logbook turns do not disturb on, if it was off, and off again when the last
@@ -259,7 +274,7 @@ nothing happens, and <code>logbook doctor</code> says so.</p>
 <p>The recordings list is a scan of <code>meeting.dir</code> (folders named by start time
 that hold chunks) and <code>screen.dir</code> (<code>recording-YYYYmmdd-HHMMSS.mp4</code>), newest
 first, at most <code>drawer.recent</code>; other files there do not count. Lengths come from the WAV headers (or the file size, while
-pw-record has not written the size yet) and the MP4 <code>moov/mvhd</code> box. A
+the chunk header size is still zero) and the MP4 <code>moov/mvhd</code> box. A
 meeting's transcript is <code>transcript.md</code>, or the old scripts'
 <code>transcript.txt</code>. The daemon scans at start, after a recording or transcript
 ends, and when the drawer opens.</p>
@@ -341,7 +356,8 @@ Capture streams are bound for their info, which names the process behind a
 pipewire-pulse stream (<code>application.process.binary</code>, <code>application.process.id</code>).
 A native client's process is its <code>pipewire.sec.pid</code>, which it cannot change.</p>
 <ul>
-<li>A stream whose pid is one of Logbook's recorders is <strong>ours</strong>.</li>
+<li>A stream whose pid is the daemon itself (native PipeWire capture) or one of
+Logbook's child recorders is <strong>ours</strong>.</li>
 <li>A stream from voxtype (its binary, or its name when it has none) is
 <strong>dictation</strong> while voxtype's state says it listens or types, and for a
 second around that. Held longer, as in voxtype's meeting mode, it is an app
@@ -373,7 +389,7 @@ delegates to <code>voxtype</code> when it resolves to <code>voxtype</code>.</p>
 on <code>PATH</code>, else unavailable.</li>
 <li>Runtime state is written atomically to <code>$XDG_RUNTIME_DIR/logbook/dictation-state</code>
 (<code>idle</code>, <code>recording</code>, <code>transcribing</code>) for key-release wrappers.</li>
-<li>Recording uses <code>capture::start</code> (<code>pw-record</code> on Linux, <code>cpal</code> on Windows and
+<li>Recording uses <code>capture::start</code> (native PipeWire stream on Linux, <code>cpal</code> on Windows and
 macOS) capped at <code>dictate.max_secs</code>.</li>
 <li>Delivery copies text to the daemon's native Wayland clipboard
 (<code>ext-data-control-v1</code>, falling back to <code>wlr-data-control-v1</code>, then
@@ -691,7 +707,7 @@ namespace = &quot;waybar&quot;  # layer-shell namespace of the bar
 [meeting]
 dir = &quot;~/Audio/meetings&quot;
 chunk = 900           # seconds per chunk (10 to 86400)
-source = &quot;&quot;           # pw-record --target; empty is the default input
+source = &quot;&quot;           # PipeWire target.object; empty is the default input
 dnd = true            # Telegraph's or swaync's do not disturb
 transcribe = true     # queue a transcript on stop
 
