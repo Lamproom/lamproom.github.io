@@ -10,3 +10,8 @@ why = "the resolved form of a [[task.<id>.watch]] table (RawWatch), whose keys t
 repo = "switchyard"
 struct = "LastGood"
 why = "the last text of each config file that parsed, kept in memory, never written by hand"
+
+[[skip]]
+repo = "switchyard"
+struct = "TaskDef"
+why = "the resolved form of a [task.<id>] table (RawTask), whose keys the README and design.md document"
